@@ -13,6 +13,9 @@ import River from '@civ-clone/base-terrain-river/River';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import { UNITS } from '../registerContent';
 import deltaE from './lib/deltaE';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import { expect } from 'chai';
 import map from '../map';
 import roster from '../roster';
@@ -54,6 +57,23 @@ describe('three-kingdoms: the description', (): void => {
       expect(leaders[0]!.civilization(), civilization.name).to.equal(
         civilization
       );
+    });
+  });
+
+  it('is declared to the host as it is: the same seats in the same order, and the same grid', (): void => {
+    // What the host's Scenarios menu reads, before any of this package is loaded.
+    const declared = JSON.parse(
+      readFileSync(resolve(__dirname, '../package.json'), 'utf8')
+    )['civ-clone'].set;
+
+    expect(declared.id).to.equal(scenario.id);
+    expect(declared.scenario).to.eql({
+      seats: scenario.seats.map(({ civilization, leaders, choosable }) => ({
+        civilization: typeNameOf(civilization),
+        leader: typeNameOf(leaders[0]!),
+        choosable: choosable === true,
+      })),
+      topologyId: map.topologyId,
     });
   });
 
@@ -221,6 +241,17 @@ describe('three-kingdoms: the placeholder map', (): void => {
           around(at.x, at.y).some(([x, y]) => terrainAt(x, y) === Ocean)
         )
     ).to.equal(false);
+  });
+
+  it('puts every capital within reach of at least two tiles of river or sea, where trade comes from', (): void => {
+    scenario.seats.forEach(({ civilization, start }) =>
+      expect(
+        around(start.x, start.y).filter(([x, y]) =>
+          ([River, Ocean] as unknown[]).includes(terrainAt(x, y))
+        ).length,
+        civilization.name
+      ).to.be.at.least(2)
+    );
   });
 
   it('keeps the cities at least three tiles apart, and no nearer than two to an edge', (): void => {

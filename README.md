@@ -26,7 +26,11 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
     "id": "three-kingdoms",
     "extends": "civ1",
     "plugins": ["@civ-clone/three-kingdoms"],
-    "offered": false
+    "offered": false,
+    "scenario": {
+      "seats": [{ "civilization": "Wei", "leader": "CaoCao", "choosable": true }, "…"],
+      "topologyId": "square"
+    }
   },
   "conflicts": ["@civ-clone/city-states", "@civ-clone/civilizations", "…"]
 }
@@ -36,6 +40,9 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
   `civ1` and not `civ1-enhanced`, which has the Civilizations add-on ticked by default.
 - **`plugins`** names only this package. A set loads what its plugins depend on, which is how
   `@civ-clone/core-scenario` is loaded.
+- **`scenario`**, in the same block, is what the host's Scenarios menu reads before the package is loaded: the seats
+  in order, each with its civilization's and leader's class names and whether a person may take it, and the map's
+  grid. A test keeps it the same as the description in `scenario.ts`.
 - **`offered: false`** keeps it out of New Game: it is started by its id, from wherever scenarios are listed
   (civ-clone/web-renderer#2353). A save records the id.
 - **`conflicts`** names every add-on's package, so that none is offered with it for now. A set has no way to say "no
@@ -92,9 +99,11 @@ Monarchy is the one government to change to from Despotism.
 
 An advance costs the advances gained in play, plus one, times the player's rate, times 1.5
 (`RESEARCH_RATE_MULTIPLIER`). Civilization doubles the rate from AD and raises it again when the leader is ahead of
-schedule. Both of those rules are replaced, as a game that opens in 200 would pay both from its first turn. In my test
-games the computer players knew seven to eleven of the eleven by 280, and the first to know them all did so between
-turns 48 and 74 of 81.
+schedule. Both of those rules are replaced, as a game that opens in 200 would pay both from its first turn. The
+multiplier is set for a person with four cities, who makes eight or so research a turn by the middle of the game, to
+learn all eleven around turn 60. In my test games the computer players made two to six a turn at turn 20 and three
+to eight at turn 40, and knew nine to eleven by 280: much of what they know they have from each other, so when the
+first knows them all swings from turn 32 to turn 57.
 
 **Units**, all the scenario's own. None of Civilization's can be built.
 
@@ -124,6 +133,8 @@ Marketplace. No Wonders and no spaceship. With no Aqueduct to build, a city grow
 | `civ1-barbarians:turn/start/sea-landing`, `…turn/start/land-uprising`, `…goody-hut/barbarians/horde` | The barbarians arrive as Civilization's own units                                  |
 | `civ1-city-disaster:city/disaster/plague`, `…/fire`, `…/volcano`, `…/pirates`                        | Each is averted by a building that can't be built: an Aqueduct, a Temple, Barracks |
 | `civ1-city-disaster:city/disaster/discontent`                                                        | It tells the player the citizens demand a Temple                                   |
+| `civ1-game-end:player/defeated/respawn`                                                              | A destroyed computer player comes back with Civilization's Settlers                |
+| `civ1-wonder:turn/start/computer-wonder`                                                             | It gives a computer player's city a Wonder it didn't build                         |
 
 Flood, famine and earthquake stay: City Walls and a Granary still avert the first two.
 
@@ -133,6 +144,8 @@ Flood, famine and earthquake stay: City Walls and a Granary still avert the firs
   `civ1-science:research/catch-up/from-ad` are replaced).
 - **A road can be built on a River** with nothing more known: the entry
   `civ1-world:tile-improvement/available/bridge/Road`, which asks for Bridge Building, is replaced.
+- **What each thing needs and leads to** keeps only the entries about what is still in the game, so the Civilopedia
+  and the research chooser don't say Currency leads to Trade.
 - **A person's new city starts on Halberdiers**, as Civilization's own rule looks for its own three defenders.
 - **Computer players build Migrants** only while a city site is theirs to take, and a city building them stops when
   the last site goes. A person builds them whenever they like.
@@ -161,7 +174,8 @@ If the opening can't be placed (a seat nobody was given, say), the game is ended
 
 - **The map.** 40 by 30 square tiles with an edge on every side, made up and only loosely China-shaped: sea to the
   east and south-east with a bay between the rivers, mountains in the west round a wide basin, open plain in the
-  north, and two rivers running west to east. Rivers are Civilization's River terrain, which is land: a ship can't
+  north, and two great rivers running west to east. Shorter rivers pass the capitals the great ones miss, as a city's
+  trade, and so its research, comes from river and sea: every capital opens making some. Rivers are Civilization's River terrain, which is land: a ship can't
   sail up one. Its id is `three-kingdoms-test-map`, and the proper map takes another.
 - **Navies.** A Tower Ship is built on the coast. Wu opens there, Hebei's Nanpi is on it, and Wei has the bay to
   settle. Shu has no coast and no navy, which is as it was.

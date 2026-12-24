@@ -202,6 +202,11 @@ export const registerContent = (game: Game): void => {
 
   // --- Advances ------------------------------------------------------------------------------------------------------
 
+  // Everything of Civilization's that this takes out of the game, for what else names it (below).
+  const cut = new Set<unknown>(
+    game.advances.entries().filter((Known) => !ADVANCES.includes(Known))
+  );
+
   keepOnlyContent(game, game.advances, ADVANCES);
 
   // Named, so that a change of id in Civilization fails here and not in play.
@@ -520,18 +525,31 @@ export const registerContent = (game: Game): void => {
 
   // Its units, its Wonders, its spaceship and every building but those kept. They need advances that are gone, or
   //  belong to another age.
-  removeContent(
-    game,
-    buildItems,
-    (buildItems.entries() as unknown[]).filter(
-      (Item) =>
-        (civ1Units as unknown[]).includes(Item) ||
-        ((civ1Improvements as unknown[]).includes(Item) &&
-          !(CIV1_IMPROVEMENTS_KEPT as unknown[]).includes(Item)) ||
-        Object.prototype.isPrototypeOf.call(Wonder, Item as object) ||
-        Object.prototype.isPrototypeOf.call(Part, Item as object)
-    ) as any[]
+  const gone = (buildItems.entries() as unknown[]).filter(
+    (Item) =>
+      (civ1Units as unknown[]).includes(Item) ||
+      ((civ1Improvements as unknown[]).includes(Item) &&
+        !(CIV1_IMPROVEMENTS_KEPT as unknown[]).includes(Item)) ||
+      Object.prototype.isPrototypeOf.call(Wonder, Item as object) ||
+      Object.prototype.isPrototypeOf.call(Part, Item as object)
   );
+
+  removeContent(game, buildItems, gone as any[]);
+
+  // What Civilization says each thing needs and leads to, less every entry about something that is gone: the page
+  //  reads these for the Civilopedia and for choosing research, and would say Currency leads to Trade. The rule made
+  //  from an entry goes with it, and each was a rule about something nobody can have: a road on a River is given its
+  //  own way above.
+  gone.forEach((Item) => cut.add(Item));
+
+  game.requirements
+    .entries()
+    .filter(
+      (entry: Requirement): boolean =>
+        cut.has(entry.subject) ||
+        entry.targets.some((target: unknown): boolean => cut.has(target))
+    )
+    .forEach((entry: Requirement): void => game.requirements.remove(entry.id));
 };
 
 export default registerContent;

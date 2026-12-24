@@ -1,7 +1,7 @@
 {
   "name": "@civ-clone/three-kingdoms",
   "version": "0.1.0",
-  "description": "Three Kingdoms, a scenario for civ-clone set in China from 190 to 280: four powers (Wei, Shu, Wu and Hebei) on a fixed map, each opening with two cities, with units, buildings and a short list of advances of the period in place of Civilization’s. A rule set of its own, built on Civilization’s rules and @civ-clone/core-scenario, which New Game doesn’t list. A first, thin version on a placeholder map.",
+  "description": "Three Kingdoms, a scenario for civ-clone set in China from 190 to 280: four powers (Wei, Shu, Wu and Hebei) on a fixed map, each opening with two cities, with units, buildings and a short list of advances of the period in place of Civilization\u2019s. A rule set of its own, built on Civilization\u2019s rules and @civ-clone/core-scenario, which New Game doesn\u2019t list. A first, thin version on a placeholder map.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-three-kingdoms.git",
   "author": "dom111 <dom111@users.noreply.github.com>",
@@ -18,7 +18,32 @@
       "plugins": [
         "@civ-clone/three-kingdoms"
       ],
-      "offered": false
+      "offered": false,
+      "scenario": {
+        "seats": [
+          {
+            "civilization": "Wei",
+            "leader": "CaoCao",
+            "choosable": true
+          },
+          {
+            "civilization": "Hebei",
+            "leader": "YuanShao",
+            "choosable": true
+          },
+          {
+            "civilization": "Shu",
+            "leader": "LiuBei",
+            "choosable": true
+          },
+          {
+            "civilization": "Wu",
+            "leader": "SunQuan",
+            "choosable": true
+          }
+        ],
+        "topologyId": "square"
+      }
     },
     "conflicts": [
       "@civ-clone/city-states",
@@ -64,11 +89,13 @@
     "@civ-clone/civ1-city-happiness": "*",
     "@civ-clone/civ1-city-improvement": "*",
     "@civ-clone/civ1-difficulty": "*",
+    "@civ-clone/civ1-game-end": "*",
     "@civ-clone/civ1-goody-hut": "*",
     "@civ-clone/civ1-player": "*",
     "@civ-clone/civ1-science": "*",
     "@civ-clone/civ1-treasury": "*",
     "@civ-clone/civ1-unit": "*",
+    "@civ-clone/civ1-wonder": "*",
     "@civ-clone/civ1-world": "*",
     "@civ-clone/core-city": "^0.1.29",
     "@civ-clone/core-city-build": "^0.1.28",

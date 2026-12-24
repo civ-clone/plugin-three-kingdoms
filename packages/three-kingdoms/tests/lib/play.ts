@@ -290,6 +290,7 @@ const snapshot = (): any => {
             ].map(([x, y]) => world.get(x, y).getNeighbours().length),
           },
     goodyHuts: game.goodyHuts.entries().length,
+    wonders: game.wonders.entries().map(named),
     // How much of the world each player has seen.
     seen: players.map(
       (player) => game.playerWorlds.getByPlayer(player).entries().length
@@ -311,6 +312,8 @@ const snapshot = (): any => {
           name: city.name(),
           at: [city.tile().x(), city.tile().y()],
           size: game.cityGrowth.getByCity(city).size(),
+          trade: yieldOf(city, 'Trade'),
+          research: yieldOf(city, 'Research'),
           improvements: game.cityImprovements.getByCity(city).map(named).sort(),
         }))
         .sort((a: any, b: any) => (a.name < b.name ? -1 : 1)),
@@ -358,6 +361,17 @@ out.registries = {
 //  how many turns running, for each, and the longest any stood so.
 const standing = new Map<any, { at: any; turns: number }>();
 
+// What a city makes of one kind of yield a turn.
+const yieldOf = (city: any, kind: string): number =>
+  Math.round(
+    city
+      .yields()
+      .filter((cityYield: any) => named(cityYield) === kind)
+      .reduce((total: number, cityYield: any) => total + cityYield.value(), 0) *
+      100
+  ) / 100;
+
+out.researchByTurn = {} as { [turn: number]: number[] };
 out.citiesByTurn = {} as { [turn: number]: number[] };
 out.advancesByTurn = {} as { [turn: number]: number[] };
 out.migrants = { longestIdle: 0, idleOverThree: 0 };
@@ -389,6 +403,10 @@ const watchMigrants = (): void => {
 //  city, what each unit is, what research costs, and what the scenario's buildings do in each city that has one.
 const facts = (): any => {
   const BuildItem = require('@civ-clone/core-city-build/BuildItem').default,
+    AdvanceBase = require('@civ-clone/core-science/Advance').default,
+    civ1Units = require('@civ-clone/civ1-unit/buildOrder').default,
+    civ1Improvements =
+      require('@civ-clone/civ1-city-improvement/buildOrder').default,
     ResearchCost = require('@civ-clone/core-science/Rules/Cost').default,
     RateMultiplier =
       require('@civ-clone/civ1-science/Rules/Research/RateMultiplier').default,
@@ -455,6 +473,19 @@ const facts = (): any => {
         research
       ),
     },
+    // Entries about anything a game no longer has: an advance, or something a city could build.
+    requirementsAboutCut: (game.requirements.entries() as any[])
+      .filter((entry) =>
+        [entry.subject, ...entry.targets].some(
+          (thing: any) =>
+            typeof thing === 'function' &&
+            ((Object.prototype.isPrototypeOf.call(AdvanceBase, thing) &&
+              !game.advances.entries().includes(thing)) ||
+              ([...civ1Units, ...civ1Improvements].includes(thing) &&
+                !game.availableCityBuildItems.entries().includes(thing)))
+        )
+      )
+      .map((entry) => entry.id),
     growthLimits: growthLimits.length,
     firstBuildDefender:
       game.rules.getById('three-kingdoms:city/created/first-build-defender') !==
@@ -581,6 +612,16 @@ engine.on('turn:start', (): void => {
     started = true;
 
     watchMigrants();
+    out.researchByTurn[game.turn.value()] = game.players
+      .entries()
+      .map((player: any) =>
+        game.cities
+          .getByPlayer(player)
+          .reduce(
+            (total: number, city: any) => total + yieldOf(city, 'Research'),
+            0
+          )
+      );
     game.players.entries().forEach((player: any, index: number): void => {
       const known = new Set(
         game.playerResearch.getByPlayer(player).complete().map(named)

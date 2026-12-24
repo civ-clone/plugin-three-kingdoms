@@ -121,6 +121,8 @@ const registerContent = (game) => {
         .filter((cityYield) => cityYield instanceof Yields_1.Unhappiness)
         .reduce((sum, cityYield) => sum + cityYield.value(), 0);
     // --- Advances ------------------------------------------------------------------------------------------------------
+    // Everything of Civilization's that this takes out of the game, for what else names it (below).
+    const cut = new Set(game.advances.entries().filter((Known) => !exports.ADVANCES.includes(Known)));
     (0, core_scenario_1.keepOnlyContent)(game, game.advances, exports.ADVANCES);
     // Named, so that a change of id in Civilization fails here and not in play.
     [RuleIds_1.RATE_MULTIPLIER_RULE, RuleIds_1.CATCH_UP_RULE].forEach((id) => {
@@ -245,11 +247,22 @@ const registerContent = (game) => {
     // --- Civilization's own, off the list --------------------------------------------------------------------------------
     // Its units, its Wonders, its spaceship and every building but those kept. They need advances that are gone, or
     //  belong to another age.
-    (0, core_scenario_1.removeContent)(game, buildItems, buildItems.entries().filter((Item) => buildOrder_2.default.includes(Item) ||
+    const gone = buildItems.entries().filter((Item) => buildOrder_2.default.includes(Item) ||
         (buildOrder_1.default.includes(Item) &&
             !exports.CIV1_IMPROVEMENTS_KEPT.includes(Item)) ||
         Object.prototype.isPrototypeOf.call(Wonder_1.default, Item) ||
-        Object.prototype.isPrototypeOf.call(Part_1.default, Item)));
+        Object.prototype.isPrototypeOf.call(Part_1.default, Item));
+    (0, core_scenario_1.removeContent)(game, buildItems, gone);
+    // What Civilization says each thing needs and leads to, less every entry about something that is gone: the page
+    //  reads these for the Civilopedia and for choosing research, and would say Currency leads to Trade. The rule made
+    //  from an entry goes with it, and each was a rule about something nobody can have: a road on a River is given its
+    //  own way above.
+    gone.forEach((Item) => cut.add(Item));
+    game.requirements
+        .entries()
+        .filter((entry) => cut.has(entry.subject) ||
+        entry.targets.some((target) => cut.has(target)))
+        .forEach((entry) => game.requirements.remove(entry.id));
 };
 exports.registerContent = registerContent;
 exports.default = exports.registerContent;

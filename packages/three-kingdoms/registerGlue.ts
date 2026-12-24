@@ -23,6 +23,7 @@ import {
   PLAGUE_RULE,
   VOLCANO_RULE,
 } from '@civ-clone/civ1-city-disaster/RuleIds';
+import { COMPUTER_WONDER_RULE } from '@civ-clone/civ1-wonder/RuleIds';
 import { LAND_UPRISING_RULE } from '@civ-clone/civ1-barbarians/RuleIds';
 import { PATTERNED_HUTS_RULE } from '@civ-clone/civ1-goody-hut/RuleIds';
 import Player from '@civ-clone/core-player/Player';
@@ -59,6 +60,10 @@ export const SWITCHED_OFF: string[] = [
   // Unrest that plunders a city with more unhappy citizens than happy ones, and tells its player the citizens demand
   //  a Temple. Unhappiness still costs what it costs: a city in disorder makes nothing.
   DISCONTENT_RULE,
+  // A computer player that is destroyed coming back with Civilization's Settlers, as a power with no seat.
+  'civ1-game-end:player/defeated/respawn',
+  // A computer player's city being given a Wonder it didn't build: there are no Wonders here.
+  COMPUTER_WONDER_RULE,
 ];
 
 /** What base-diplomacy's functions are given: the game's own registries. */

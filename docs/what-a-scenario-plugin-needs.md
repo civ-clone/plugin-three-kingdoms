@@ -32,6 +32,12 @@ rest, and this assumes it.
   and pirates by Barracks, and the unrest disaster tells the player the citizens demand a Temple. Each has an id in
   `civ1-city-disaster/RuleIds`. Without an Aqueduct a city also stops at size 10: that cap is a table,
   `civ1-city-improvement/lib/growthLimit`'s `growthLimits`, and not a rule with an id.
+- **Trade comes from rivers, sea and roads, and research from trade.** A capital on open plain makes one trade and
+  no research, whatever an advance costs. Put the opening cities beside River or Ocean: an opening can't place roads.
+- **The page shows what `game.requirements` says**, cut content included. Remove the entries whose subject or
+  targets are gone, or Currency "leads to" Trade.
+- **A destroyed computer player comes back** (`civ1-game-end:player/defeated/respawn`) and a computer player's city
+  can be given a Wonder (`civ1-wonder:turn/start/computer-wonder`). Switch both off.
 - **Cut an advance and look for what it allowed.** A road on a River needs Bridge Building, by an entry in the game's
   `requirements`. `game.requirements.replace(id, entry)` changes the entry and the rule made from it together.
 - **A person's new city has nothing to build first**: `civ1-unit:city/created/first-build-defender` looks for Militia,
