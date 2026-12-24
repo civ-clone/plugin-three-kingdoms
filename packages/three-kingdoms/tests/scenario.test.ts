@@ -11,6 +11,7 @@ import { Palace } from '@civ-clone/civ1-city-improvement/CityImprovements';
 import Plains from '@civ-clone/base-terrain-plains/Plains';
 import River from '@civ-clone/base-terrain-river/River';
 import Terrain from '@civ-clone/core-terrain/Terrain';
+import { UNITS } from '../registerContent';
 import deltaE from './lib/deltaE';
 import { expect } from 'chai';
 import map from '../map';
@@ -78,6 +79,17 @@ describe('three-kingdoms: the description', (): void => {
             civilization.name
           ).to.equal(true)
         );
+        // Nothing it couldn't build itself: each kind needs no advance, or one the seat opens with.
+        units.forEach(({ type }) => {
+          const [, , , , , needed] = UNITS.find(
+            ([UnitType]) => UnitType === (type as unknown)
+          )!;
+
+          expect(
+            needed === null || advances!.includes(needed),
+            `${civilization.name}: ${type.name}`
+          ).to.equal(true);
+        });
         expect(advances, civilization.name).to.have.lengthOf(3);
         expect(gold, civilization.name).to.equal(150);
       }
@@ -100,15 +112,15 @@ describe('three-kingdoms: the description', (): void => {
     ]);
   });
 
-  it('counts a year a turn from 190, and ends with 280', (): void => {
-    expect([FIRST_YEAR, LAST_YEAR]).to.eql([190, 280]);
+  it('counts a year a turn from 200, and ends with 280', (): void => {
+    expect([FIRST_YEAR, LAST_YEAR]).to.eql([200, 280]);
     expect(scenario.calendar).to.eql({
-      firstYear: 190,
+      firstYear: 200,
       yearsPerTurn: 1,
       lastYear: 280,
     });
-    expect(yearOf(scenario.calendar!, 1)).to.equal(190);
-    expect(yearOf(scenario.calendar!, 91)).to.equal(280);
+    expect(yearOf(scenario.calendar!, 1)).to.equal(200);
+    expect(yearOf(scenario.calendar!, 81)).to.equal(280);
   });
 });
 
@@ -151,6 +163,66 @@ describe('three-kingdoms: the placeholder map', (): void => {
     });
   });
 
+  it('gives every power room: at least 70 tiles of open land within six of its capital, the least no less than 40% of the most', (): void => {
+    const room = scenario.seats.map(
+      ({ start }) =>
+        rows.flatMap((row, y) =>
+          [...row].filter(
+            (letter, x) =>
+              'GPR'.includes(letter) &&
+              Math.max(Math.abs(x - start.x), Math.abs(y - start.y)) <= 6
+          )
+        ).length
+    );
+
+    room.forEach((tiles, index) =>
+      expect(tiles, scenario.seats[index]!.civilization.name).to.be.at.least(70)
+    );
+    expect(Math.min(...room) / Math.max(...room)).to.be.at.least(0.4);
+  });
+
+  it('has a place for a port that is Wei’s to take: on the coast, clear of every city, and nearest a city of Wei’s', (): void => {
+    // Only Wu's cities open on the coast, and Hebei's Nanpi. Shu has none and no way to one: it has no navy. Wei's
+    //  coast is the bay between the rivers.
+    const distance = (
+        one: { x: number; y: number },
+        other: { x: number; y: number }
+      ): number =>
+        Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y)),
+      ports = rows.flatMap((row, y) =>
+        [...row]
+          .map((letter, x) => ({ letter, x, y }))
+          .filter(
+            ({ letter, x, y }) =>
+              'GP'.includes(letter) &&
+              around(x, y).some(
+                ([nearX, nearY]) =>
+                  distance({ x, y }, { x: nearX, y: nearY }) === 1 &&
+                  terrainAt(nearX, nearY) === Ocean
+              ) &&
+              // A computer player founds no city within four tiles of another.
+              cities.every(({ at }) => distance(at, { x, y }) > 4)
+          )
+      ),
+      nearest = (tile: { x: number; y: number }): string[] => {
+        const least = Math.min(...cities.map(({ at }) => distance(at, tile)));
+
+        return cities
+          .filter(({ at }) => distance(at, tile) === least)
+          .map(({ civilization }) => civilization.name);
+      };
+
+    expect(ports.filter((tile) => nearest(tile).join() === 'Wei')).to.not.be
+      .empty;
+    expect(
+      scenario.seats
+        .find(({ civilization }) => civilization.name === 'Shu')!
+        .cities!.some(({ at }) =>
+          around(at.x, at.y).some(([x, y]) => terrainAt(x, y) === Ocean)
+        )
+    ).to.equal(false);
+  });
+
   it('keeps the cities at least three tiles apart, and no nearer than two to an edge', (): void => {
     cities.forEach(({ name, at }, index) => {
       expect(at.x, name).to.be.within(2, 37);
@@ -190,6 +262,36 @@ describe('three-kingdoms: the civilizations', (): void => {
         expect(cityNames, civilization.name).to.include(name)
       );
     });
+  });
+
+  it('name no battlefield and none of the commanderies their cities were the seats of', (): void => {
+    const names = roster.flatMap(({ cityNames }) => cityNames);
+
+    [
+      'Guandu',
+      'Hanzhong',
+      'Runan',
+      'Yingchuan',
+      'Julu',
+      'Zhongshan',
+      'Shangdang',
+      'Beihai',
+      'Changshan',
+      'Hejian',
+      'Kuaiji',
+      'Wujun',
+      'Lujiang',
+      'Changsha',
+      'Jiangxia',
+      'Danyang',
+      'Yuzhang',
+      'Guiyang',
+      'Lingling',
+      'Nanhai',
+      'Jianning',
+      'Wudu',
+      'Hanjia',
+    ].forEach((name) => expect(names).to.not.include(name));
   });
 
   it('share no city name', (): void => {

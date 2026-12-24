@@ -16,7 +16,7 @@ i18next.addResources('en', 'civilization', {
   'Wu.plural': 'Wu',
   'Hebei.name': 'Hebei',
   'Hebei.nation': 'Hebei',
-  'Hebei.plural': 'men of Hebei',
+  'Hebei.plural': 'Hebei',
 
   'Leader.CaoCao.name': 'Cao Cao',
   'Leader.LiuBei.name': 'Liu Bei',
@@ -40,6 +40,11 @@ i18next.addResources('en', 'city', {
 i18next.addResources('en', 'default', {
   // The rule set, wherever a game or a save is named by its rules.
   'PluginSet.three-kingdoms': 'Three Kingdoms',
+
+  // The scenario itself, wherever scenarios are listed.
+  'Scenario.three-kingdoms.name': 'Three Kingdoms',
+  'Scenario.three-kingdoms.description':
+    'China from 200 to 280: Cao Cao and Yuan Shao are at war for the north, while Sun Quan holds the lower Yangtze and Liu Bei the western basin. History is telescoped: the powers carry the names of the kingdoms their founders’ successors proclaimed between 220 and 229, and Liu Bei holds the west some years early.',
 
   // A game whose opening position couldn't be placed is ended before its first turn, for the reason
   //  `scenario-refused` (core-scenario's `endRefused`). A game that reaches its last year ends for the reason `date`,

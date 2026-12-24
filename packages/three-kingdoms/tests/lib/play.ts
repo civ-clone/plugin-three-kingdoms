@@ -200,7 +200,11 @@ const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
   { scenario } = require('../../scenario'),
   Units = require('../../Units'),
   OwnImprovements = require('../../CityImprovements'),
-  { CIV1_IMPROVEMENTS_KEPT } = require('../../registerContent');
+  {
+    CIV1_IMPROVEMENTS_KEPT,
+    CIV1_ROAD_ON_RIVER,
+    ROAD_ON_RIVER,
+  } = require('../../registerContent');
 
 const game = defaultGame,
   named = (value: unknown): string =>
@@ -286,6 +290,10 @@ const snapshot = (): any => {
             ].map(([x, y]) => world.get(x, y).getNeighbours().length),
           },
     goodyHuts: game.goodyHuts.entries().length,
+    // How much of the world each player has seen.
+    seen: players.map(
+      (player) => game.playerWorlds.getByPlayer(player).entries().length
+    ),
     players: players.map((player) => ({
       civilization: civilizationOf(player),
       leader: named(player.civilization().leader()),
@@ -346,6 +354,133 @@ out.registries = {
   buildItems: game.availableCityBuildItems.entries().map(typeNameOf).sort(),
 };
 
+// Migrants that stand where they stood a turn ago with nothing in hand (no road, irrigation or mine being built):
+//  how many turns running, for each, and the longest any stood so.
+const standing = new Map<any, { at: any; turns: number }>();
+
+out.citiesByTurn = {} as { [turn: number]: number[] };
+out.advancesByTurn = {} as { [turn: number]: number[] };
+out.migrants = { longestIdle: 0, idleOverThree: 0 };
+
+const watchMigrants = (): void => {
+  (game.units.entries() as any[])
+    .filter((unit) => named(unit) === 'Migrants' && !unit.destroyed())
+    .forEach((unit): void => {
+      const seen = standing.get(unit),
+        working = Boolean(unit.busy());
+
+      if (seen === undefined || seen.at !== unit.tile() || working) {
+        standing.set(unit, { at: unit.tile(), turns: 0 });
+
+        return;
+      }
+
+      seen.turns++;
+
+      if (seen.turns === 4) {
+        out.migrants.idleOverThree++;
+      }
+
+      out.migrants.longestIdle = Math.max(out.migrants.longestIdle, seen.turns);
+    });
+};
+
+// What the rules make of the scenario's numbers, asked of the game as it stands at the end: what each thing costs a
+//  city, what each unit is, what research costs, and what the scenario's buildings do in each city that has one.
+const facts = (): any => {
+  const BuildItem = require('@civ-clone/core-city-build/BuildItem').default,
+    ResearchCost = require('@civ-clone/core-science/Rules/Cost').default,
+    RateMultiplier =
+      require('@civ-clone/civ1-science/Rules/Research/RateMultiplier').default,
+    CatchUp = require('@civ-clone/civ1-science/Rules/Research/CatchUp').default,
+    {
+      Unhappiness,
+      CityImprovementContent,
+    } = require('@civ-clone/civ1-city-happiness/Yields'),
+    {
+      growthLimits,
+    } = require('@civ-clone/civ1-city-improvement/lib/growthLimit'),
+    { Road } = require('@civ-clone/civ1-world/TileImprovements'),
+    [city] = game.cities.entries(),
+    sum = (yields: any[], Type: any): number =>
+      yields
+        .filter((cityYield) => cityYield instanceof Type)
+        .reduce((total, cityYield) => total + cityYield.value(), 0);
+
+  if (!city) {
+    return null;
+  }
+
+  const player = city.player(),
+    research = game.playerResearch.getByPlayer(player),
+    rivers = (city.tile().map().entries() as any[]).filter(
+      (tile) =>
+        named(tile.terrain()) === 'River' &&
+        !game.tileImprovements
+          .getByTile(tile)
+          .some((improvement: any) => improvement instanceof Road)
+    );
+
+  return {
+    costs: Object.fromEntries(
+      (game.availableCityBuildItems.entries() as any[]).map((Item) => [
+        typeNameOf(Item),
+        new BuildItem(Item, city, game.rules).cost().value(),
+      ])
+    ),
+    units: Object.fromEntries(
+      Object.entries(Units).map(([name, UnitType]: [string, any]) => {
+        const unit = new UnitType(null, player, city.tile(), game.rules);
+
+        return [
+          name,
+          [
+            unit.attack().value(),
+            unit.defence().value(),
+            unit.movement().value(),
+            ...(typeof unit.capacity === 'function'
+              ? [unit.capacity().value()]
+              : []),
+          ],
+        ];
+      })
+    ),
+    research: {
+      known: research.complete().length,
+      rateMultiplier: game.rules.process(RateMultiplier, research),
+      catchUp: game.rules.process(CatchUp, research),
+      nextCosts: game.rules.process(
+        ResearchCost,
+        game.advances.entries()[0],
+        research
+      ),
+    },
+    growthLimits: growthLimits.length,
+    firstBuildDefender:
+      game.rules.getById('three-kingdoms:city/created/first-build-defender') !==
+      null,
+    // Whether the rule made from the scenario's entry lets a road be built on each River tile that has none.
+    roadOnRiver: rivers.map((tile) =>
+      game.requirements
+        .rulesFor(ROAD_ON_RIVER)
+        .some((rule: any) => rule.validate(tile, Road, player))
+    ),
+    civ1RoadOnRiver: game.requirements.getById(CIV1_ROAD_ON_RIVER) !== null,
+    cities: (game.cities.entries() as any[]).map((other) => {
+      const yields = other.yields(),
+        improvements = game.cityImprovements.getByCity(other).map(named);
+
+      return {
+        name: other.name(),
+        size: game.cityGrowth.getByCity(other).size(),
+        improvements,
+        unhappy: sum(yields, Unhappiness),
+        content: sum(yields, CityImprovementContent),
+      };
+    }),
+  };
+};
+
 let started = false,
   turnsPlayed = 0,
   finished = false;
@@ -363,6 +498,12 @@ const finish = (more: any = {}): void => {
     last = snapshot();
   } catch (error) {
     problem('snapshot', error);
+  }
+
+  try {
+    out.facts = facts();
+  } catch (error) {
+    problem('facts', error);
   }
 
   // Anything in play that isn't the scenario's: a unit of Civilization's, or a building it took off the list.
@@ -438,6 +579,20 @@ engine.on('turn:start', (): void => {
     }
 
     started = true;
+
+    watchMigrants();
+    game.players.entries().forEach((player: any, index: number): void => {
+      const known = new Set(
+        game.playerResearch.getByPlayer(player).complete().map(named)
+      );
+
+      known.delete('FutureTechnology');
+      out.advancesByTurn[game.turn.value()] ??= [];
+      out.advancesByTurn[game.turn.value()][index] = known.size;
+    });
+    out.citiesByTurn[game.turn.value()] = game.players
+      .entries()
+      .map((player: any) => game.cities.getByPlayer(player).length);
 
     if (turnsPlayed === TURNS) {
       if (mode === 'play') {

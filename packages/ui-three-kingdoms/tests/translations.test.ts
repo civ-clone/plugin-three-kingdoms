@@ -33,6 +33,15 @@ describe('ui-three-kingdoms translations', (): void => {
     );
   });
 
+  it('name each power’s people as the power is named', (): void => {
+    Object.keys(Civilizations).forEach((civilization): void =>
+      expect(
+        i18next.t(`${civilization}.plural`, { ns: 'civilization' }),
+        civilization
+      ).to.equal(i18next.t(`${civilization}.nation`, { ns: 'civilization' }))
+    );
+  });
+
   it('name each unit and building, and give each a page', (): void => {
     Object.keys(Units).forEach((unit): void => {
       expect(i18next.exists(`${unit}.name`, { ns: 'unit' }), unit).to.equal(
@@ -62,6 +71,11 @@ describe('ui-three-kingdoms translations', (): void => {
     )['civ-clone'].set;
 
     expect(i18next.t(`PluginSet.${id}`)).to.equal('Three Kingdoms');
+    expect(i18next.t(`Scenario.${id}.name`)).to.equal('Three Kingdoms');
+    // What a person reads before starting it: when it is set, and that its history is telescoped.
+    expect(i18next.t(`Scenario.${id}.description`))
+      .to.include('200 to 280')
+      .and.to.include('telescoped');
     ['title', 'body'].forEach((key): void =>
       expect(i18next.exists(`GameOver.${REFUSED_REASON}.${key}`), key).to.equal(
         true

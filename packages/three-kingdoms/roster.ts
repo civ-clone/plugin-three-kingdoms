@@ -22,7 +22,10 @@ export interface OwnCivilization {
    *  barbarians' grey: the tests measure them.
    */
   attributes: { people: string; nation: string; colors: [string, string] };
-  /** The first is its capital. No name is in two lists. */
+  /**
+   * The first is its capital. Each is a city or a county seat of the period, not a commandery and not a battlefield;
+   *  a name better known from a few years later (Xuchang, Jianye) is kept. No name is in two lists.
+   */
   cityNames: string[];
 }
 
@@ -42,8 +45,8 @@ export const roster: OwnCivilization[] = [
       'Puyang',
       'Juancheng',
       'Dingtao',
-      'Runan',
-      'Yingchuan',
+      'Pingyu',
+      'Yangzhai',
       'Wancheng',
       'Shouchun',
       'Xiapi',
@@ -51,7 +54,7 @@ export const roster: OwnCivilization[] = [
       'Xiaopei',
       'Hefei',
       "Chang'an",
-      'Guandu',
+      'Qiao',
     ],
   },
   {
@@ -66,19 +69,19 @@ export const roster: OwnCivilization[] = [
       'Ye',
       'Nanpi',
       'Handan',
-      'Julu',
+      'Yingtao',
       'Xindu',
-      'Zhongshan',
+      'Lunu',
       'Pingyuan',
       'Liyang',
       'Jinyang',
-      'Shangdang',
+      'Zhangzi',
       'Zhuo',
-      'Lulong',
-      'Beihai',
+      'Ji',
       'Linzi',
-      'Changshan',
-      'Hejian',
+      'Gaoyi',
+      'Yuanshi',
+      'Lecheng',
     ],
   },
   {
@@ -91,7 +94,7 @@ export const roster: OwnCivilization[] = [
     },
     cityNames: [
       'Chengdu',
-      'Hanzhong',
+      'Nanzheng',
       'Zitong',
       'Langzhong',
       'Jiangzhou',
@@ -100,10 +103,10 @@ export const roster: OwnCivilization[] = [
       'Fucheng',
       'Luocheng',
       'Baidi',
-      'Jianning',
-      'Wudu',
+      'Wuyang',
+      'Xiabian',
       'Deyang',
-      'Hanjia',
+      'Linqiong',
       'Jiangyang',
       'Yinping',
     ],
@@ -116,19 +119,19 @@ export const roster: OwnCivilization[] = [
       'Jianye',
       'Chaisang',
       'Wuchang',
-      'Kuaiji',
-      'Wujun',
-      'Lujiang',
-      'Changsha',
-      'Jiangxia',
+      'Shanyin',
+      'Wuxian',
+      'Lukou',
+      'Linxiang',
+      'Xiakou',
       'Poyang',
-      'Danyang',
-      'Yuzhang',
+      'Wanling',
+      'Nanchang',
       'Jiangling',
-      'Guiyang',
-      'Lingling',
+      'Chenxian',
+      'Quanling',
       "Jian'an",
-      'Nanhai',
+      'Panyu',
     ],
   },
 ];

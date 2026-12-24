@@ -1,6 +1,6 @@
 # plugin-three-kingdoms
 
-A historical scenario for [civ-clone](https://github.com/civ-clone): China as the Han dynasty falls apart, from 190 to
+A historical scenario for [civ-clone](https://github.com/civ-clone): China as the Han dynasty falls apart, from 200 to
 280 (civ-clone/web-renderer#2124). Four powers open the game already standing, on a fixed map, with units, buildings
 and a short list of advances of the period in place of Civilization's.
 
@@ -52,25 +52,49 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
 | ----- | --------- | ------- | ----------- | -------------------- | ----------------- |
 | Wei   | Cao Cao   | Xuchang | Luoyang     | `#2B4C9B`, `#F2F2F2` | Ceremonial Burial |
 | Hebei | Yuan Shao | Ye      | Nanpi       | `#E0A800`, `#202020` | Horseback Riding  |
-| Shu   | Liu Bei   | Chengdu | Hanzhong    | `#2E8B3D`, `#F2F2F2` | Masonry           |
+| Shu   | Liu Bei   | Chengdu | Nanzheng    | `#2E8B3D`, `#F2F2F2` | Masonry           |
 | Wu    | Sun Quan  | Jianye  | Chaisang    | `#B3261E`, `#F2C200` | Map Making        |
 
-- **The opening.** Each has its capital at size 3 with a Palace, a second city, three Halberdiers, Crossbowmen,
-  Migrants to found a third city, 150 gold, and the Alphabet, Bronze Working and one advance more. Everyone has met.
-  Wei and Hebei are at war across the Yellow River, and every other pair is at peace.
-- **The calendar.** A year a turn from 190. The game ends with the turn in 280, with no winner.
-- **History is telescoped.** The four never stood like this in one year: Yuan Shao's power was gone by 207, Liu Bei
-  took Chengdu in 214, and Sun Quan made Jianye his capital later still.
+- **The opening.** Each has its capital at size 3 with a Palace, a second city, four Halberdiers, Migrants to found a
+  third city, 150 gold, and the Alphabet, Bronze Working and one advance more. Everyone has met and has seen the whole
+  map. Wei and Hebei start at war across the Yellow River, and every other pair starts at peace: what they make of it
+  is up to them.
+- **The calendar.** A year a turn from 200, the year Cao Cao and Yuan Shao fought at Guandu and Sun Quan succeeded his
+  brother. The game ends with the turn in 280, the year Wu fell, with no winner.
+- **History is telescoped.** The powers carry the names of the states their founders' successors proclaimed between
+  220 and 229, Liu Bei holds the west fourteen years early, and Yuan Shao's power was gone by 207.
 - **Colours.** The renderer puts a player in other colours when its fill is nearer than 20 (CIEDE2000) to one already
   playing. These fills are at least 38 apart from each other and 26 from the barbarians' grey, and the tests measure
   them.
-- **City names.** Sixteen each, cities the power held, the capital first.
+- **City names.** Sixteen each: cities and county seats the power held, the capital first. None is a battlefield, and
+  none a commandery where its seat has a name (Nanzheng, not Hanzhong). A name better known from a few years later
+  is kept (Xuchang, Jianye).
 
-**Advances.** Ten of Civilization's, and Future Technology so that research has somewhere to go: Alphabet, Bronze
-Working, Ceremonial Burial, Currency, Horseback Riding, Iron Working, Map Making, Masonry, Mathematics and Pottery.
-They are Civilization's own classes under their own names: an advance can't be given another name for one game. With
-so few, each costs three times what Civilization asks. With the advances for them gone, the only government is
-Despotism.
+**Advances.** Eleven of Civilization's, each of which leads to something here, and Future Technology so that research
+has somewhere to go:
+
+| Advance           | Needs                           | Leads to                            |
+| ----------------- | ------------------------------- | ----------------------------------- |
+| Alphabet          |                                 | Map Making, Code of Laws            |
+| Bronze Working    |                                 | Halberdiers, Currency, Iron Working |
+| Ceremonial Burial |                                 | Ancestral Shrine, Monarchy          |
+| Code of Laws      | Alphabet                        | Monarchy                            |
+| Currency          | Bronze Working                  | Marketplace                         |
+| Horseback Riding  |                                 | Lancers                             |
+| Iron Working      | Bronze Working                  | Crossbowmen                         |
+| Map Making        | Alphabet                        | Tower Ship                          |
+| Masonry           |                                 | City Walls, Beacon Tower            |
+| Monarchy          | Ceremonial Burial, Code of Laws | the government                      |
+| Pottery           |                                 | Granary                             |
+
+They are Civilization's own classes under their own names: an advance can't be given another name for one game.
+Monarchy is the one government to change to from Despotism.
+
+An advance costs the advances gained in play, plus one, times the player's rate, times 1.5
+(`RESEARCH_RATE_MULTIPLIER`). Civilization doubles the rate from AD and raises it again when the leader is ahead of
+schedule. Both of those rules are replaced, as a game that opens in 200 would pay both from its first turn. In my test
+games the computer players knew seven to eleven of the eleven by 280, and the first to know them all did so between
+turns 48 and 74 of 81.
 
 **Units**, all the scenario's own. None of Civilization's can be built.
 
@@ -83,7 +107,7 @@ Despotism.
 | Tower Ship  | 1      | 1       | 3     | 40   | Map Making       | Carries three land units                        |
 
 **Buildings.** Two of its own, and four of Civilization's kept: the Palace, the Granary, City Walls and the
-Marketplace. No Wonders and no spaceship.
+Marketplace. No Wonders and no spaceship. With no Aqueduct to build, a city grows past size 10 without one.
 
 | Building         | Cost | Upkeep | Needs             |                                    |
 | ---------------- | ---- | ------ | ----------------- | ---------------------------------- |
@@ -92,12 +116,26 @@ Marketplace. No Wonders and no spaceship.
 
 **Switched off in Civilization**, by rule id (`SWITCHED_OFF` in `three-kingdoms/registerGlue.ts`):
 
-| Rule                                                                                                 | Why                                                                     |
-| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `civ1-player:players/seated/start-handicap`                                                          | It gives poorer starts a second Settlers and advances at random         |
-| `civ1-player:player/spawn/settlers`                                                                  | The description lists every unit a seat opens with                      |
-| `civ1-goody-hut:world/built/patterned-huts`                                                          | A hut gives Civilization's own units, by a rule with no id: so, no huts |
-| `civ1-barbarians:turn/start/sea-landing`, `…turn/start/land-uprising`, `…goody-hut/barbarians/horde` | The barbarians arrive as Civilization's own units                       |
+| Rule                                                                                                 | Why                                                                                |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `civ1-player:players/seated/start-handicap`                                                          | It gives poorer starts a second Settlers and advances at random                    |
+| `civ1-player:player/spawn/settlers`                                                                  | The description lists every unit a seat opens with                                 |
+| `civ1-goody-hut:world/built/patterned-huts`                                                          | A hut gives Civilization's own units, by a rule with no id: so, no huts            |
+| `civ1-barbarians:turn/start/sea-landing`, `…turn/start/land-uprising`, `…goody-hut/barbarians/horde` | The barbarians arrive as Civilization's own units                                  |
+| `civ1-city-disaster:city/disaster/plague`, `…/fire`, `…/volcano`, `…/pirates`                        | Each is averted by a building that can't be built: an Aqueduct, a Temple, Barracks |
+| `civ1-city-disaster:city/disaster/discontent`                                                        | It tells the player the citizens demand a Temple                                   |
+
+Flood, famine and earthquake stay: City Walls and a Granary still avert the first two.
+
+**Changed in Civilization**, besides:
+
+- **Research** costs as above (`civ1-science:research/rate-multiplier/doubled-from-ad` and
+  `civ1-science:research/catch-up/from-ad` are replaced).
+- **A road can be built on a River** with nothing more known: the entry
+  `civ1-world:tile-improvement/available/bridge/Road`, which asks for Bridge Building, is replaced.
+- **A person's new city starts on Halberdiers**, as Civilization's own rule looks for its own three defenders.
+- **Computer players build Migrants** only while a city site is theirs to take, and a city building them stops when
+  the last site goes. A person builds them whenever they like.
 
 Civilization's civilizations, its other advances and everything else a city could build are taken out with
 core-scenario's `keepOnlyContent` and `removeContent`, so a save still knows them.
@@ -122,13 +160,16 @@ If the opening can't be placed (a seat nobody was given, say), the game is ended
 ## What's placeholder
 
 - **The map.** 40 by 30 square tiles with an edge on every side, made up and only loosely China-shaped: sea to the
-  east and south-east, mountains and hills in the west, open plain in the north, and two rivers running west to east.
-  Rivers are Civilization's River terrain. Its id is `three-kingdoms-test-map`, and the proper map takes another.
+  east and south-east with a bay between the rivers, mountains in the west round a wide basin, open plain in the
+  north, and two rivers running west to east. Rivers are Civilization's River terrain, which is land: a ship can't
+  sail up one. Its id is `three-kingdoms-test-map`, and the proper map takes another.
+- **Navies.** A Tower Ship is built on the coast. Wu opens there, Hebei's Nanpi is on it, and Wei has the bay to
+  settle. Shu has no coast and no navy, which is as it was.
 - **Art.** None yet. On the 2D maps a unit is a disc in its player's colours with its initial, and a building is named
   without a picture. On the 3D map each is drawn from built-in parts (`ui-three-kingdoms/looks.ts`), and the cities
   are built in the `eastern` tradition.
-- **Balance.** Every number is a first guess. Computer players build Migrants, Halberdiers and both buildings, and
-  hardly ever the other units: they know Civilization's units by class, and not these.
+- **Balance.** Every number is a first guess. Computer players build Migrants, Halberdiers and both buildings, a few
+  Crossbowmen, and hardly ever Lancers or Tower Ships: they know Civilization's units by class, and not these.
 - **What a Beacon Tower does.** It should give warning, not contentment.
 - **Edges.** Not everything copes with a world that has them yet (civ-clone/web-renderer#2354): a computer player's
   unit beside an edge logs an error and carries on, and the 2D map still scrolls round.
@@ -137,7 +178,8 @@ If the opening can't be placed (a seat nobody was given, say), the game is ended
 ## Building and testing
 
 ```bash
-pnpm install --ignore-scripts
+npm run workspace
+pnpm install --no-frozen-lockfile --ignore-scripts --config.block-exotic-subdeps=false --config.strict-dep-builds=false
 npm run build
 npm test
 ```
@@ -146,9 +188,13 @@ npm test
   packages from GitHub. `npm run build` compiles and formats them.
 - **`npm test` plays the scenario**, with no renderer: Civilization's whole rule set is installed for the tests, and
   `packages/three-kingdoms/tests/lib/play.ts` loads the set's plugins in the order a host does, seats four computer
-  players, plays 45 turns, saves, loads the save in a fresh process and plays on to 280. It also checks the
+  players, plays 40 turns, saves, loads the save in a fresh process and plays on to 280. It also checks the
   description, the map, the colours, the names and the translations.
-- **Civilization's packages come from GitHub**, each from its `master`, as they name each other that way: pinning them
-  here would install two copies of each.
+- **`pnpm-workspace.yaml` isn't committed**: `npm run workspace` writes it, as CI does, before the first install. It
+  holds pnpm's one-day wait for new releases, and the pins below.
+- **Civilization's packages come from GitHub, each pinned to a commit** in `package.json`. They name each other with
+  no commit, so the same pins are written as pnpm `overrides`: without them a pinned package and the tip its
+  neighbours ask for are both installed, and a class from one isn't a class from the other. To move a pin, change it
+  in `package.json` and run `npm run workspace` again.
 
 [docs/what-a-scenario-plugin-needs.md](docs/what-a-scenario-plugin-needs.md) has what I learned writing it.

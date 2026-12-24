@@ -16,7 +16,10 @@ export interface OwnCivilization {
     nation: string;
     colors: [string, string];
   };
-  /** The first is its capital. No name is in two lists. */
+  /**
+   * The first is its capital. Each is a city or a county seat of the period, not a commandery and not a battlefield;
+   *  a name better known from a few years later (Xuchang, Jianye) is kept. No name is in two lists.
+   */
   cityNames: string[];
 }
 export declare const roster: OwnCivilization[];

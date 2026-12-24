@@ -11,7 +11,7 @@ const Civilizations_1 = require("./Civilizations");
 const CityImprovements_1 = require("@civ-clone/civ1-city-improvement/CityImprovements");
 const map_1 = __importDefault(require("./map"));
 /** The first year, a turn a year, and the year the game ends with. */
-exports.FIRST_YEAR = 190, exports.LAST_YEAR = 280;
+exports.FIRST_YEAR = 200, exports.LAST_YEAR = 280;
 // What every seat opens with: its capital at size 3 with a Palace, a second city, a garrison in each, Migrants to
 //  found a third, and gold. Each also knows one advance the others don't.
 const opening = (capital, at, second, secondAt, advance) => ({
@@ -22,8 +22,7 @@ const opening = (capital, at, second, secondAt, advance) => ({
         { name: second, at: secondAt },
     ],
     units: [
-        { type: Units_1.Halberdier, at, count: 2 },
-        { type: Units_1.Crossbowman, at },
+        { type: Units_1.Halberdier, at, count: 3 },
         { type: Units_1.Migrants, at },
         { type: Units_1.Halberdier, at: secondAt },
     ],
@@ -31,9 +30,12 @@ const opening = (capital, at, second, secondAt, advance) => ({
     gold: 150,
 });
 /**
- * The scenario: four powers on the placeholder map, each with two cities, as the Han falls apart. Wei and Hebei open
- *  at war across the Yellow River, and everyone else is at peace with everyone. History is telescoped: the four never
- *  stood like this in one year.
+ * The scenario: four powers on the placeholder map, each with two cities, in 200, the year Cao Cao and Yuan Shao
+ *  fought for the north at Guandu and Sun Quan succeeded his brother. Wei and Hebei open at war across the Yellow
+ *  River, and everyone else is at peace with everyone. It ends with 280, the year Wu fell.
+ *
+ * History is telescoped: the powers carry the names of the states their founders' successors proclaimed between 220
+ *  and 229, and Liu Bei holds the west fourteen years early.
  */
 exports.scenario = {
     id: 'three-kingdoms',
@@ -52,7 +54,7 @@ exports.scenario = {
         {
             civilization: Civilizations_1.Shu,
             leaders: [Leaders_1.LiuBei],
-            ...opening('Chengdu', { x: 7, y: 18 }, 'Hanzhong', { x: 10, y: 15 }, Advances_1.Masonry),
+            ...opening('Chengdu', { x: 7, y: 18 }, 'Nanzheng', { x: 10, y: 15 }, Advances_1.Masonry),
         },
         {
             civilization: Civilizations_1.Wu,

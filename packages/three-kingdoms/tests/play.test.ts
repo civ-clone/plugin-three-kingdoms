@@ -1,4 +1,13 @@
-import { ADVANCES, CIV1_IMPROVEMENTS_KEPT } from '../registerContent';
+import {
+  ADVANCES,
+  CIV1_IMPROVEMENTS_KEPT,
+  IMPROVEMENTS,
+  RESEARCH_RATE_MULTIPLIER,
+  TOWER_SHIP_CAPACITY,
+  UNITS,
+} from '../registerContent';
+import { SWITCHED_OFF } from '../registerGlue';
+import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import { FIRST_YEAR, LAST_YEAR, scenario } from '../scenario';
 import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
 import { execFileSync } from 'child_process';
@@ -8,11 +17,11 @@ import { mkdtempSync } from 'fs';
 import roster from '../roster';
 import { tmpdir } from 'os';
 
-// The scenario played on Civilization's real rules by four computer players, with no renderer (`lib/play.ts`): 45
+// The scenario played on Civilization's real rules by four computer players, with no renderer (`lib/play.ts`): 40
 //  turns and a save, then that save loaded in a fresh process and played to the last year. Each game is a process of
 //  its own, as plugins can't be unloaded.
 
-const SAVE_AFTER = 45,
+const SAVE_AFTER = 40,
   LAST_TURN = LAST_YEAR - FIRST_YEAR + 1,
   OWN_UNITS = ['Crossbowman', 'Halberdier', 'Lancer', 'Migrants', 'TowerShip'],
   OWN_IMPROVEMENTS = ['AncestralShrine', 'BeaconTower'],
@@ -83,7 +92,7 @@ const SAVE_AFTER = 45,
         'Wu',
       ]);
       expect(played.registries.advances).to.eql(
-        ADVANCES.map((Advance) => Advance.name).sort()
+        ADVANCES.map((Advance) => typeNameOf(Advance)).sort()
       );
       expect(played.registries.buildItems).to.eql(
         [
@@ -106,8 +115,8 @@ const SAVE_AFTER = 45,
       expect(played.opening.goodyHuts).to.equal(0);
     });
 
-    it('places the opening as described, in 190', (): void => {
-      expect([played.opening.turn, played.opening.year]).to.eql([1, 190]);
+    it('places the opening as described, in 200', (): void => {
+      expect([played.opening.turn, played.opening.year]).to.eql([1, 200]);
       expect(played.opening.players).to.have.lengthOf(4);
 
       scenario.seats.forEach((seat, index): void => {
@@ -118,7 +127,7 @@ const SAVE_AFTER = 45,
         expect(player.leader, who).to.equal(seat.leaders[0]!.name);
         expect(player.government, who).to.equal('Despotism');
         expect(player.advances, who).to.eql(
-          seat.advances!.map((Advance) => Advance.name).sort()
+          seat.advances!.map((Advance) => typeNameOf(Advance)).sort()
         );
         // What it was given, and at most a first turn's taxes.
         expect(player.gold, who).to.be.within(150, 160);
@@ -177,13 +186,22 @@ const SAVE_AFTER = 45,
       );
     });
 
-    it('has the computer players build Migrants and found cities with them, and build the scenario’s buildings', (): void => {
-      expect(played.builtKinds.Migrants ?? 0).to.be.at.least(2);
-      expect(played.founded.length).to.be.at.least(2);
+    it('has the computer players found cities with Migrants, and build few they have no site for', (): void => {
+      const built = (played.builtKinds.Migrants ?? 0) + scenario.seats.length;
+
+      expect(played.founded.length).to.be.at.least(4);
+      // Every power has a third city by the end of the save's turns, and most a fourth.
+      expect(Math.min(...played.citiesByTurn[SAVE_AFTER])).to.be.at.least(3);
       expect(
-        (played.builtKinds.BeaconTower ?? 0) +
-          (played.builtKinds.AncestralShrine ?? 0)
-      ).to.be.at.least(1);
+        played.citiesByTurn[SAVE_AFTER].reduce(
+          (sum: number, cities: number) => sum + cities,
+          0
+        )
+      ).to.be.at.least(14);
+      // Those that found nothing are the few that lost a site to a neighbour: they stay, and work the land.
+      expect(built - played.founded.length).to.be.at.most(10);
+      // Stood more than three turns running with nothing in hand.
+      expect(played.migrants.idleOverThree).to.be.at.most(4);
       // New cities take names from their own civilization's list.
       played.founded.forEach((founded: string): void => {
         const [who, name] = founded.split(': ');
@@ -196,6 +214,13 @@ const SAVE_AFTER = 45,
       });
     });
 
+    it('has the computer players build the scenario’s buildings', (): void => {
+      expect(
+        (played.builtKinds.BeaconTower ?? 0) +
+          (played.builtKinds.AncestralShrine ?? 0)
+      ).to.be.at.least(1);
+    });
+
     it('saves, and loads in a fresh process as the game it was', (): void => {
       expect(played.saved.bytes).to.be.greaterThan(1000);
       expect(loaded.loadFailures).to.eql([]);
@@ -203,6 +228,90 @@ const SAVE_AFTER = 45,
         loaded.sameAsSaved,
         JSON.stringify(loaded.savedWas ?? null)
       ).to.equal(true);
+    });
+
+    it('lets the computer players learn most of the eleven advances by 280, and some of them every one', (): void => {
+      const known: number[] = loaded.advancesByTurn[LAST_TURN];
+
+      // Three of them are known from the start.
+      expect(known).to.have.lengthOf(4);
+      known.forEach((advances) => expect(advances).to.be.at.least(7));
+      expect(Math.max(...known)).to.equal(ADVANCES.length - 1);
+      // Monarchy is the one government to change to, and someone has.
+      expect(
+        loaded.last.players.map(({ government }: any) => government)
+      ).to.include('Monarchy');
+      // And not at once: nobody knows them all 30 turns in.
+      played.advancesByTurn[30].forEach((advances: number) =>
+        expect(advances).to.be.below(ADVANCES.length - 1)
+      );
+    });
+
+    it('charges for research by the scenario’s rate, with no catching up', (): void => {
+      const { known, rateMultiplier, catchUp, nextCosts } =
+        loaded.facts.research;
+
+      expect(rateMultiplier).to.eql([RESEARCH_RATE_MULTIPLIER]);
+      expect(catchUp).to.eql([false]);
+      // A computer player's rate on the third level of difficulty is 12 an advance gained in play, and one more.
+      //  Civilization would double it from AD, and add up to 6 to the rate.
+      expect(nextCosts).to.eql([
+        Math.round((known - 3 + 1) * 12 * RESEARCH_RATE_MULTIPLIER),
+      ]);
+    });
+
+    it('gives each unit and building its numbers', (): void => {
+      const { costs, units } = loaded.facts,
+        // What a computer player pays against the listed cost, read off one of Civilization's: a Granary is 60.
+        factor = costs.Granary / 60;
+
+      UNITS.forEach(([UnitType, attack, defence, moves, cost]) => {
+        expect(units[UnitType.name].slice(0, 3), UnitType.name).to.eql([
+          attack,
+          defence,
+          moves,
+        ]);
+        expect(costs[UnitType.name], UnitType.name).to.be.closeTo(
+          cost * factor,
+          0.5
+        );
+      });
+      expect(units.TowerShip[3]).to.equal(TOWER_SHIP_CAPACITY);
+      IMPROVEMENTS.forEach(([Improvement, cost]) =>
+        expect(costs[Improvement.name], Improvement.name).to.be.closeTo(
+          cost * factor,
+          0.5
+        )
+      );
+    });
+
+    it('has the Beacon Tower and the Ancestral Shrine make citizens content, and never more than are unhappy', (): void => {
+      const worth = (improvements: string[]): number =>
+          IMPROVEMENTS.filter(([Improvement]) =>
+            improvements.includes(Improvement.name)
+          ).reduce((sum, [, , , content]) => sum + content, 0),
+        cities: any[] = [...played.facts.cities, ...loaded.facts.cities];
+
+      cities.forEach(({ name, improvements, content }) => {
+        expect(Math.abs(content), name).to.be.at.most(worth(improvements));
+      });
+      // Somewhere one did something, and a city with neither has nobody made content by a building.
+      expect(cities.some(({ content }) => Math.abs(content) > 0)).to.equal(
+        true
+      );
+    });
+
+    it('lets a road be built on any River, cities grow past ten, and a person’s new city start on Halberdiers', (): void => {
+      expect(loaded.facts.roadOnRiver).to.not.be.empty;
+      expect(loaded.facts.roadOnRiver).to.not.include(false);
+      expect(loaded.facts.civ1RoadOnRiver).to.equal(false);
+      expect(loaded.facts.growthLimits).to.equal(0);
+      // The rule is there; no person plays here, so it is not seen to act.
+      expect(loaded.facts.firstBuildDefender).to.equal(true);
+    });
+
+    it('opens with the whole map seen by everyone', (): void => {
+      expect(played.opening.seen).to.eql([1200, 1200, 1200, 1200]);
     });
 
     it(`plays on from the save to ${LAST_YEAR}, where the game ends with no winner`, (): void => {
@@ -245,5 +354,23 @@ describe('three-kingdoms: a game with a seat nobody was given', function (): voi
     played.last.players.forEach(({ civilization, cities, units }: any) =>
       expect([cities, units], civilization).to.eql([[], []])
     );
+  });
+});
+
+describe('three-kingdoms: what is switched off in Civilization', (): void => {
+  it('is the random start, the huts, the barbarians, and the disasters only a building that is gone would avert', (): void => {
+    expect(SWITCHED_OFF).to.have.members([
+      'civ1-player:players/seated/start-handicap',
+      'civ1-player:player/spawn/settlers',
+      'civ1-goody-hut:world/built/patterned-huts',
+      'civ1-barbarians:turn/start/sea-landing',
+      'civ1-barbarians:turn/start/land-uprising',
+      'civ1-barbarians:goody-hut/barbarians/horde',
+      'civ1-city-disaster:city/disaster/plague',
+      'civ1-city-disaster:city/disaster/volcano',
+      'civ1-city-disaster:city/disaster/fire',
+      'civ1-city-disaster:city/disaster/pirates',
+      'civ1-city-disaster:city/disaster/discontent',
+    ]);
   });
 });

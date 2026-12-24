@@ -8,9 +8,10 @@ const core_scenario_1 = require("@civ-clone/core-scenario");
 const declareWar_1 = require("@civ-clone/base-diplomacy/lib/declareWar");
 const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
 const Yields_1 = require("@civ-clone/civ1-treasury/Yields");
-const RuleIds_1 = require("@civ-clone/civ1-barbarians/RuleIds");
-const RuleIds_2 = require("@civ-clone/civ1-goody-hut/RuleIds");
-const RuleIds_3 = require("@civ-clone/civ1-player/RuleIds");
+const RuleIds_1 = require("@civ-clone/civ1-city-disaster/RuleIds");
+const RuleIds_2 = require("@civ-clone/civ1-barbarians/RuleIds");
+const RuleIds_3 = require("@civ-clone/civ1-goody-hut/RuleIds");
+const RuleIds_4 = require("@civ-clone/civ1-player/RuleIds");
 const Seated_1 = __importDefault(require("@civ-clone/civ1-player/Rules/Seated"));
 const makeContact_1 = __importDefault(require("@civ-clone/base-diplomacy-interaction-contact/makeContact"));
 const scenario_1 = __importDefault(require("./scenario"));
@@ -20,17 +21,26 @@ const scenario_1 = __importDefault(require("./scenario"));
  */
 exports.SWITCHED_OFF = [
     // Help for the poorer starts: a second Settlers and advances at random.
-    RuleIds_3.START_HANDICAP_RULE,
+    RuleIds_4.START_HANDICAP_RULE,
     // Every player's first Settlers. The description lists every unit a seat opens with.
     'civ1-player:player/spawn/settlers',
     // Goody huts: the rule that gives the world its huts. A hut gives Civilization's own units, an advance or a city,
     //  by a rule with no id (civ-clone/web-renderer#2356): with no huts, none of that happens. Huts at random are a
     //  rule of civ1-enhanced's, which this set isn't built on.
-    RuleIds_2.PATTERNED_HUTS_RULE,
+    RuleIds_3.PATTERNED_HUTS_RULE,
     // The barbarians, who arrive as Civilization's own units: from the sea, near a city, and out of a hut.
     'civ1-barbarians:turn/start/sea-landing',
-    RuleIds_1.LAND_UPRISING_RULE,
+    RuleIds_2.LAND_UPRISING_RULE,
     'civ1-barbarians:goody-hut/barbarians/horde',
+    // Disasters a city is spared by a building it can no longer build: plague and fire by an Aqueduct, a volcano by a
+    //  Temple, pirates by Barracks. Flood (City Walls), famine (a Granary) and earthquake stay.
+    RuleIds_1.PLAGUE_RULE,
+    RuleIds_1.VOLCANO_RULE,
+    RuleIds_1.FIRE_RULE,
+    RuleIds_1.PIRATES_RULE,
+    // Unrest that plunders a city with more unhappy citizens than happy ones, and tells its player the citizens demand
+    //  a Temple. Unhappiness still costs what it costs: a city in disorder makes nothing.
+    RuleIds_1.DISCONTENT_RULE,
 ];
 /** What base-diplomacy's functions are given: the game's own registries. */
 const diplomacyDependencies = (game) => ({
@@ -78,6 +88,19 @@ const registerGlue = (game) => {
     rules.register(new Seated_1.default(exports.OPENING_RULE, new Effect_1.default((world, players) => {
         try {
             (0, core_scenario_1.placeOpening)(scenario_1.default, game, world, players, glue);
+            // The lie of the land is no secret: everyone opens having seen the whole map, as a unit's sight would
+            //  show it. Without it a computer player knows of no city site beyond its own two cities, and its Migrants
+            //  wander for twenty turns before they found one.
+            const tiles = world.entries();
+            players.forEach((player) => {
+                const [playerWorld] = game.playerWorlds.getBy('player', player);
+                if (playerWorld === undefined) {
+                    return;
+                }
+                const unseen = tiles.filter((tile) => !playerWorld.includes(tile));
+                unseen.forEach((tile) => tile.clearYieldCache(player));
+                playerWorld.register(...unseen);
+            });
         }
         catch (error) {
             // Whatever was thrown, and whether or not anything was placed: nobody has Civilization's first Settlers, so

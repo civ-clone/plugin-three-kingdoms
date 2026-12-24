@@ -2,13 +2,14 @@ import {
   Alphabet,
   BronzeWorking,
   CeremonialBurial,
+  CodeOfLaws,
   Currency,
   FutureTechnology,
   HorsebackRiding,
   IronWorking,
   MapMaking,
   Masonry,
-  Mathematics,
+  Monarchy,
   Pottery,
 } from '@civ-clone/civ1-science/Advances';
 import { AncestralShrine, BeaconTower } from './CityImprovements';
@@ -31,7 +32,11 @@ import { keepOnlyContent, removeContent } from '@civ-clone/core-scenario';
 import Advance from '@civ-clone/core-science/Advance';
 import Build from '@civ-clone/core-city-build/Rules/Build';
 import BuildPriority from '@civ-clone/core-city-build/Rules/BuildPriority';
-import { COST_RULE } from '@civ-clone/civ1-science/RuleIds';
+import {
+  CATCH_UP_RULE,
+  RATE_MULTIPLIER_RULE,
+} from '@civ-clone/civ1-science/RuleIds';
+import CatchUp from '@civ-clone/civ1-science/Rules/Research/CatchUp';
 import { Capacity } from '@civ-clone/core-unit-transport/Yields';
 import Carries from '@civ-clone/base-unit-trait-carries/Carries';
 import City from '@civ-clone/core-city/City';
@@ -39,6 +44,7 @@ import CityBuild from '@civ-clone/core-city-build/CityBuild';
 import CityImprovement from '@civ-clone/core-city-improvement/CityImprovement';
 import { CityImprovementMaintenanceGold } from '@civ-clone/civ1-city-improvement/Yields';
 import Cost from '@civ-clone/core-city/Rules/Cost';
+import Created from '@civ-clone/core-city/Rules/Created';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Effect from '@civ-clone/core-rule/Effect';
 import Fortifies from '@civ-clone/base-unit-trait-fortifies/Fortifies';
@@ -47,11 +53,17 @@ import Game from '@civ-clone/core-game/Game';
 import Land from '@civ-clone/base-unit-type-land/Land';
 import Low from '@civ-clone/core-rule/Priorities/Low';
 import Part from '@civ-clone/core-spaceship/Part';
+import Player from '@civ-clone/core-player/Player';
 import PlayerAction from '@civ-clone/core-player/PlayerAction';
+import PlayerTurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Priority from '@civ-clone/core-rule/Priority';
-import ResearchCost from '@civ-clone/core-science/Rules/Cost';
+import RateMultiplier from '@civ-clone/civ1-science/Rules/Research/RateMultiplier';
+import { Requirement } from '@civ-clone/core-requirement/Requirement';
+import River from '@civ-clone/base-terrain-river/River';
+import { Road } from '@civ-clone/civ1-world/TileImprovements';
 import Strategy from '@civ-clone/core-strategy/Strategy';
 import StrategyPriority from '@civ-clone/core-strategy/Rules/Priority';
+import Tile from '@civ-clone/core-world/Tile';
 import Terraforms from '@civ-clone/base-unit-trait-terraforms/Terraforms';
 import Unit from '@civ-clone/core-unit/Unit';
 import Wonder from '@civ-clone/core-wonder/Wonder';
@@ -59,6 +71,9 @@ import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
 import civ1Improvements from '@civ-clone/civ1-city-improvement/buildOrder';
 import civ1Units from '@civ-clone/civ1-unit/buildOrder';
 import { foodSupport } from '@civ-clone/base-government-unit-support/lib/unitSupport';
+import { growthLimits } from '@civ-clone/civ1-city-improvement/lib/growthLimit';
+import isHuman from '@civ-clone/civ1-difficulty/isHuman';
+import { instance as memoryRegistry } from '@civ-clone/base-strategy-ai/lib/MemoryRegistry';
 import paysUpkeep from '@civ-clone/civ1-city-improvement/lib/paysUpkeep';
 import { unitTraits } from '@civ-clone/core-unit/Rules/UnitTraits';
 
@@ -66,26 +81,41 @@ import { unitTraits } from '@civ-clone/core-unit/Rules/UnitTraits';
 const ID = 'three-kingdoms';
 
 /**
- * The advances left to research: ten of Civilization's that matter in the period, and Future Technology, so that
- *  research has somewhere to go once they are known. The rest are taken out. Civilization's classes are kept as they
- *  are: an advance can't be given another name for one game.
+ * The advances left to research: eleven of Civilization's that matter in the period, each of which leads to something
+ *  here, and Future Technology, so that research has somewhere to go once they are known. The rest are taken out.
+ *  Civilization's classes are kept as they are: an advance can't be given another name for one game.
+ *
+ * Alphabet leads to Map Making and the Code of Laws; Bronze Working to Halberdiers, Currency and Iron Working;
+ *  Ceremonial Burial to the Ancestral Shrine; the Code of Laws, with Ceremonial Burial, to Monarchy, the one
+ *  government to change to; Currency to the Marketplace; Horseback Riding to Lancers; Iron Working to Crossbowmen; Map
+ *  Making to the Tower Ship; Masonry to City Walls and the Beacon Tower; and Pottery to the Granary.
  */
 export const ADVANCES: (typeof Advance)[] = [
   Alphabet,
   BronzeWorking,
   CeremonialBurial,
+  CodeOfLaws,
   Currency,
   HorsebackRiding,
   IronWorking,
   MapMaking,
   Masonry,
-  Mathematics,
+  Monarchy,
   Pottery,
   FutureTechnology,
 ];
 
-/** With so few advances, each costs this many times what Civilization asks. */
-export const RESEARCH_COST_MULTIPLIER = 3;
+/**
+ * What the rate of research costs is multiplied by. Civilization doubles it from AD and raises it again when the
+ *  leader is ahead of schedule: both rules are replaced, as a game that opens in 200 would pay both from its first
+ *  turn. An advance costs the advances gained in play, plus one, times the rate, times this.
+ */
+export const RESEARCH_RATE_MULTIPLIER = 1.5;
+
+/** Civilization's way to build a road on a River, which needs Bridge Building, and the scenario's, which needs nothing. */
+export const CIV1_ROAD_ON_RIVER =
+    'civ1-world:tile-improvement/available/bridge/Road',
+  ROAD_ON_RIVER = `${ID}:tile-improvement/available/Road/River`;
 
 /** The buildings of Civilization's that a city can still build: they need only advances that are kept. */
 export const CIV1_IMPROVEMENTS_KEPT: (typeof CityImprovement)[] = [
@@ -131,12 +161,12 @@ export const IMPROVEMENTS: [
 ];
 
 /**
- * Civilization's content replaced by the scenario's: the advances cut to `ADVANCES` and made dearer, the scenario's
+ * Civilization's content replaced by the scenario's: the advances cut to `ADVANCES` and their cost set, the scenario's
  *  units and buildings with their rules, a strategy that has computer players build Migrants, and everything of
  *  Civilization's but `CIV1_IMPROVEMENTS_KEPT` taken off what a city can build. What is taken out stays known to a
  *  save (core-scenario's `keepOnlyContent` and `removeContent`).
  *
- * It needs Civilization's rules loaded first: it replaces one of them and reads what they registered.
+ * It needs Civilization's rules loaded first: it replaces two of them and reads what they registered.
  */
 export const registerContent = (game: Game): void => {
   const rules = game.rules,
@@ -174,23 +204,25 @@ export const registerContent = (game: Game): void => {
 
   keepOnlyContent(game, game.advances, ADVANCES);
 
-  const civ1Cost = rules.getById(COST_RULE) as ResearchCost | null;
-
-  if (civ1Cost === null) {
-    throw new Error(
-      `Three Kingdoms needs Civilization's rules loaded first: no rule is registered as ${COST_RULE}.`
-    );
-  }
+  // Named, so that a change of id in Civilization fails here and not in play.
+  [RATE_MULTIPLIER_RULE, CATCH_UP_RULE].forEach((id): void => {
+    if (rules.getById(id) === null) {
+      throw new Error(
+        `Three Kingdoms needs Civilization's rules loaded first: no rule is registered as ${id}.`
+      );
+    }
+  });
 
   rules.replace(
-    COST_RULE,
-    new ResearchCost(
-      COST_RULE,
-      new Effect(
-        (...args: Parameters<ResearchCost['process']>): number =>
-          RESEARCH_COST_MULTIPLIER * (civ1Cost.process(...args) as number)
-      )
+    RATE_MULTIPLIER_RULE,
+    new RateMultiplier(
+      RATE_MULTIPLIER_RULE,
+      new Effect((): number => RESEARCH_RATE_MULTIPLIER)
     )
+  );
+  rules.replace(
+    CATCH_UP_RULE,
+    new CatchUp(CATCH_UP_RULE, new Effect((): boolean => false))
   );
 
   // --- Units ---------------------------------------------------------------------------------------------------------
@@ -245,6 +277,83 @@ export const registerContent = (game: Game): void => {
     )
   );
 
+  // Whether a computer player has a city site for Migrants from `city` to go to: the sites its survey found this
+  //  turn that no unit has claimed (a claimed one is taken off the board) and that are its to take, less its Migrants
+  //  with no site yet and those its other cities are building. Migrants with nowhere to go join a city, which gives
+  //  back the citizen and loses the shields, or stay as workers, eating.
+  const hasSiteFor = (city: City): boolean => {
+    const player = city.player(),
+      memory = memoryRegistry.memoryFor(player),
+      own = game.cities.getByPlayer(player),
+      nearest = (cities: City[], tile: Tile): number =>
+        Math.min(
+          ...cities.map((other: City): number =>
+            other.tile().distanceFrom(tile)
+          )
+        ),
+      others = game.cities
+        .entries()
+        .filter((other: City): boolean => other.player() !== player),
+      // Its to take: nearer to a city of its own than to anyone else's. Everyone sees the same land, and Migrants
+      //  sent after a site a neighbour is nearer to arrive second.
+      sites = memory.targets.goodSitesForCities.filter(
+        (tile: Tile): boolean => nearest(own, tile) < nearest(others, tile)
+      ).length,
+      waiting = game.units
+        .getByPlayer(player)
+        .filter(
+          (unit: Unit): boolean =>
+            unit instanceof Migrants && !memory.unitTargetData.has(unit)
+        ).length,
+      building = own.filter(
+        (other: City): boolean =>
+          other !== city &&
+          game.cityBuilds.getByCity(other).building()?.item() ===
+            (Migrants as any)
+      ).length;
+
+    return sites > waiting + building;
+  };
+
+  rules.register(
+    // A computer player's city can build Migrants only while there is a site for them, and one that is building them
+    //  when the last site goes stops: they take many turns to build, and the land fills up meanwhile. A person
+    //  builds them whenever they like.
+    new Build(
+      `${ID}:city/build/migrants-need-a-site`,
+      new Criterion(
+        (city: unknown, BuildItem: unknown): boolean => BuildItem === Migrants
+      ),
+      new Effect(
+        (city: City): Criterion =>
+          new Criterion(
+            (): boolean =>
+              isHuman(city.player(), game.clients) || hasSiteFor(city)
+          )
+      )
+    )
+  );
+
+  rules.register(
+    // Nothing looks again at what a city is building, so as each computer player's turn starts its cities that are
+    //  building Migrants are asked whether they still can.
+    new PlayerTurnStart(
+      `${ID}:player/turn-start/migrants-still-wanted`,
+      new Criterion(
+        (player: Player): boolean => !isHuman(player, game.clients)
+      ),
+      new Effect((player: Player): void =>
+        game.cities.getByPlayer(player).forEach((city: City): void => {
+          const cityBuild = game.cityBuilds.getByCity(city);
+
+          if (cityBuild?.building()?.item() === (Migrants as any)) {
+            cityBuild.revalidate();
+          }
+        })
+      )
+    )
+  );
+
   // What makes a computer player build Migrants: a strategy of its own, ahead of its own choice of production.
   //  A `BuildPriority` rule does nothing for a unit (civ-clone/web-renderer#2365).
   class FoundWithMigrants extends Strategy {
@@ -254,25 +363,10 @@ export const registerContent = (game: Game): void => {
 
     attempt(action: PlayerAction): boolean {
       const cityBuild = action.value() as CityBuild,
-        city = cityBuild.city(),
-        player = city.player(),
-        cities = game.cities.getByPlayer(player),
-        have =
-          game.units
-            .getByPlayer(player)
-            .filter((unit: Unit): boolean => unit instanceof Migrants).length +
-          cities.filter(
-            (other: City): boolean =>
-              game.cityBuilds.getByCity(other).building()?.item() ===
-              (Migrants as any)
-          ).length;
+        city = cityBuild.city();
 
       if (
         game.cityGrowth.getByCity(city).size() < 2 ||
-        have >= 2 + Math.floor(cities.length / 2) ||
-        game.units
-          .getByCity(city)
-          .some((unit: Unit): boolean => unit instanceof Migrants) ||
         !cityBuild
           .available()
           .some((item: any): boolean => item.item() === Migrants)
@@ -297,6 +391,53 @@ export const registerContent = (game: Game): void => {
     )
   );
   game.strategies.register(new FoundWithMigrants(rules));
+
+  rules.register(
+    // A person's new city starts on Halberdiers, if it can build them and nothing has chosen for it: Civilization's
+    //  own rule looks for its own three defenders and finds none.
+    new Created(
+      `${ID}:city/created/first-build-defender`,
+      new Low(),
+      new Criterion((city: City): boolean =>
+        isHuman(city.player(), game.clients)
+      ),
+      new Effect((city: City): void => {
+        const cityBuild = game.cityBuilds.getByCity(city);
+
+        if (
+          !cityBuild ||
+          cityBuild.building() !== null ||
+          !cityBuild
+            .available()
+            .some((item: any): boolean => item.item() === Halberdier)
+        ) {
+          return;
+        }
+
+        cityBuild.build(Halberdier as any);
+      })
+    )
+  );
+
+  // --- The land --------------------------------------------------------------------------------------------------------
+
+  // A road can be built on a River with nothing more known: Civilization asks for Bridge Building, which is gone, and
+  //  both great rivers run across the middle of the map. Its entry is replaced, and the rule made from it with it.
+  game.requirements.replace(
+    CIV1_ROAD_ON_RIVER,
+    new Requirement({
+      id: ROAD_ON_RIVER,
+      subject: Road,
+      relation: 'requires',
+      targets: [],
+      range: 'tile',
+      where: [River],
+    })
+  );
+
+  // A city grows past size 10 with no Aqueduct, which can't be built: Civilization's one size cap is read from this
+  //  table by the rule that holds a city back and by what a renderer is told, so emptying it lifts the cap from both.
+  growthLimits.splice(0);
 
   // --- Buildings -----------------------------------------------------------------------------------------------------
 

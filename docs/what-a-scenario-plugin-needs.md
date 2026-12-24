@@ -24,11 +24,26 @@ rest, and this assumes it.
 - **`civ1-goody-hut:world/built/random-huts` isn't registered in `civ1`.** It is civ1-enhanced's. `disableById` throws
   for an id that isn't registered, so only `…/patterned-huts` is switched off here. With no huts placed, nothing a hut
   gives is reached, and its rule with no id (civ-clone/web-renderer#2356) needn't be touched.
-- **An advance whose prerequisites are gone is still researched.** Iron Working needs an advance this scenario takes
-  out, and computer players learn it all the same.
-- **Computer players build what they know.** In 91 turns they built Migrants (by the strategy the scenario gives
-  them), Halberdiers and both buildings (by `BuildPriority`), and a Lancer once. A new military unit needs more than a
-  `Build` rule before they want it, as a founder does (civ-clone/web-renderer#2365).
+- **Research is priced for a game that starts in 4000 BC.** From AD Civilization doubles the rate and adds to it
+  when the leader is ahead of schedule, by turns played. A scenario that opens in AD pays both from its first turn, so
+  replace `civ1-science:research/rate-multiplier/doubled-from-ad` and `civ1-science:research/catch-up/from-ad` with
+  its own, rather than multiplying the cost.
+- **Cut a building and look for what it averted.** Plague and fire are averted by an Aqueduct, a volcano by a Temple
+  and pirates by Barracks, and the unrest disaster tells the player the citizens demand a Temple. Each has an id in
+  `civ1-city-disaster/RuleIds`. Without an Aqueduct a city also stops at size 10: that cap is a table,
+  `civ1-city-improvement/lib/growthLimit`'s `growthLimits`, and not a rule with an id.
+- **Cut an advance and look for what it allowed.** A road on a River needs Bridge Building, by an entry in the game's
+  `requirements`. `game.requirements.replace(id, entry)` changes the entry and the rule made from it together.
+- **A person's new city has nothing to build first**: `civ1-unit:city/created/first-build-defender` looks for Militia,
+  Musketeers and Riflemen. Give it the scenario's own.
+- **A computer player finds city sites only on land it has seen**, and a scenario's powers open with a garrison and no
+  explorers. Until everyone had seen the map, their Migrants wandered for twenty turns. Here the opening shows
+  everyone the whole map.
+- **Nothing looks again at what a city is building.** A `Build` rule that stops allowing something doesn't stop a
+  city already building it: `CityBuild#revalidate()` does, and only a finished Wonder calls it.
+- **Computer players build what they know.** They build Halberdiers and both buildings (by `BuildPriority`), and
+  Migrants by a strategy the scenario gives them: Civilization's own looks for Settlers by class. A new military unit
+  needs more than a `Build` rule before they want it (civ-clone/web-renderer#2365).
 - **A game that reaches its last year ends for the reason `date`**, which the page already words as the end of "six
   thousand glorious years". A plugin can add words and can't change them, so a scenario's own ending needs a reason
   of its own from core-scenario, or the page's text to say less.
@@ -40,8 +55,10 @@ A scenario can be played in its own repository, which is worth having before it 
 
 1. **Install the rule set.** Every plugin the set `civ1` names goes in `devDependencies`: the `civ1-*` and `simple-*`
    packages from GitHub, the rest from npm.
-2. **Don't pin the GitHub ones to a commit** where there is no lock file. They name each other without one, so a
-   pinned copy and the `master` copy are both installed, and a class from one isn't a class from the other.
+2. **Pin the GitHub ones to a commit, and override them to it.** They name each other with no commit, so a package
+   pinned in `package.json` and the tip its neighbours ask for are both installed, and a class from one isn't a class
+   from the other. pnpm 11 reads `overrides` from `pnpm-workspace.yaml` and not from `package.json`, so
+   `tools/write-workspace.js` writes the pins there.
 3. **Find the set's plugins as the host does**: those named, and every `@civ-clone` package any of them depends on
    that has an entry point, less the host's `excludes` (an asset extractor is reached through a dependency, and wants
    a native module). Import them in the order of their names without the scope.
@@ -53,7 +70,7 @@ A scenario can be played in its own repository, which is worth having before it 
 6. **Load in a fresh process**: the plugins, the same classes, `hydrate`, a client for each player, then the turn
    handed back to whoever was taking it.
 
-A whole game of 91 turns takes a few seconds this way.
+A whole game of 81 turns takes a few seconds this way.
 
 ## The page
 

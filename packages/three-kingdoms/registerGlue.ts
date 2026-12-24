@@ -16,11 +16,19 @@ import Dependencies from '@civ-clone/base-diplomacy/lib/Dependencies';
 import Effect from '@civ-clone/core-rule/Effect';
 import Game from '@civ-clone/core-game/Game';
 import { Gold } from '@civ-clone/civ1-treasury/Yields';
+import {
+  DISCONTENT_RULE,
+  FIRE_RULE,
+  PIRATES_RULE,
+  PLAGUE_RULE,
+  VOLCANO_RULE,
+} from '@civ-clone/civ1-city-disaster/RuleIds';
 import { LAND_UPRISING_RULE } from '@civ-clone/civ1-barbarians/RuleIds';
 import { PATTERNED_HUTS_RULE } from '@civ-clone/civ1-goody-hut/RuleIds';
 import Player from '@civ-clone/core-player/Player';
 import { START_HANDICAP_RULE } from '@civ-clone/civ1-player/RuleIds';
 import Seated from '@civ-clone/civ1-player/Rules/Seated';
+import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
 import makeContact from '@civ-clone/base-diplomacy-interaction-contact/makeContact';
 import scenario from './scenario';
@@ -42,6 +50,15 @@ export const SWITCHED_OFF: string[] = [
   'civ1-barbarians:turn/start/sea-landing',
   LAND_UPRISING_RULE,
   'civ1-barbarians:goody-hut/barbarians/horde',
+  // Disasters a city is spared by a building it can no longer build: plague and fire by an Aqueduct, a volcano by a
+  //  Temple, pirates by Barracks. Flood (City Walls), famine (a Granary) and earthquake stay.
+  PLAGUE_RULE,
+  VOLCANO_RULE,
+  FIRE_RULE,
+  PIRATES_RULE,
+  // Unrest that plunders a city with more unhappy citizens than happy ones, and tells its player the citizens demand
+  //  a Temple. Unhappiness still costs what it costs: a city in disorder makes nothing.
+  DISCONTENT_RULE,
 ];
 
 /** What base-diplomacy's functions are given: the game's own registries. */
@@ -100,6 +117,26 @@ export const registerGlue = (game: Game): void => {
       new Effect((world: World, players: Player[]): void => {
         try {
           placeOpening(scenario, game, world, players, glue);
+
+          // The lie of the land is no secret: everyone opens having seen the whole map, as a unit's sight would
+          //  show it. Without it a computer player knows of no city site beyond its own two cities, and its Migrants
+          //  wander for twenty turns before they found one.
+          const tiles = world.entries();
+
+          players.forEach((player: Player): void => {
+            const [playerWorld] = game.playerWorlds.getBy('player', player);
+
+            if (playerWorld === undefined) {
+              return;
+            }
+
+            const unseen = tiles.filter(
+              (tile: Tile): boolean => !playerWorld.includes(tile)
+            );
+
+            unseen.forEach((tile: Tile): void => tile.clearYieldCache(player));
+            playerWorld.register(...unseen);
+          });
         } catch (error) {
           // Whatever was thrown, and whether or not anything was placed: nobody has Civilization's first Settlers, so
           //  the game can't be played. It is ended first, for the reason `scenario-refused`, as Civilization's hook
