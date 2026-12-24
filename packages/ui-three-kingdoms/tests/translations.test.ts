@@ -1,0 +1,110 @@
+import * as Civilizations from '@civ-clone/three-kingdoms/Civilizations';
+import * as Improvements from '@civ-clone/three-kingdoms/CityImprovements';
+import * as Leaders from '@civ-clone/three-kingdoms/Leaders';
+import * as Units from '@civ-clone/three-kingdoms/Units';
+import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
+import { expect } from 'chai';
+import i18next from 'i18next';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+
+describe('ui-three-kingdoms translations', (): void => {
+  before(async (): Promise<void> => {
+    await i18next.init({ lng: 'en', defaultNS: 'default', resources: {} });
+    // As the page loads them, once i18next is set up.
+    require('../translations/en');
+  });
+
+  it('name each civilization three ways, and each leader as the leader names itself', (): void => {
+    Object.keys(Civilizations).forEach((civilization): void =>
+      ['name', 'nation', 'plural'].forEach((key): void =>
+        expect(
+          i18next.exists(`${civilization}.${key}`, { ns: 'civilization' }),
+          `${civilization}.${key}`
+        ).to.equal(true)
+      )
+    );
+
+    Object.entries(Leaders).forEach(([name, LeaderType]): void =>
+      expect(
+        i18next.t(`Leader.${name}.name`, { ns: 'civilization' }),
+        name
+      ).to.equal(new (LeaderType as any)().name())
+    );
+  });
+
+  it('name each power’s people as the power is named', (): void => {
+    Object.keys(Civilizations).forEach((civilization): void =>
+      expect(
+        i18next.t(`${civilization}.plural`, { ns: 'civilization' }),
+        civilization
+      ).to.equal(i18next.t(`${civilization}.nation`, { ns: 'civilization' }))
+    );
+  });
+
+  it('name each unit and building, and give each a page', (): void => {
+    Object.keys(Units).forEach((unit): void => {
+      expect(i18next.exists(`${unit}.name`, { ns: 'unit' }), unit).to.equal(
+        true
+      );
+      expect(i18next.exists(`Civilopedia.text.${unit}`), unit).to.equal(true);
+    });
+
+    Object.keys(Improvements).forEach((improvement): void => {
+      expect(
+        i18next.exists(`Improvement.${improvement}.name`, { ns: 'city' }),
+        improvement
+      ).to.equal(true);
+      expect(
+        i18next.exists(`Civilopedia.text.${improvement}`),
+        improvement
+      ).to.equal(true);
+    });
+  });
+
+  it('name the rule set by its id, and a game whose opening was refused by its reason', (): void => {
+    const { id } = JSON.parse(
+      readFileSync(
+        resolve(__dirname, '../../three-kingdoms/package.json'),
+        'utf8'
+      )
+    )['civ-clone'].set;
+
+    expect(i18next.t(`PluginSet.${id}`)).to.equal('Three Kingdoms');
+    expect(i18next.t(`Scenario.${id}.name`)).to.equal('Three Kingdoms');
+    // What a person reads before starting it: when it is set, and that its history is telescoped.
+    expect(i18next.t(`Scenario.${id}.description`))
+      .to.include('200 to 280')
+      .and.to.include('telescoped');
+    // The last year's ending, in the words the page looks up by core-scenario's reason.
+    expect(LAST_YEAR_REASON).to.equal('scenario-ended');
+    expect(
+      i18next.t(`GameOver.${LAST_YEAR_REASON}.body`, {
+        year: 'AD 280',
+        leader: 'Cao Cao',
+        nation: 'Wei',
+      })
+    )
+      .to.include('AD 280')
+      .and.to.include('Cao Cao of Wei');
+    expect(i18next.exists(`GameOver.${LAST_YEAR_REASON}.title`)).to.equal(true);
+    expect(i18next.exists(`HallOfFame.reason.${LAST_YEAR_REASON}`)).to.equal(
+      true
+    );
+    ['title', 'body'].forEach((key): void =>
+      expect(i18next.exists(`GameOver.${REFUSED_REASON}.${key}`), key).to.equal(
+        true
+      )
+    );
+  });
+
+  it('say “tile”, never “square”, and use no American spelling the page would have to correct', (): void => {
+    const text = readFileSync(
+      resolve(__dirname, '../translations/en.ts'),
+      'utf8'
+    );
+
+    expect(text).to.not.match(/\bsquares?\b/i);
+    expect(text).to.not.match(/\b(color|honor|armor|defense|center)s?\b/i);
+  });
+});

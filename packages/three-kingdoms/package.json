@@ -1,0 +1,117 @@
+{
+  "name": "@civ-clone/three-kingdoms",
+  "version": "0.1.0",
+  "description": "Three Kingdoms, a scenario for civ-clone set in China from 200 to 280: four powers (Wei, Shu, Wu and Hebei) on a fixed map, each opening with two cities, with units, buildings and a short list of advances of the period in place of Civilization\u2019s. A rule set of its own, built on Civilization\u2019s rules and @civ-clone/core-scenario, which New Game doesn\u2019t list. A first, thin version on a placeholder map.",
+  "main": "index.js",
+  "repository": "git@github.com:civ-clone/plugin-three-kingdoms.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "civilization",
+    "civ-clone-plugin"
+  ],
+  "civ-clone": {
+    "set": {
+      "id": "three-kingdoms",
+      "extends": "civ1",
+      "plugins": [
+        "@civ-clone/three-kingdoms"
+      ],
+      "offered": false,
+      "scenario": {
+        "seats": [
+          {
+            "civilization": "Wei",
+            "leader": "CaoCao",
+            "choosable": true
+          },
+          {
+            "civilization": "Hebei",
+            "leader": "YuanShao",
+            "choosable": true
+          },
+          {
+            "civilization": "Shu",
+            "leader": "LiuBei",
+            "choosable": true
+          },
+          {
+            "civilization": "Wu",
+            "leader": "SunQuan",
+            "choosable": true
+          }
+        ],
+        "topologyId": "square"
+      }
+    },
+    "conflicts": [
+      "@civ-clone/city-states",
+      "@civ-clone/civilizations",
+      "@civ-clone/culture",
+      "@civ-clone/deals",
+      "@civ-clone/great-people",
+      "@civ-clone/natural-wonders",
+      "@civ-clone/promotions",
+      "@civ-clone/religion",
+      "@civ-clone/skeleton",
+      "@civ-clone/strategic-resources",
+      "@civ-clone/upgrades"
+    ]
+  },
+  "peerDependencies": {
+    "@civ-clone/base-diplomacy": "^0.1.15",
+    "@civ-clone/base-diplomacy-interaction-contact": "^0.1.3",
+    "@civ-clone/base-government-unit-support": "^0.1.0",
+    "@civ-clone/base-leader-trait-aggression": "^0.1.1",
+    "@civ-clone/base-leader-trait-development": "^0.1.1",
+    "@civ-clone/base-leader-trait-militarism": "^0.1.1",
+    "@civ-clone/base-strategy-ai": "^0.1.5",
+    "@civ-clone/base-terrain-desert": "^0.1.0",
+    "@civ-clone/base-terrain-forest": "^0.1.0",
+    "@civ-clone/base-terrain-grassland": "^0.1.0",
+    "@civ-clone/base-terrain-hills": "^0.1.0",
+    "@civ-clone/base-terrain-jungle": "^0.1.0",
+    "@civ-clone/base-terrain-mountains": "^0.1.0",
+    "@civ-clone/base-terrain-ocean": "^0.1.0",
+    "@civ-clone/base-terrain-plains": "^0.1.0",
+    "@civ-clone/base-terrain-river": "^0.1.0",
+    "@civ-clone/base-unit-trait-carries": "^0.1.0",
+    "@civ-clone/base-unit-trait-fortifies": "^0.1.0",
+    "@civ-clone/base-unit-trait-founds-cities": "^0.1.0",
+    "@civ-clone/base-unit-trait-terraforms": "^0.1.0",
+    "@civ-clone/base-unit-type-fortifiable": "^0.1.0",
+    "@civ-clone/base-unit-type-land": "^0.1.0",
+    "@civ-clone/base-unit-type-naval-transport": "^0.1.3",
+    "@civ-clone/base-unit-type-worker": "^0.1.0",
+    "@civ-clone/civ1-barbarians": "*",
+    "@civ-clone/civ1-city-disaster": "*",
+    "@civ-clone/civ1-city-happiness": "*",
+    "@civ-clone/civ1-city-improvement": "*",
+    "@civ-clone/civ1-difficulty": "*",
+    "@civ-clone/civ1-game-end": "*",
+    "@civ-clone/civ1-goody-hut": "*",
+    "@civ-clone/civ1-player": "*",
+    "@civ-clone/civ1-science": "*",
+    "@civ-clone/civ1-treasury": "*",
+    "@civ-clone/civ1-unit": "*",
+    "@civ-clone/civ1-wonder": "*",
+    "@civ-clone/civ1-world": "*",
+    "@civ-clone/core-city": "^0.1.29",
+    "@civ-clone/core-city-build": "^0.1.28",
+    "@civ-clone/core-city-improvement": "^0.1.7",
+    "@civ-clone/core-civilization": "^0.1.10",
+    "@civ-clone/core-game": "^0.1.20",
+    "@civ-clone/core-player": "^0.1.10",
+    "@civ-clone/core-requirement": "^0.1.3",
+    "@civ-clone/core-rule": "^0.1.13",
+    "@civ-clone/core-scenario": "^0.1.1",
+    "@civ-clone/core-science": "^0.1.11",
+    "@civ-clone/core-spaceship": "^0.1.11",
+    "@civ-clone/core-strategy": "^0.1.6",
+    "@civ-clone/core-unit": "^0.1.39",
+    "@civ-clone/core-unit-transport": "^0.1.10",
+    "@civ-clone/core-wonder": "^0.1.5",
+    "@civ-clone/core-world": "^0.1.28"
+  }
+}

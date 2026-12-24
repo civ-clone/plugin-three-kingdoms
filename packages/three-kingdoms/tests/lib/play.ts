@@ -1,0 +1,750 @@
+// One game of the scenario on Civilization's real rules, played by computer players with no renderer: for
+//  `play.test.ts`, which runs each as a process of its own, since plugins can't be unloaded.
+//
+//   play <file> <turns>   a new game, played for <turns> turns, then saved to <file>
+//   load <file> <turns>   that save loaded, and played for <turns> more turns
+//
+// The last line it prints is what it saw, as JSON.
+//
+// It does what a host does, in outline: the plugins of the set `three-kingdoms` are imported in the order of their
+//  names, then the engine is started with four seats, each a computer player's. It isn't web-renderer's worker, which
+//  does more (its own worker rules, seats from the page's setup, away kits), so what passes here still has to be
+//  played there.
+import { dirname, join } from 'path';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
+
+// Before any engine module is evaluated: every game is the same game.
+let seed = Number(process.env.THREE_KINGDOMS_SEED ?? 1) >>> 0;
+
+Math.random = (): number => {
+  seed = (seed + 0x6d2b79f5) >>> 0;
+
+  let t = seed;
+
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+type Problem = { turn: number; kind: string; message: string; stack: string };
+
+const [mode, file, turnsAsked] = process.argv.slice(2),
+  TURNS = Number(turnsAsked ?? 40),
+  ROOT = join(__dirname, '..', '..', '..', '..'),
+  // The plugins web-renderer's set `civ1` names (`civ-clone.sets.civ1.plugins` in its `package.json`), which the set
+  //  `three-kingdoms` extends, and the scenario's own.
+  NAMED = [
+    '@civ-clone/base-civilization-barbarian',
+    '@civ-clone/base-strategy-victory',
+    '@civ-clone/base-unit-action-automate',
+    '@civ-clone/base-unit-action-build-route',
+    '@civ-clone/base-unit-action-establish-embassy',
+    '@civ-clone/base-unit-action-explore',
+    '@civ-clone/base-unit-action-steal-technology',
+    '@civ-clone/civ1-barbarians',
+    '@civ-clone/civ1-city',
+    '@civ-clone/civ1-city-disaster',
+    '@civ-clone/civ1-city-happiness',
+    '@civ-clone/civ1-city-improvement',
+    '@civ-clone/civ1-civilization',
+    '@civ-clone/civ1-difficulty',
+    '@civ-clone/civ1-diplomacy',
+    '@civ-clone/civ1-game',
+    '@civ-clone/civ1-game-end',
+    '@civ-clone/civ1-game-year',
+    '@civ-clone/civ1-goody-hut',
+    '@civ-clone/civ1-government',
+    '@civ-clone/civ1-player',
+    '@civ-clone/civ1-power',
+    '@civ-clone/civ1-science',
+    '@civ-clone/civ1-score',
+    '@civ-clone/civ1-spaceship',
+    '@civ-clone/civ1-trade-rate',
+    '@civ-clone/civ1-treasury',
+    '@civ-clone/civ1-unit',
+    '@civ-clone/civ1-wonder',
+    '@civ-clone/civ1-world',
+    '@civ-clone/core-save-game',
+    '@civ-clone/simple-ai-client',
+    '@civ-clone/simple-world-generator',
+    '@civ-clone/simple-world-path',
+    '@civ-clone/three-kingdoms',
+  ];
+
+// What web-renderer leaves out of every set (`civ-clone.excludes`): tools that are reached through dependencies.
+const EXCLUDED = [
+  '@civ-clone/civ1-asset-extractor',
+  '@civ-clone/civ1-tileset-pixelart',
+  '@civ-clone/civ2-asset-extractor',
+];
+
+// The set's plugins, as web-renderer's `tools/lib/pluginSets.js` finds them: those named and every `@civ-clone`
+//  package any of them depends on (`dependencies` and `peerDependencies`, but for `civ-clone.importsOnly`), however
+//  indirectly, that has an entry point. Each is found from the package that depends on it.
+const found = new Map<string, { directory: string; version: string }>(),
+  visited = new Set<string>(),
+  queue: [string, string][] = NAMED.map((name) => [name, ROOT]);
+
+while (queue.length > 0) {
+  const [name, from] = queue.shift()!;
+
+  if (
+    visited.has(name) ||
+    !name.startsWith('@civ-clone/') ||
+    EXCLUDED.includes(name)
+  ) {
+    continue;
+  }
+
+  visited.add(name);
+
+  const directory = dirname(
+      require.resolve(`${name}/package.json`, { paths: [from] })
+    ),
+    details = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')),
+    importsOnly: string[] = details['civ-clone']?.importsOnly ?? [];
+
+  if (
+    'ui' in (details['civ-clone'] ?? {}) ||
+    name.startsWith('@civ-clone/ui-')
+  ) {
+    continue;
+  }
+
+  if (
+    existsSync(
+      join(
+        directory,
+        typeof details.main === 'string' ? details.main : 'index.js'
+      )
+    )
+  ) {
+    found.set(name, { directory, version: details.version });
+  }
+
+  Object.keys({ ...details.dependencies, ...details.peerDependencies })
+    .filter((dependency) => !importsOnly.includes(dependency))
+    .forEach((dependency) => queue.push([dependency, directory]));
+}
+
+const bare = (name: string): string => name.replace(/^@[^/]+\//, ''),
+  plugins = [...found.keys()].sort((a, b) =>
+    bare(a) < bare(b) ? -1 : bare(a) > bare(b) ? 1 : 0
+  ),
+  manifest = Object.fromEntries(
+    plugins.map((name) => [name, found.get(name)!.version])
+  ),
+  problems: Problem[] = [];
+
+let turn = (): number => 0;
+
+const problem = (kind: string, error: unknown): void => {
+  problems.push({
+    turn: turn(),
+    kind,
+    message: String((error as Error)?.message ?? error).slice(0, 400),
+    stack: String((error as Error)?.stack ?? '')
+      .split('\n')
+      .slice(1, 6)
+      .map((line) => line.trim().replace(/\(.*node_modules\//, '('))
+      .join(' | '),
+  });
+};
+
+// Nothing is thrown away: what the engine says went wrong is the finding.
+console.error = (...args: unknown[]): void =>
+  problem(
+    'console.error',
+    args.find((value) => value instanceof Error) ?? args.map(String).join(' ')
+  );
+console.warn = (...args: unknown[]): void =>
+  problem('console.warn', args.map(String).join(' '));
+process.on('uncaughtException', (error) => problem('uncaughtException', error));
+process.on('unhandledRejection', (error) =>
+  problem('unhandledRejection', error)
+);
+
+const loadFailures: string[] = [];
+
+plugins.forEach((name): void => {
+  try {
+    require(found.get(name)!.directory);
+  } catch (error) {
+    loadFailures.push(`${name}: ${(error as Error).message}`);
+  }
+});
+
+// Everything below is required only now, after the plugins, as a host's own modules are: each resolves to the one
+//  copy the plugins use.
+/* eslint-disable @typescript-eslint/no-var-requires */
+const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
+  { instance: engine } = require('@civ-clone/core-engine/Engine'),
+  { registerClasses } = require('@civ-clone/core-save-game/registerClasses'),
+  { save } = require('@civ-clone/core-save-game/save'),
+  { hydrate } = require('@civ-clone/core-save-game/hydrate'),
+  { typeNameOf } = require('@civ-clone/core-data-object/DataObject'),
+  { treatyLevel } = require('@civ-clone/base-diplomacy/lib/treatyLevel'),
+  Player = require('@civ-clone/core-player/Player').default,
+  SimpleAIClient =
+    require('@civ-clone/simple-ai-client/SimpleAIClient').default,
+  BarbarianClient =
+    require('@civ-clone/simple-ai-client/BarbarianClient').default,
+  isBarbarian =
+    require('@civ-clone/base-civilization-barbarian/isBarbarian').default,
+  Barbarian =
+    require('@civ-clone/base-civilization-barbarian/Barbarian').default,
+  { Attila } = require('@civ-clone/base-civilization-barbarian/Leaders'),
+  { Gold } = require('@civ-clone/civ1-treasury/Yields'),
+  { diplomacyDependencies } = require('../../registerGlue'),
+  { scenario } = require('../../scenario'),
+  Units = require('../../Units'),
+  OwnImprovements = require('../../CityImprovements'),
+  {
+    CIV1_IMPROVEMENTS_KEPT,
+    CIV1_ROAD_ON_RIVER,
+    ROAD_ON_RIVER,
+  } = require('../../registerContent');
+
+const game = defaultGame,
+  named = (value: unknown): string =>
+    value ? typeNameOf((value as object).constructor) : '',
+  civilizationOf = (player: any): string => {
+    try {
+      return typeNameOf(player.civilization().sourceClass());
+    } catch {
+      return '?';
+    }
+  };
+
+turn = (): number => game.turn.value();
+
+// The classes a save can name that are in no registry, as a host registers them: diplomacy's records and the
+//  barbarians. web-renderer's worker does this in `worker-client/diplomacy.ts` and `barbarians.ts`.
+const registerHostClasses = (): void => {
+  const diplomacy = [
+    ...Object.values(require('@civ-clone/library-diplomacy/Declarations')),
+    ...Object.values(require('@civ-clone/library-diplomacy/Proposals')),
+    ...Object.values(require('@civ-clone/library-diplomacy/Interactions')),
+    ...Object.values(require('@civ-clone/civ1-diplomacy/Records')),
+    require('@civ-clone/base-unit-action-steal-technology/AdvanceStolen')
+      .default,
+    require('@civ-clone/base-unit-action-establish-embassy/Embassy').default,
+    require('@civ-clone/library-city/Yields').Gold,
+    require('@civ-clone/base-diplomacy/Records/LastContactRecord').default,
+    require('@civ-clone/base-diplomacy/Offer').default,
+    require('@civ-clone/base-diplomacy/OpenedTalks').default,
+    require('@civ-clone/base-diplomacy/Records/PatienceRecord').default,
+    require('@civ-clone/base-diplomacy/Dialogues/AdvanceTaken').default,
+    require('@civ-clone/base-diplomacy-interaction-contact/Sighting').default,
+    require('@civ-clone/base-diplomacy/TemporaryEmbassy').default,
+    Barbarian,
+    Attila,
+  ].filter((Class) => typeof Class === 'function');
+
+  [...new Set(diplomacy)].forEach((Class): void => {
+    try {
+      game.classes.register(Class);
+    } catch {
+      // Registered already, by a registry or twice here under two names.
+    }
+  });
+};
+
+const clientFor = (player: any): any =>
+  new (isBarbarian(player) ? BarbarianClient : SimpleAIClient)(player);
+
+// The game as it stands, in an order that doesn't depend on how it was come by: the same for a game played here and
+//  for that game loaded.
+const snapshot = (): any => {
+  const players = game.players.entries() as any[],
+    [anyCity] = game.cities.entries(),
+    world = anyCity?.tile().map() ?? null,
+    result = game.gameResult.get();
+
+  return {
+    turn: game.turn.value(),
+    year: game.year.value(),
+    result:
+      result === null
+        ? null
+        : {
+            reason: result.reason(),
+            winner: result.winner() ? civilizationOf(result.winner()) : null,
+            turn: result.turn(),
+          },
+    world:
+      world === null
+        ? null
+        : {
+            generatorId: world.generatorId(),
+            width: world.width(),
+            height: world.height(),
+            wraps: [world.wrapsX(), world.wrapsY()],
+            neighbours: [
+              [0, 0],
+              [39, 29],
+              [0, 15],
+              [20, 0],
+              [20, 15],
+            ].map(([x, y]) => world.get(x, y).getNeighbours().length),
+          },
+    goodyHuts: game.goodyHuts.entries().length,
+    wonders: game.wonders.entries().map(named),
+    // How much of the world each player has seen.
+    seen: players.map(
+      (player) => game.playerWorlds.getByPlayer(player).entries().length
+    ),
+    players: players.map((player) => ({
+      civilization: civilizationOf(player),
+      leader: named(player.civilization().leader()),
+      barbarian: isBarbarian(player),
+      gold: game.playerTreasuries.getByPlayerAndType(player, Gold).value(),
+      government: named(game.playerGovernments.getByPlayer(player).current()),
+      advances: game.playerResearch
+        .getByPlayer(player)
+        .complete()
+        .map(named)
+        .sort(),
+      cities: game.cities
+        .getByPlayer(player)
+        .map((city: any) => ({
+          name: city.name(),
+          at: [city.tile().x(), city.tile().y()],
+          size: game.cityGrowth.getByCity(city).size(),
+          trade: yieldOf(city, 'Trade'),
+          research: yieldOf(city, 'Research'),
+          improvements: game.cityImprovements.getByCity(city).map(named).sort(),
+        }))
+        .sort((a: any, b: any) => (a.name < b.name ? -1 : 1)),
+      units: game.units
+        .getByPlayer(player)
+        .map(
+          (unit: any) => `${named(unit)}@${unit.tile().x()},${unit.tile().y()}`
+        )
+        .sort(),
+    })),
+    relations: players.flatMap((player, index) =>
+      players
+        .slice(index + 1)
+        .map((other) => [
+          civilizationOf(player),
+          civilizationOf(other),
+          treatyLevel(diplomacyDependencies(game), player, other),
+        ])
+    ),
+  };
+};
+
+const out: any = {
+    mode,
+    plugins: plugins.length,
+    loadFailures,
+    over: [] as any[],
+    builtKinds: {} as { [kind: string]: number },
+    founded: [] as string[],
+  },
+  ownUnits = Object.keys(Units),
+  allowedImprovements = [
+    ...Object.keys(OwnImprovements),
+    ...CIV1_IMPROVEMENTS_KEPT.map((Improvement: any) => Improvement.name),
+  ];
+
+// What the plugins left in the game's registries, before anyone is seated.
+out.registries = {
+  civilizations: game.civilizations.entries().map(typeNameOf).sort(),
+  advances: game.advances.entries().map(typeNameOf).sort(),
+  buildItems: game.availableCityBuildItems.entries().map(typeNameOf).sort(),
+};
+
+// Migrants that stand where they stood a turn ago with nothing in hand (no road, irrigation or mine being built):
+//  how many turns running, for each, and the longest any stood so.
+const standing = new Map<any, { at: any; turns: number }>();
+
+// What a city makes of one kind of yield a turn.
+const yieldOf = (city: any, kind: string): number =>
+  Math.round(
+    city
+      .yields()
+      .filter((cityYield: any) => named(cityYield) === kind)
+      .reduce((total: number, cityYield: any) => total + cityYield.value(), 0) *
+      100
+  ) / 100;
+
+out.researchByTurn = {} as { [turn: number]: number[] };
+out.citiesByTurn = {} as { [turn: number]: number[] };
+out.advancesByTurn = {} as { [turn: number]: number[] };
+out.migrants = { longestIdle: 0, idleOverThree: 0 };
+
+const watchMigrants = (): void => {
+  (game.units.entries() as any[])
+    .filter((unit) => named(unit) === 'Migrants' && !unit.destroyed())
+    .forEach((unit): void => {
+      const seen = standing.get(unit),
+        working = Boolean(unit.busy());
+
+      if (seen === undefined || seen.at !== unit.tile() || working) {
+        standing.set(unit, { at: unit.tile(), turns: 0 });
+
+        return;
+      }
+
+      seen.turns++;
+
+      if (seen.turns === 4) {
+        out.migrants.idleOverThree++;
+      }
+
+      out.migrants.longestIdle = Math.max(out.migrants.longestIdle, seen.turns);
+    });
+};
+
+// What the rules make of the scenario's numbers, asked of the game as it stands at the end: what each thing costs a
+//  city, what each unit is, what research costs, and what the scenario's buildings do in each city that has one.
+const facts = (): any => {
+  const BuildItem = require('@civ-clone/core-city-build/BuildItem').default,
+    AdvanceBase = require('@civ-clone/core-science/Advance').default,
+    civ1Units = require('@civ-clone/civ1-unit/buildOrder').default,
+    civ1Improvements =
+      require('@civ-clone/civ1-city-improvement/buildOrder').default,
+    ResearchCost = require('@civ-clone/core-science/Rules/Cost').default,
+    RateMultiplier =
+      require('@civ-clone/civ1-science/Rules/Research/RateMultiplier').default,
+    CatchUp = require('@civ-clone/civ1-science/Rules/Research/CatchUp').default,
+    {
+      Unhappiness,
+      CityImprovementContent,
+    } = require('@civ-clone/civ1-city-happiness/Yields'),
+    {
+      growthLimits,
+    } = require('@civ-clone/civ1-city-improvement/lib/growthLimit'),
+    { Road } = require('@civ-clone/civ1-world/TileImprovements'),
+    [city] = game.cities.entries(),
+    sum = (yields: any[], Type: any): number =>
+      yields
+        .filter((cityYield) => cityYield instanceof Type)
+        .reduce((total, cityYield) => total + cityYield.value(), 0);
+
+  if (!city) {
+    return null;
+  }
+
+  const player = city.player(),
+    research = game.playerResearch.getByPlayer(player),
+    rivers = (city.tile().map().entries() as any[]).filter(
+      (tile) =>
+        named(tile.terrain()) === 'River' &&
+        !game.tileImprovements
+          .getByTile(tile)
+          .some((improvement: any) => improvement instanceof Road)
+    );
+
+  return {
+    costs: Object.fromEntries(
+      (game.availableCityBuildItems.entries() as any[]).map((Item) => [
+        typeNameOf(Item),
+        new BuildItem(Item, city, game.rules).cost().value(),
+      ])
+    ),
+    units: Object.fromEntries(
+      Object.entries(Units).map(([name, UnitType]: [string, any]) => {
+        const unit = new UnitType(null, player, city.tile(), game.rules);
+
+        return [
+          name,
+          [
+            unit.attack().value(),
+            unit.defence().value(),
+            unit.movement().value(),
+            ...(typeof unit.capacity === 'function'
+              ? [unit.capacity().value()]
+              : []),
+          ],
+        ];
+      })
+    ),
+    research: {
+      known: research.complete().length,
+      rateMultiplier: game.rules.process(RateMultiplier, research),
+      catchUp: game.rules.process(CatchUp, research),
+      nextCosts: game.rules.process(
+        ResearchCost,
+        game.advances.entries()[0],
+        research
+      ),
+    },
+    // Entries about anything a game no longer has: an advance, or something a city could build.
+    requirementsAboutCut: (game.requirements.entries() as any[])
+      .filter((entry) =>
+        [entry.subject, ...entry.targets].some(
+          (thing: any) =>
+            typeof thing === 'function' &&
+            ((Object.prototype.isPrototypeOf.call(AdvanceBase, thing) &&
+              !game.advances.entries().includes(thing)) ||
+              ([...civ1Units, ...civ1Improvements].includes(thing) &&
+                !game.availableCityBuildItems.entries().includes(thing)))
+        )
+      )
+      .map((entry) => entry.id),
+    growthLimits: growthLimits.length,
+    firstBuildDefender:
+      game.rules.getById('three-kingdoms:city/created/first-build-defender') !==
+      null,
+    // Whether the rule made from the scenario's entry lets a road be built on each River tile that has none.
+    roadOnRiver: rivers.map((tile) =>
+      game.requirements
+        .rulesFor(ROAD_ON_RIVER)
+        .some((rule: any) => rule.validate(tile, Road, player))
+    ),
+    civ1RoadOnRiver: game.requirements.getById(CIV1_ROAD_ON_RIVER) !== null,
+    cities: (game.cities.entries() as any[]).map((other) => {
+      const yields = other.yields(),
+        improvements = game.cityImprovements.getByCity(other).map(named);
+
+      return {
+        name: other.name(),
+        size: game.cityGrowth.getByCity(other).size(),
+        improvements,
+        unhappy: sum(yields, Unhappiness),
+        content: sum(yields, CityImprovementContent),
+      };
+    }),
+  };
+};
+
+let started = false,
+  turnsPlayed = 0,
+  finished = false;
+
+const finish = (more: any = {}): void => {
+  if (finished) {
+    return;
+  }
+
+  finished = true;
+
+  let last: any = null;
+
+  try {
+    last = snapshot();
+  } catch (error) {
+    problem('snapshot', error);
+  }
+
+  try {
+    out.facts = facts();
+  } catch (error) {
+    problem('facts', error);
+  }
+
+  // Anything in play that isn't the scenario's: a unit of Civilization's, or a building it took off the list.
+  out.strangers =
+    last === null
+      ? null
+      : [
+          ...new Set(
+            last.players.flatMap((player: any) => [
+              ...player.units
+                .map((unit: string) => unit.split('@')[0])
+                .filter((unit: string) => !ownUnits.includes(unit)),
+              ...player.cities
+                .flatMap((city: any) => city.improvements)
+                .filter(
+                  (improvement: string) =>
+                    !allowedImprovements.includes(improvement)
+                ),
+            ])
+          ),
+        ];
+
+  process.stdout.write(
+    `\n${JSON.stringify({ ...out, ...more, last, turnsPlayed, problems })}\n`
+  );
+  process.exit(0);
+};
+
+engine.on('game:over', (result: any): void => {
+  out.over.push({
+    reason: result.reason(),
+    winner: result.winner() ? civilizationOf(result.winner()) : null,
+    turn: game.turn.value(),
+    year: game.year.value(),
+  });
+
+  // Told once whatever else hears of the ending has. Nothing in the engine stops a game that is over: that is its
+  //  host's to do, and here it is done by leaving.
+  setTimeout(finish, 50);
+});
+
+engine.on('city:created', (city: any): void => {
+  if (started) {
+    out.founded.push(`${civilizationOf(city.player())}: ${city.name()}`);
+  }
+});
+
+engine.on('unit:created', (unit: any): void => {
+  if (started) {
+    out.builtKinds[named(unit)] = (out.builtKinds[named(unit)] ?? 0) + 1;
+  }
+});
+
+engine.on('city-improvement:created', (improvement: any): void => {
+  if (started) {
+    out.builtKinds[named(improvement)] =
+      (out.builtKinds[named(improvement)] ?? 0) + 1;
+  }
+});
+
+engine.on('player:spawned', (player: any): void => {
+  if (game.clients.getBy('player', player).length === 0) {
+    game.clients.register(clientFor(player));
+  }
+});
+
+// Each turn's start: the first of a new game is where the opening is looked at, and the one after the last asked for
+//  is where the game is saved, or left.
+engine.on('turn:start', (): void => {
+  try {
+    if (mode === 'play' && !started) {
+      out.opening = snapshot();
+    }
+
+    started = true;
+
+    watchMigrants();
+    out.researchByTurn[game.turn.value()] = game.players
+      .entries()
+      .map((player: any) =>
+        game.cities
+          .getByPlayer(player)
+          .reduce(
+            (total: number, city: any) => total + yieldOf(city, 'Research'),
+            0
+          )
+      );
+    game.players.entries().forEach((player: any, index: number): void => {
+      const known = new Set(
+        game.playerResearch.getByPlayer(player).complete().map(named)
+      );
+
+      known.delete('FutureTechnology');
+      out.advancesByTurn[game.turn.value()] ??= [];
+      out.advancesByTurn[game.turn.value()][index] = known.size;
+    });
+    out.citiesByTurn[game.turn.value()] = game.players
+      .entries()
+      .map((player: any) => game.cities.getByPlayer(player).length);
+
+    if (turnsPlayed === TURNS) {
+      if (mode === 'play') {
+        const saved = snapshot(),
+          written = save(game, {
+            name: 'three-kingdoms',
+            describeClient: (client: unknown) => ({
+              kind: 'ai',
+              module: named(client),
+            }),
+          });
+
+        writeFileSync(file!, JSON.stringify({ file: written, saved }));
+        out.saved = { bytes: JSON.stringify(written).length };
+      }
+
+      finish();
+    }
+
+    turnsPlayed++;
+  } catch (error) {
+    problem('turn:start', error);
+    finish();
+  }
+});
+
+// A game that stops moving is told as it stands.
+setTimeout(
+  (): void => finish({ timedOut: true }),
+  Number(process.env.THREE_KINGDOMS_TIMEOUT ?? 240000)
+);
+
+if (loadFailures.length > 0) {
+  finish();
+} else if (mode === 'play') {
+  engine.on('engine:start', (): void => {
+    engine.registerPlugins(manifest);
+    registerClasses(game);
+    registerHostClasses();
+
+    const [, , Level] = game.availableDifficulties.sorted();
+
+    if (Level) {
+      game.difficulty.set(Level);
+    }
+
+    // The seats, as a host seats them: each a player with its civilization and leader set, and a computer player's
+    //  client, registered before the player is.
+    scenario.seats
+      .slice(
+        0,
+        Number(process.env.THREE_KINGDOMS_SEATS ?? scenario.seats.length)
+      )
+      .forEach(({ civilization, leaders }: any): void => {
+        const player = new Player(),
+          seated = new civilization(game.attributes, game.cityNames);
+
+        player.setCivilization(seated);
+        seated.setLeader(new leaders[0](game.traits));
+
+        game.clients.register(clientFor(player));
+        game.players.register(player);
+      });
+  });
+
+  engine.setOption('players', scenario.seats.length);
+  // Asked for, and ignored: the world is the scenario's map.
+  engine.setOption('width', 60);
+  engine.setOption('height', 40);
+
+  engine.start();
+  engine.emit('plugins:load:end');
+} else {
+  try {
+    const { file: written, saved } = JSON.parse(readFileSync(file!, 'utf8'));
+
+    registerClasses(game);
+    registerHostClasses();
+    engine.registerPlugins(manifest);
+
+    hydrate(written, game);
+
+    game.players
+      .entries()
+      .forEach((player: any) => game.clients.register(clientFor(player)));
+
+    engine.emit('game:loaded', written.meta);
+
+    out.loaded = snapshot();
+    out.sameAsSaved = JSON.stringify(out.loaded) === JSON.stringify(saved);
+
+    if (!out.sameAsSaved) {
+      out.savedWas = saved;
+    }
+
+    // Resumed as a host resumes it: the turn handed back to whoever was taking it, or started.
+    const [current] = game.currentPlayers.entries();
+
+    started = true;
+
+    if (!current) {
+      engine.emit('turn:start', game.turn.value());
+    } else {
+      game.clients
+        .getByPlayer(current)
+        .takeTurn()
+        .catch((error: Error) => problem('takeTurn', error))
+        .finally((): void => engine.emit('player:turn-end', current));
+    }
+  } catch (error) {
+    problem('load', error);
+    finish();
+  }
+}

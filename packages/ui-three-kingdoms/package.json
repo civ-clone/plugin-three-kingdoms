@@ -1,0 +1,32 @@
+{
+  "name": "@civ-clone/ui-three-kingdoms",
+  "version": "0.1.0",
+  "description": "What civ-clone’s renderer shows of the Three Kingdoms scenario: the names of its powers, leaders, units and buildings, of the rule set and of a game that couldn’t be set up, what its units and buildings are drawn as on the 3D map, and the tradition its cities are built in there.",
+  "repository": "git@github.com:civ-clone/plugin-three-kingdoms.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "typescript",
+    "civilization",
+    "civ-clone-plugin"
+  ],
+  "civ-clone": {
+    "when": [
+      "@civ-clone/three-kingdoms"
+    ],
+    "ui": {
+      "page": "./page.ts",
+      "worker": "./worker.ts",
+      "translations": "./translations"
+    }
+  },
+  "peerDependencies": {
+    "@civ-clone/core-civilization": "*",
+    "@civ-clone/three-kingdoms": "^0.1.0",
+    "@civ-clone/ui-map": "*",
+    "@civ-clone/ui-models-builtin": "*",
+    "@civ-clone/ui-platform": "*",
+    "@civ-clone/ui-worker-client": "*",
+    "i18next": "*"
+  }
+}
