@@ -76,7 +76,6 @@ import { buildCost } from '@civ-clone/core-city-build/Rules/BuildCost';
 import civ1Improvements from '@civ-clone/civ1-city-improvement/buildOrder';
 import civ1Units from '@civ-clone/civ1-unit/buildOrder';
 import { foodSupport } from '@civ-clone/base-government-unit-support/lib/unitSupport';
-import { growthLimits } from '@civ-clone/civ1-city-improvement/lib/growthLimit';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
 import { instance as memoryRegistry } from '@civ-clone/base-strategy-ai/lib/MemoryRegistry';
 import paysUpkeep from '@civ-clone/civ1-city-improvement/lib/paysUpkeep';
@@ -111,13 +110,51 @@ export const ADVANCES: (typeof Advance)[] = [
 ];
 
 /**
+ * Takes `ids` out of every rule set that names them. A rule set that names a rule which isn't there is a problem a
+ *  host warns of when it loads a save, and Civilization's set of units going obsolete names a rule for every unit.
+ *  A set may be declared more than once, and what the registry gives for it then is a sealed sum of them, so each
+ *  declaration is changed, and a set left with nothing is taken out.
+ */
+export const dropFromRuleSets = (
+  ruleSets: Pick<
+    Game['ruleSets'],
+    'entries' | 'declarations' | 'unregister' | 'get'
+  >,
+  ids: string[]
+): void =>
+  ruleSets
+    .entries()
+    .map((ruleSet): string => ruleSet.id())
+    .forEach((setId: string): void => {
+      const declarations = ruleSets.declarations(setId);
+
+      declarations.forEach((declaration): void =>
+        ids
+          .filter((id: string): boolean => declaration.has(id))
+          .forEach((id: string): void => void declaration.remove(id))
+      );
+
+      if (
+        declarations.length > 0 &&
+        declarations.every(
+          (declaration): boolean => declaration.members().length === 0
+        )
+      ) {
+        ruleSets.unregister(...declarations);
+      }
+    });
+
+/** What Civilization's rule that stops a city at size 10 without an Aqueduct describes itself as. */
+export const SIZE_LIMIT_DESCRIPTION = 'size_limit';
+
+/** The governments kept: the two Civilization opens with, and the one to change to. */
+export const GOVERNMENTS: unknown[] = [Anarchy, Despotism, MonarchyGovernment];
+
+/**
  * What the rate of research costs is multiplied by. Civilization doubles it from AD and raises it again when the
  *  leader is ahead of schedule: both rules are replaced, as a game that opens in 200 would pay both from its first
  *  turn. An advance costs the advances gained in play, plus one, times the rate, times this.
  */
-/** The governments kept: the two Civilization opens with, and the one to change to. */
-export const GOVERNMENTS: unknown[] = [Anarchy, Despotism, MonarchyGovernment];
-
 export const RESEARCH_RATE_MULTIPLIER = 1.5;
 
 /** Civilization's way to build a road on a River, which needs Bridge Building, and the scenario's, which needs nothing. */
@@ -448,9 +485,24 @@ export const registerContent = (game: Game): void => {
     })
   );
 
-  // A city grows past size 10 with no Aqueduct, which can't be built: Civilization's one size cap is read from this
-  //  table by the rule that holds a city back and by what a renderer is told, so emptying it lifts the cap from both.
-  growthLimits.splice(0);
+  // A city grows past size 10 with no Aqueduct, which can't be built. Civilization's rule that holds a city back
+  //  has no id, so it is found by what it says it does, and taken out of this game alone: the table it reads
+  //  (`growthLimits`) is one for every game in the process, and is left as it is.
+  const sizeCaps = game.rules
+    .entries()
+    .filter((rule): boolean =>
+      rule
+        .descriptions()
+        .some(({ type }): boolean => type === SIZE_LIMIT_DESCRIPTION)
+    );
+
+  if (sizeCaps.length === 0) {
+    throw new Error(
+      'three-kingdoms: Civilization’s rule that caps a city’s size wasn’t found.'
+    );
+  }
+
+  game.rules.unregister(...sizeCaps);
 
   // --- Buildings -----------------------------------------------------------------------------------------------------
 
@@ -556,28 +608,34 @@ export const registerContent = (game: Game): void => {
     .filter((Government) => !GOVERNMENTS.includes(Government));
 
   removeContent(game, game.availableGovernments, governments);
+
+  if (game.availableGovernments.entries().length < GOVERNMENTS.length) {
+    throw new Error(
+      'three-kingdoms: Anarchy, Despotism and Monarchy aren’t all among Civilization’s governments.'
+    );
+  }
   governments.forEach((Government) => cut.add(Government));
 
   const removed = game.requirements
-    .entries()
-    .filter(
-      (entry: Requirement): boolean =>
-        cut.has(entry.subject) ||
-        entry.targets.some((target: unknown): boolean => cut.has(target))
-    )
-    .map((entry: Requirement): string => entry.id);
+      .entries()
+      .filter(
+        (entry: Requirement): boolean =>
+          cut.has(entry.subject) ||
+          entry.targets.some((target: unknown): boolean => cut.has(target))
+      )
+      .map((entry: Requirement): string => entry.id),
+    // The rules made from those entries, by their own ids, asked for while the entries are still there.
+    removedRules = removed.flatMap((id: string): string[] => [
+      id,
+      ...game.requirements
+        .rulesFor(id)
+        .map((rule): string | null => rule.id())
+        .filter((ruleId): ruleId is string => ruleId !== null),
+    ]);
 
   removed.forEach((id: string): void => game.requirements.remove(id));
 
-  // A rule set that names a rule made from one of those entries would name a rule that isn't there, and a save of
-  //  the game would be loaded with a warning of it: Civilization's set of units going obsolete names every one.
-  game.ruleSets
-    .entries()
-    .forEach((ruleSet): void =>
-      removed
-        .filter((id: string): boolean => ruleSet.has(id))
-        .forEach((id: string): void => void ruleSet.remove(id))
-    );
+  dropFromRuleSets(game.ruleSets, removedRules);
 };
 
 export default registerContent;
