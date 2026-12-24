@@ -310,13 +310,18 @@ const SAVE_AFTER = 40,
       expect(loaded.facts.roadOnRiver).to.not.be.empty;
       expect(loaded.facts.roadOnRiver).to.not.include(false);
       expect(loaded.facts.civ1RoadOnRiver).to.equal(false);
-      expect(loaded.facts.growthLimits).to.equal(0);
+      // Civilization's own table is untouched, for a game of Civilization in the same process.
+      expect(loaded.facts.growthLimits).to.equal(1);
+      expect(loaded.facts.sizeCapRules).to.equal(0);
+      expect(loaded.facts.grownTo).to.equal(12);
       // The rule is there; no person plays here, so it is not seen to act.
       expect(loaded.facts.firstBuildDefender).to.equal(true);
     });
 
     it('opens with the whole map seen by everyone', (): void => {
       expect(played.opening.seen).to.eql([1200, 1200, 1200, 1200]);
+      // And after a save and a load.
+      expect(loaded.loaded.seen).to.eql([1200, 1200, 1200, 1200]);
     });
 
     it('opens with every capital on a river or the sea, making trade and some research from its first turn', (): void => {
@@ -337,6 +342,20 @@ const SAVE_AFTER = 40,
     it('gives nobody a Wonder, and keeps only what is the scenario’s in what each thing needs and leads to', (): void => {
       expect(loaded.last.wonders).to.eql([]);
       expect(loaded.facts.requirementsAboutCut).to.eql([]);
+    });
+
+    it('keeps three governments, and loads its save with nothing for a host to warn of', (): void => {
+      [played.opening, played.last, loaded.last].forEach((snapshot: any) => {
+        expect(snapshot.governments).to.eql([
+          'Anarchy',
+          'Despotism',
+          'Monarchy',
+        ]);
+        expect(snapshot.ruleSetProblems).to.eql([]);
+      });
+      expect(
+        loaded.problems.filter(({ kind }: any) => kind === 'console.warn')
+      ).to.eql([]);
     });
 
     it(`plays on from the save to ${LAST_YEAR}, where the game ends with no winner`, (): void => {

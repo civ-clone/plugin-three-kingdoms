@@ -47,8 +47,7 @@ i18next.addResources('en', 'default', {
     'China from 200 to 280: Cao Cao and Yuan Shao are at war for the north, while Sun Quan holds the lower Yangtze and Liu Bei the western basin. History is telescoped: the powers carry the names of the kingdoms their founders’ successors proclaimed between 220 and 229, and Liu Bei holds the west some years early.',
 
   // A game whose opening position couldn't be placed is ended before its first turn, for the reason
-  //  `scenario-refused` (core-scenario's `endRefused`). A game that reaches its last year ends for the reason `date`,
-  //  which the page words already.
+  //  `scenario-refused` (core-scenario's `endRefused`).
   'GameOver.scenario-refused.title': 'The scenario could not be set up',
   'GameOver.scenario-refused.body':
     'The opening position could not be placed, so this game cannot be played. Start the scenario again with every one of its powers in the game.',
@@ -57,6 +56,7 @@ i18next.addResources('en', 'default', {
   'GameOver.scenario-ended.title': 'The age of the Three Kingdoms is over',
   'GameOver.scenario-ended.body':
     'In {{year}} Jin has reunified the realm, and the age of the Three Kingdoms is over. {{leader}} of {{nation}} held out to the end.',
+  // The page gives this one nothing to put in, so the year is written out.
   'HallOfFame.reason.scenario-ended': 'Held out to 280',
 
   'Civilopedia.text.Migrants':

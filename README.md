@@ -95,7 +95,8 @@ has somewhere to go:
 | Pottery           |                                 | Granary                             |
 
 They are Civilization's own classes under their own names: an advance can't be given another name for one game.
-Monarchy is the one government to change to from Despotism.
+Monarchy is the one government to change to from Despotism: Civilization's Republic, Communism and Democracy are
+taken out.
 
 An advance costs the advances gained in play, plus one, times the player's rate, times 1.5
 (`RESEARCH_RATE_MULTIPLIER`). Civilization doubles the rate from AD and raises it again when the leader is ahead of
@@ -186,6 +187,11 @@ If the opening can't be placed (a seat nobody was given, say), the game is ended
 - **The whole map is seen from the first turn** (`WHOLE_MAP_SEEN` in `scenario.ts`, the one place to turn it off).
   The lie of the land was no secret, and a computer player looks for city sites only on land it has seen: without
   it their Migrants wandered for twenty turns.
+  A tile once seen shows the units on it as they are now, not as they were when it was seen: the engine keeps no
+  last-seen copy of a tile, so with this on every power's units can be seen wherever the page draws the tile again.
+- **Computer players' plans are kept in base-strategy-ai's one `memoryRegistry`**, which is the process's and not
+  the game's. The rule that asks whether a site is left for Migrants reads it, so it is right for one game in a
+  process at a time.
 - **The last year** ends the game for core-scenario's reason `scenario-ended`, which `ui-three-kingdoms` words.
 - **Balance.** Every number is a first guess. Computer players build Migrants, Halberdiers and both buildings, a few
   Crossbowmen, and hardly ever Lancers or Tower Ships: they know Civilization's units by class, and not these.

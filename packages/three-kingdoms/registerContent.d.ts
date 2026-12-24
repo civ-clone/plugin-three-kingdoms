@@ -14,6 +14,23 @@ import Unit from '@civ-clone/core-unit/Unit';
  */
 export declare const ADVANCES: (typeof Advance)[];
 /**
+ * Takes `ids` out of every rule set that names them. A rule set that names a rule which isn't there is a problem a
+ *  host warns of when it loads a save, and Civilization's set of units going obsolete names a rule for every unit.
+ *  A set may be declared more than once, and what the registry gives for it then is a sealed sum of them, so each
+ *  declaration is changed, and a set left with nothing is taken out.
+ */
+export declare const dropFromRuleSets: (
+  ruleSets: Pick<
+    Game['ruleSets'],
+    'entries' | 'declarations' | 'unregister' | 'get'
+  >,
+  ids: string[]
+) => void;
+/** What Civilization's rule that stops a city at size 10 without an Aqueduct describes itself as. */
+export declare const SIZE_LIMIT_DESCRIPTION = 'size_limit';
+/** The governments kept: the two Civilization opens with, and the one to change to. */
+export declare const GOVERNMENTS: unknown[];
+/**
  * What the rate of research costs is multiplied by. Civilization doubles it from AD and raises it again when the
  *  leader is ahead of schedule: both rules are replaced, as a game that opens in 200 would pay both from its first
  *  turn. An advance costs the advances gained in play, plus one, times the rate, times this.

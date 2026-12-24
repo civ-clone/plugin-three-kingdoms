@@ -291,6 +291,12 @@ const snapshot = (): any => {
           },
     goodyHuts: game.goodyHuts.entries().length,
     wonders: game.wonders.entries().map(named),
+    governments: game.availableGovernments
+      .entries()
+      .map((Government: any) => Government.name)
+      .sort(),
+    // What a host warns of when it loads a save: a rule set naming a rule that isn't registered, and the like.
+    ruleSetProblems: game.ruleSets.validate(),
     // How much of the world each player has seen.
     seen: players.map(
       (player) => game.playerWorlds.getByPlayer(player).entries().length
@@ -486,7 +492,23 @@ const facts = (): any => {
         )
       )
       .map((entry) => entry.id),
+    // Civilization's table of size caps, which is every game's, and its rule that reads it, which isn't in this one.
     growthLimits: growthLimits.length,
+    sizeCapRules: game.rules
+      .entries()
+      .filter((rule: any) =>
+        rule.descriptions().some(({ type }: any) => type === 'size_limit')
+      ).length,
+    // A city grown to size 12 by hand, with no Aqueduct: it stays there.
+    grownTo: ((): number => {
+      const growth = game.cityGrowth.getByCity(game.cities.entries()[0]);
+
+      while (growth.size() < 12) {
+        growth.grow();
+      }
+
+      return growth.size();
+    })(),
     firstBuildDefender:
       game.rules.getById('three-kingdoms:city/created/first-build-defender') !==
       null,

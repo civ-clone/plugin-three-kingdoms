@@ -72,7 +72,7 @@
     "@civ-clone/civ1-world": "github:civ-clone/civ1-world#ed4078d984d44180e53cc3e09ca3f61e9e87c36f",
     "@civ-clone/core-city": "^0.1.29",
     "@civ-clone/core-city-build": "^0.1.28",
-    "@civ-clone/core-city-improvement": "^0.1.7",
+    "@civ-clone/core-city-improvement": "^0.1.9",
     "@civ-clone/core-civilization": "^0.1.10",
     "@civ-clone/core-data-object": "^0.1.20",
     "@civ-clone/core-engine": "^0.1.6",
