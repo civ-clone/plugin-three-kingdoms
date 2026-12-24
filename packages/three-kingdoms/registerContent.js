@@ -1,0 +1,180 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.registerContent = exports.IMPROVEMENTS = exports.TOWER_SHIP_CAPACITY = exports.UNITS = exports.CIV1_IMPROVEMENTS_KEPT = exports.RESEARCH_COST_MULTIPLIER = exports.ADVANCES = void 0;
+const Advances_1 = require("@civ-clone/civ1-science/Advances");
+const CityImprovements_1 = require("./CityImprovements");
+const Yields_1 = require("@civ-clone/civ1-city-happiness/Yields");
+const CityImprovements_2 = require("@civ-clone/civ1-city-improvement/CityImprovements");
+const Units_1 = require("./Units");
+const Yield_1 = require("@civ-clone/core-unit/Rules/Yield");
+const core_scenario_1 = require("@civ-clone/core-scenario");
+const Build_1 = __importDefault(require("@civ-clone/core-city-build/Rules/Build"));
+const BuildPriority_1 = __importDefault(require("@civ-clone/core-city-build/Rules/BuildPriority"));
+const RuleIds_1 = require("@civ-clone/civ1-science/RuleIds");
+const Yields_2 = require("@civ-clone/core-unit-transport/Yields");
+const Carries_1 = __importDefault(require("@civ-clone/base-unit-trait-carries/Carries"));
+const CityBuild_1 = __importDefault(require("@civ-clone/core-city-build/CityBuild"));
+const Yields_3 = require("@civ-clone/civ1-city-improvement/Yields");
+const Cost_1 = __importDefault(require("@civ-clone/core-city/Rules/Cost"));
+const Criterion_1 = __importDefault(require("@civ-clone/core-rule/Criterion"));
+const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
+const Fortifies_1 = __importDefault(require("@civ-clone/base-unit-trait-fortifies/Fortifies"));
+const FoundsCities_1 = __importDefault(require("@civ-clone/base-unit-trait-founds-cities/FoundsCities"));
+const Land_1 = __importDefault(require("@civ-clone/base-unit-type-land/Land"));
+const Low_1 = __importDefault(require("@civ-clone/core-rule/Priorities/Low"));
+const Part_1 = __importDefault(require("@civ-clone/core-spaceship/Part"));
+const Priority_1 = __importDefault(require("@civ-clone/core-rule/Priority"));
+const Cost_2 = __importDefault(require("@civ-clone/core-science/Rules/Cost"));
+const Strategy_1 = __importDefault(require("@civ-clone/core-strategy/Strategy"));
+const Priority_2 = __importDefault(require("@civ-clone/core-strategy/Rules/Priority"));
+const Terraforms_1 = __importDefault(require("@civ-clone/base-unit-trait-terraforms/Terraforms"));
+const Wonder_1 = __importDefault(require("@civ-clone/core-wonder/Wonder"));
+const BuildCost_1 = require("@civ-clone/core-city-build/Rules/BuildCost");
+const buildOrder_1 = __importDefault(require("@civ-clone/civ1-city-improvement/buildOrder"));
+const buildOrder_2 = __importDefault(require("@civ-clone/civ1-unit/buildOrder"));
+const unitSupport_1 = require("@civ-clone/base-government-unit-support/lib/unitSupport");
+const paysUpkeep_1 = __importDefault(require("@civ-clone/civ1-city-improvement/lib/paysUpkeep"));
+const UnitTraits_1 = require("@civ-clone/core-unit/Rules/UnitTraits");
+/** Begins the id of every rule here, as it does the rules core-scenario makes for the scenario. */
+const ID = 'three-kingdoms';
+/**
+ * The advances left to research: ten of Civilization's that matter in the period, and Future Technology, so that
+ *  research has somewhere to go once they are known. The rest are taken out. Civilization's classes are kept as they
+ *  are: an advance can't be given another name for one game.
+ */
+exports.ADVANCES = [
+    Advances_1.Alphabet,
+    Advances_1.BronzeWorking,
+    Advances_1.CeremonialBurial,
+    Advances_1.Currency,
+    Advances_1.HorsebackRiding,
+    Advances_1.IronWorking,
+    Advances_1.MapMaking,
+    Advances_1.Masonry,
+    Advances_1.Mathematics,
+    Advances_1.Pottery,
+    Advances_1.FutureTechnology,
+];
+/** With so few advances, each costs this many times what Civilization asks. */
+exports.RESEARCH_COST_MULTIPLIER = 3;
+/** The buildings of Civilization's that a city can still build: they need only advances that are kept. */
+exports.CIV1_IMPROVEMENTS_KEPT = [
+    CityImprovements_2.Palace,
+    CityImprovements_2.Granary,
+    CityImprovements_2.CityWalls,
+    CityImprovements_2.Marketplace,
+];
+/** Each unit of the scenario's own: attack, defence, moves, what it costs and the advance a city needs to build it. */
+exports.UNITS = [
+    [Units_1.Halberdier, 1, 2, 1, 15, Advances_1.BronzeWorking],
+    [Units_1.Crossbowman, 3, 1, 1, 20, Advances_1.IronWorking],
+    [Units_1.Lancer, 4, 1, 2, 40, Advances_1.HorsebackRiding],
+    [Units_1.TowerShip, 1, 1, 3, 40, Advances_1.MapMaking],
+    [Units_1.Migrants, 0, 1, 1, 40, null],
+];
+/** How many land units a Tower Ship carries. */
+exports.TOWER_SHIP_CAPACITY = 3;
+/**
+ * Each building of the scenario's own: what it costs, the gold it costs a turn, how many unhappy citizens it makes
+ *  content, the advance a city needs to build it, and how much a computer player wants it.
+ */
+exports.IMPROVEMENTS = [
+    [CityImprovements_1.BeaconTower, 30, 1, 1, Advances_1.Masonry, 1],
+    [CityImprovements_1.AncestralShrine, 40, 1, 2, Advances_1.CeremonialBurial, 2],
+];
+/**
+ * Civilization's content replaced by the scenario's: the advances cut to `ADVANCES` and made dearer, the scenario's
+ *  units and buildings with their rules, a strategy that has computer players build Migrants, and everything of
+ *  Civilization's but `CIV1_IMPROVEMENTS_KEPT` taken off what a city can build. What is taken out stays known to a
+ *  save (core-scenario's `keepOnlyContent` and `removeContent`).
+ *
+ * It needs Civilization's rules loaded first: it replaces one of them and reads what they registered.
+ */
+const registerContent = (game) => {
+    const rules = game.rules, buildItems = game.availableCityBuildItems, needsAdvance = (Item, Needed) => new Build_1.default(`${ID}:city/build/requires-advance/${Item.name}`, Item, new Criterion_1.default((city, BuildItem) => BuildItem === Item), new Effect_1.default((city) => new Criterion_1.default(() => game.playerResearch.getByPlayer(city.player()).completed(Needed)))), has = (city, Type) => game.cityImprovements
+        .getByCity(city)
+        .find((improvement) => improvement instanceof Type), unhappy = (yields) => (yields !== null && yields !== void 0 ? yields : [])
+        .filter((cityYield) => cityYield instanceof Yields_1.Unhappiness)
+        .reduce((sum, cityYield) => sum + cityYield.value(), 0);
+    // --- Advances ------------------------------------------------------------------------------------------------------
+    (0, core_scenario_1.keepOnlyContent)(game, game.advances, exports.ADVANCES);
+    const civ1Cost = rules.getById(RuleIds_1.COST_RULE);
+    if (civ1Cost === null) {
+        throw new Error(`Three Kingdoms needs Civilization's rules loaded first: no rule is registered as ${RuleIds_1.COST_RULE}.`);
+    }
+    rules.replace(RuleIds_1.COST_RULE, new Cost_2.default(RuleIds_1.COST_RULE, new Effect_1.default((...args) => exports.RESEARCH_COST_MULTIPLIER * civ1Cost.process(...args))));
+    // --- Units ---------------------------------------------------------------------------------------------------------
+    exports.UNITS.forEach(([UnitType, attack, defence, moves, cost, Needed]) => {
+        rules.register(...(0, Yield_1.unitYield)(UnitType, attack, defence, moves), ...(0, BuildCost_1.buildCost)(UnitType, cost, `${ID}:city/build-cost`), ...(Needed === null ? [] : [needsAdvance(UnitType, Needed)]));
+        buildItems.register(UnitType);
+    });
+    rules.register(...(0, UnitTraits_1.unitTraits)(`${ID}:unit/trait`, Units_1.Halberdier, Fortifies_1.default), ...(0, UnitTraits_1.unitTraits)(`${ID}:unit/trait`, Units_1.Crossbowman, Fortifies_1.default), ...(0, UnitTraits_1.unitTraits)(`${ID}:unit/trait`, Units_1.Lancer, Fortifies_1.default), ...(0, UnitTraits_1.unitTraits)(`${ID}:unit/trait`, Units_1.TowerShip, new Carries_1.default(Land_1.default)), ...(0, UnitTraits_1.unitTraits)(`${ID}:unit/trait`, Units_1.Migrants, Terraforms_1.default, FoundsCities_1.default), new Yield_1.Yield(`${ID}:unit/yield/capacity/TowerShip`, new Criterion_1.default((unit, unitYield) => unitYield instanceof Yields_2.Capacity), new Criterion_1.default((unit) => unit instanceof Units_1.TowerShip), new Effect_1.default((unit, unitYield) => unitYield.set(exports.TOWER_SHIP_CAPACITY))), 
+    // Civilization feeds Settlers by class, so Migrants would eat nothing without a rule of their own: one food each.
+    new Cost_1.default(`${ID}:city/cost/unit-support-food/Migrants`, new Criterion_1.default((city) => game.units
+        .getByCity(city)
+        .some((unit) => unit instanceof Units_1.Migrants)), new Effect_1.default((city) => (0, unitSupport_1.foodSupport)(game.units.getByCity(city), (unit) => unit instanceof Units_1.Migrants, 1))));
+    // What makes a computer player build Migrants: a strategy of its own, ahead of its own choice of production.
+    //  A `BuildPriority` rule does nothing for a unit (civ-clone/web-renderer#2365).
+    class FoundWithMigrants extends Strategy_1.default {
+        handles(action) {
+            return action.value() instanceof CityBuild_1.default;
+        }
+        attempt(action) {
+            const cityBuild = action.value(), city = cityBuild.city(), player = city.player(), cities = game.cities.getByPlayer(player), have = game.units
+                .getByPlayer(player)
+                .filter((unit) => unit instanceof Units_1.Migrants).length +
+                cities.filter((other) => {
+                    var _a;
+                    return ((_a = game.cityBuilds.getByCity(other).building()) === null || _a === void 0 ? void 0 : _a.item()) ===
+                        Units_1.Migrants;
+                }).length;
+            if (game.cityGrowth.getByCity(city).size() < 2 ||
+                have >= 2 + Math.floor(cities.length / 2) ||
+                game.units
+                    .getByCity(city)
+                    .some((unit) => unit instanceof Units_1.Migrants) ||
+                !cityBuild
+                    .available()
+                    .some((item) => item.item() === Units_1.Migrants)) {
+                return false;
+            }
+            cityBuild.build(Units_1.Migrants);
+            return true;
+        }
+    }
+    rules.register(new Priority_2.default(`${ID}:strategy/priority/found-with-migrants`, new Criterion_1.default((action, strategy) => strategy instanceof FoundWithMigrants), new Effect_1.default(() => new Priority_1.default(0))));
+    game.strategies.register(new FoundWithMigrants(rules));
+    // --- Buildings -----------------------------------------------------------------------------------------------------
+    exports.IMPROVEMENTS.forEach(([Improvement, cost, upkeep, , Needed, wanted]) => {
+        rules.register(...(0, BuildCost_1.buildCost)(Improvement, cost, `${ID}:city/build-cost`), needsAdvance(Improvement, Needed), new Cost_1.default(`${ID}:city/cost/maintenance/${Improvement.name}`, new Criterion_1.default((city) => has(city, Improvement) !== undefined), 
+        // Computer players pay no upkeep for buildings in Civilization, and none for these.
+        new Criterion_1.default((city) => (0, paysUpkeep_1.default)(city.player(), rules)), new Effect_1.default((city) => new Yields_3.CityImprovementMaintenanceGold(upkeep, has(city, Improvement)))), 
+        // Without one of these no computer player ever builds it. One that keeps people content is wanted more the
+        //  more of a city's people are unhappy.
+        new BuildPriority_1.default(`${ID}:city/build-priority/${Improvement.name}`, new Criterion_1.default((cityBuild, BuildItem) => BuildItem === Improvement), new Effect_1.default((cityBuild, BuildItem, yields) => {
+            const count = unhappy(yields);
+            return count > 0 ? wanted + count * 2 : wanted / 2;
+        })));
+        buildItems.register(Improvement);
+    });
+    // One rule for both, so that together they never make more citizens content than are unhappy. Civilization's own
+    //  table of such buildings can't be added to, so this runs after it.
+    rules.register(new Cost_1.default(`${ID}:city/cost/content`, new Low_1.default(), new Criterion_1.default((city) => exports.IMPROVEMENTS.some(([Improvement]) => has(city, Improvement) !== undefined)), new Criterion_1.default((city, yields) => unhappy(yields) > 0), new Effect_1.default((city, yields) => {
+        const standing = exports.IMPROVEMENTS.filter(([Improvement]) => has(city, Improvement) !== undefined);
+        return new Yields_1.CityImprovementContent(Math.min(standing.reduce((sum, [, , , content]) => sum + content, 0), unhappy(yields)), has(city, standing[standing.length - 1][0]));
+    })));
+    // --- Civilization's own, off the list --------------------------------------------------------------------------------
+    // Its units, its Wonders, its spaceship and every building but those kept. They need advances that are gone, or
+    //  belong to another age.
+    (0, core_scenario_1.removeContent)(game, buildItems, buildItems.entries().filter((Item) => buildOrder_2.default.includes(Item) ||
+        (buildOrder_1.default.includes(Item) &&
+            !exports.CIV1_IMPROVEMENTS_KEPT.includes(Item)) ||
+        Object.prototype.isPrototypeOf.call(Wonder_1.default, Item) ||
+        Object.prototype.isPrototypeOf.call(Part_1.default, Item)));
+};
+exports.registerContent = registerContent;
+exports.default = exports.registerContent;
+//# sourceMappingURL=registerContent.js.map
