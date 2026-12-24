@@ -1,4 +1,37 @@
 "use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -15,7 +48,7 @@ const RuleIds_4 = require("@civ-clone/civ1-goody-hut/RuleIds");
 const RuleIds_5 = require("@civ-clone/civ1-player/RuleIds");
 const Seated_1 = __importDefault(require("@civ-clone/civ1-player/Rules/Seated"));
 const makeContact_1 = __importDefault(require("@civ-clone/base-diplomacy-interaction-contact/makeContact"));
-const scenario_1 = __importDefault(require("./scenario"));
+const scenario_1 = __importStar(require("./scenario"));
 /**
  * The rules of Civilization's that the scenario switches off, by id. `disableById` throws for an id that isn't
  *  registered, so a rule renamed in Civilization's packages stops the plugin loading, and isn't left running.
@@ -93,10 +126,8 @@ const registerGlue = (game) => {
     rules.register(new Seated_1.default(exports.OPENING_RULE, new Effect_1.default((world, players) => {
         try {
             (0, core_scenario_1.placeOpening)(scenario_1.default, game, world, players, glue);
-            // The lie of the land is no secret: everyone opens having seen the whole map, as a unit's sight would
-            //  show it. Without it a computer player knows of no city site beyond its own two cities, and its Migrants
-            //  wander for twenty turns before they found one.
-            const tiles = world.entries();
+            // Everyone opens having seen the whole map, as a unit's sight would show it (`WHOLE_MAP_SEEN`).
+            const tiles = scenario_1.WHOLE_MAP_SEEN ? world.entries() : [];
             players.forEach((player) => {
                 const [playerWorld] = game.playerWorlds.getBy('player', player);
                 if (playerWorld === undefined) {

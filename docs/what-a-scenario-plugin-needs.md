@@ -33,7 +33,8 @@ rest, and this assumes it.
   `civ1-city-disaster/RuleIds`. Without an Aqueduct a city also stops at size 10: that cap is a table,
   `civ1-city-improvement/lib/growthLimit`'s `growthLimits`, and not a rule with an id.
 - **Trade comes from rivers, sea and roads, and research from trade.** A capital on open plain makes one trade and
-  no research, whatever an advance costs. Put the opening cities beside River or Ocean: an opening can't place roads.
+  no research, whatever an advance costs. Put the opening cities beside River or Ocean, and lay roads on their Grassland and Plains with the description's
+  `tileImprovements` (core-scenario 0.1.1).
 - **The page shows what `game.requirements` says**, cut content included. Remove the entries whose subject or
   targets are gone, or Currency "leads to" Trade.
 - **A destroyed computer player comes back** (`civ1-game-end:player/defeated/respawn`) and a computer player's city
@@ -50,9 +51,8 @@ rest, and this assumes it.
 - **Computer players build what they know.** They build Halberdiers and both buildings (by `BuildPriority`), and
   Migrants by a strategy the scenario gives them: Civilization's own looks for Settlers by class. A new military unit
   needs more than a `Build` rule before they want it (civ-clone/web-renderer#2365).
-- **A game that reaches its last year ends for the reason `date`**, which the page already words as the end of "six
-  thousand glorious years". A plugin can add words and can't change them, so a scenario's own ending needs a reason
-  of its own from core-scenario, or the page's text to say less.
+- **A game that reaches its last year ends for the reason `scenario-ended`** (core-scenario 0.1.1). The scenario's
+  UI package words it: `GameOver.scenario-ended.title` and `.body`, and `HallOfFame.reason.scenario-ended`.
 
 ## Testing without the renderer
 
@@ -82,9 +82,10 @@ A whole game of 81 turns takes a few seconds this way.
 
 - **Translations**: `PluginSet.<id>` names the rule set, in the `default` namespace beside
   `GameOver.<reason>.title` and `.body`.
-- **Art.** Nothing lets a plugin say "draw this unit as that one" on the 2D maps: `pluginArt` takes an image for each
-  pack, and can't name a sprite the pack already has. A unit with no picture is a disc in its player's colours with
-  its initial, and a building is named with no picture, so nothing is blank. The 3D map does take a look built from
+- **Art.** A plugin says "draw this unit as that one" on the 2D maps by registering `spriteAliases`
+  (`@civ-clone/ui-assets/lib/pluginArt`): its sprite's name, the class in lower case, with Civilization's to draw
+  in its place. Where a pack has none of them, a unit is a disc in its player's colours with its initial. The 3D
+  map takes a look built from
   its own parts (`unitLooks`) or from a built-in landmark (`landmarkLooks`).
 
 ## Small things

@@ -53,6 +53,12 @@ i18next.addResources('en', 'default', {
   'GameOver.scenario-refused.body':
     'The opening position could not be placed, so this game cannot be played. Start the scenario again with every one of its powers in the game.',
 
+  // The game's last year (core-scenario's `scenario-ended`), for the window that ends it and the Hall of Fame.
+  'GameOver.scenario-ended.title': 'The age of the Three Kingdoms is over',
+  'GameOver.scenario-ended.body':
+    'In {{year}} Jin has reunified the realm, and the age of the Three Kingdoms is over. {{leader}} of {{nation}} held out to the end.',
+  'HallOfFame.reason.scenario-ended': 'Held out to 280',
+
   'Civilopedia.text.Migrants':
     'Households moved to new land, as the warlords of the period settled the displaced on farming colonies. Migrants found cities, and build roads, irrigation and mines. They eat one food a turn from their home city.',
   'Civilopedia.text.Halberdier':

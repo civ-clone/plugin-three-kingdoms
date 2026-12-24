@@ -2,7 +2,7 @@ import * as Civilizations from '@civ-clone/three-kingdoms/Civilizations';
 import * as Improvements from '@civ-clone/three-kingdoms/CityImprovements';
 import * as Leaders from '@civ-clone/three-kingdoms/Leaders';
 import * as Units from '@civ-clone/three-kingdoms/Units';
-import { REFUSED_REASON } from '@civ-clone/core-scenario';
+import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
 import { expect } from 'chai';
 import i18next from 'i18next';
 import { readFileSync } from 'fs';
@@ -76,6 +76,21 @@ describe('ui-three-kingdoms translations', (): void => {
     expect(i18next.t(`Scenario.${id}.description`))
       .to.include('200 to 280')
       .and.to.include('telescoped');
+    // The last year's ending, in the words the page looks up by core-scenario's reason.
+    expect(LAST_YEAR_REASON).to.equal('scenario-ended');
+    expect(
+      i18next.t(`GameOver.${LAST_YEAR_REASON}.body`, {
+        year: 'AD 280',
+        leader: 'Cao Cao',
+        nation: 'Wei',
+      })
+    )
+      .to.include('AD 280')
+      .and.to.include('Cao Cao of Wei');
+    expect(i18next.exists(`GameOver.${LAST_YEAR_REASON}.title`)).to.equal(true);
+    expect(i18next.exists(`HallOfFame.reason.${LAST_YEAR_REASON}`)).to.equal(
+      true
+    );
     ['title', 'body'].forEach((key): void =>
       expect(i18next.exists(`GameOver.${REFUSED_REASON}.${key}`), key).to.equal(
         true

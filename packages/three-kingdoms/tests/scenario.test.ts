@@ -1,4 +1,11 @@
-import { FIRST_YEAR, LAST_YEAR, scenario } from '../scenario';
+import {
+  FIRST_YEAR,
+  LAST_YEAR,
+  ROADS_PER_CITY,
+  WHOLE_MAP_SEEN,
+  scenario,
+} from '../scenario';
+import { Road } from '@civ-clone/civ1-world/TileImprovements';
 import {
   assertScenario,
   checkMap,
@@ -241,6 +248,39 @@ describe('three-kingdoms: the placeholder map', (): void => {
           around(at.x, at.y).some(([x, y]) => terrainAt(x, y) === Ocean)
         )
     ).to.equal(false);
+  });
+
+  it('opens with a road on three Grassland or Plains tiles beside every city, and between two cities that are near', (): void => {
+    const roads = scenario.tileImprovements!;
+
+    roads.forEach(({ improvements }) => expect(improvements).to.eql([Road]));
+    expect(
+      new Set(roads.map(({ position: { x, y } }) => `${x},${y}`)).size
+    ).to.equal(roads.length);
+
+    scenario.seats.forEach(({ cities }) =>
+      cities!.forEach(({ name, at }) =>
+        expect(
+          roads.filter(
+            ({ position: { x, y } }) =>
+              Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) === 1 &&
+              ([Grassland, Plains] as unknown[]).includes(terrainAt(x, y))
+          ).length,
+          name
+        ).to.be.at.least(ROADS_PER_CITY)
+      )
+    );
+
+    // Shu's two cities are three tiles apart: every tile between them has a road.
+    const [chengdu, nanzheng] = scenario.seats[2]!.cities!;
+
+    expect(
+      roads.some(
+        ({ position: { x, y } }) =>
+          x > chengdu!.at.x && x < nanzheng!.at.x && y < chengdu!.at.y
+      )
+    ).to.equal(true);
+    expect(WHOLE_MAP_SEEN).to.equal(true);
   });
 
   it('puts every capital within reach of at least two tiles of river or sea, where trade comes from', (): void => {

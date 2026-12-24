@@ -63,7 +63,7 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
 | Wu    | Sun Quan  | Jianye  | Chaisang    | `#B3261E`, `#F2C200` | Map Making        |
 
 - **The opening.** Each has its capital at size 3 with a Palace, a second city, four Halberdiers, Migrants to found a
-  third city, 150 gold, and the Alphabet, Bronze Working and one advance more. Everyone has met and has seen the whole
+  third city, 150 gold, and the Alphabet, Bronze Working and one advance more. Every opening city has roads on three of its tiles, and Shu's and Wei's two cities are joined by one. Everyone has met and has seen the whole
   map. Wei and Hebei start at war across the Yellow River, and every other pair starts at peace: what they make of it
   is up to them.
 - **The calendar.** A year a turn from 200, the year Cao Cao and Yuan Shao fought at Guandu and Sun Quan succeeded his
@@ -103,7 +103,7 @@ schedule. Both of those rules are replaced, as a game that opens in 200 would pa
 multiplier is set for a person with four cities, who makes eight or so research a turn by the middle of the game, to
 learn all eleven around turn 60. In my test games the computer players made two to six a turn at turn 20 and three
 to eight at turn 40, and knew nine to eleven by 280: much of what they know they have from each other, so when the
-first knows them all swings from turn 32 to turn 57.
+first knows them all swings from turn 32 to turn 78.
 
 **Units**, all the scenario's own. None of Civilization's can be built.
 
@@ -179,9 +179,14 @@ If the opening can't be placed (a seat nobody was given, say), the game is ended
   sail up one. Its id is `three-kingdoms-test-map`, and the proper map takes another.
 - **Navies.** A Tower Ship is built on the coast. Wu opens there, Hebei's Nanpi is on it, and Wei has the bay to
   settle. Shu has no coast and no navy, which is as it was.
-- **Art.** None yet. On the 2D maps a unit is a disc in its player's colours with its initial, and a building is named
-  without a picture. On the 3D map each is drawn from built-in parts (`ui-three-kingdoms/looks.ts`), and the cities
-  are built in the `eastern` tradition.
+- **Art.** None of its own yet. On the 2D maps each unit and building borrows one of Civilization's pictures
+  (`ui-three-kingdoms/sprites.ts`, registered as `spriteAliases`), and on a pack with none of those a unit is a disc
+  in its player's colours with its initial. On the 3D map each is drawn from built-in parts
+  (`ui-three-kingdoms/looks.ts`), and the cities are built in the `eastern` tradition.
+- **The whole map is seen from the first turn** (`WHOLE_MAP_SEEN` in `scenario.ts`, the one place to turn it off).
+  The lie of the land was no secret, and a computer player looks for city sites only on land it has seen: without
+  it their Migrants wandered for twenty turns.
+- **The last year** ends the game for core-scenario's reason `scenario-ended`, which `ui-three-kingdoms` words.
 - **Balance.** Every number is a first guess. Computer players build Migrants, Halberdiers and both buildings, a few
   Crossbowmen, and hardly ever Lancers or Tower Ships: they know Civilization's units by class, and not these.
 - **What a Beacon Tower does.** It should give warning, not contentment.

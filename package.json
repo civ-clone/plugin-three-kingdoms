@@ -81,7 +81,7 @@
     "@civ-clone/core-requirement": "^0.1.3",
     "@civ-clone/core-rule": "^0.1.13",
     "@civ-clone/core-save-game": "^0.1.27",
-    "@civ-clone/core-scenario": "^0.1.0",
+    "@civ-clone/core-scenario": "^0.1.1",
     "@civ-clone/core-science": "^0.1.11",
     "@civ-clone/core-spaceship": "^0.1.11",
     "@civ-clone/core-strategy": "^0.1.6",

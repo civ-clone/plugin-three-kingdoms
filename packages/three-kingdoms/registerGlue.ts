@@ -32,7 +32,7 @@ import Seated from '@civ-clone/civ1-player/Rules/Seated';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
 import makeContact from '@civ-clone/base-diplomacy-interaction-contact/makeContact';
-import scenario from './scenario';
+import scenario, { WHOLE_MAP_SEEN } from './scenario';
 
 /**
  * The rules of Civilization's that the scenario switches off, by id. `disableById` throws for an id that isn't
@@ -123,10 +123,8 @@ export const registerGlue = (game: Game): void => {
         try {
           placeOpening(scenario, game, world, players, glue);
 
-          // The lie of the land is no secret: everyone opens having seen the whole map, as a unit's sight would
-          //  show it. Without it a computer player knows of no city site beyond its own two cities, and its Migrants
-          //  wander for twenty turns before they found one.
-          const tiles = world.entries();
+          // Everyone opens having seen the whole map, as a unit's sight would show it (`WHOLE_MAP_SEEN`).
+          const tiles = WHOLE_MAP_SEEN ? world.entries() : [];
 
           players.forEach((player: Player): void => {
             const [playerWorld] = game.playerWorlds.getBy('player', player);

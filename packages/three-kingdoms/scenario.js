@@ -3,12 +3,17 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.scenario = exports.LAST_YEAR = exports.FIRST_YEAR = void 0;
+exports.scenario = exports.WHOLE_MAP_SEEN = exports.JOINED_WITHIN = exports.ROADS_PER_CITY = exports.LAST_YEAR = exports.FIRST_YEAR = void 0;
 const Advances_1 = require("@civ-clone/civ1-science/Advances");
 const Leaders_1 = require("./Leaders");
 const Units_1 = require("./Units");
 const Civilizations_1 = require("./Civilizations");
+const Grassland_1 = __importDefault(require("@civ-clone/base-terrain-grassland/Grassland"));
+const Mountains_1 = __importDefault(require("@civ-clone/base-terrain-mountains/Mountains"));
+const Ocean_1 = __importDefault(require("@civ-clone/base-terrain-ocean/Ocean"));
 const CityImprovements_1 = require("@civ-clone/civ1-city-improvement/CityImprovements");
+const Plains_1 = __importDefault(require("@civ-clone/base-terrain-plains/Plains"));
+const TileImprovements_1 = require("@civ-clone/civ1-world/TileImprovements");
 const map_1 = __importDefault(require("./map"));
 /** The first year, a turn a year, and the year the game ends with. */
 exports.FIRST_YEAR = 200, exports.LAST_YEAR = 280;
@@ -29,6 +34,42 @@ const opening = (capital, at, second, secondAt, advance) => ({
     advances: [Advances_1.Alphabet, Advances_1.BronzeWorking, advance],
     gold: 150,
 });
+/** How many of each opening city's tiles have a road as the game opens, and how near two cities are to be joined. */
+exports.ROADS_PER_CITY = 3, exports.JOINED_WITHIN = 6;
+/**
+ * Whether everyone opens having seen the whole map (the glue reads it). The lie of the land was no secret, and a
+ *  computer player knows of no city site on land it hasn't seen: without this its Migrants wander for twenty turns
+ *  before they found a city. `false` leaves each power with what its cities and units see.
+ */
+exports.WHOLE_MAP_SEEN = true;
+const rows = map_1.default.terrain.trim().split(/\s+/), terrainAt = (x, y) => { var _a, _b; return map_1.default.legend[(_b = (_a = rows[y]) === null || _a === void 0 ? void 0 : _a[x]) !== null && _b !== void 0 ? _b : '']; }, 
+/**
+ * The roads there as the game opens. Trade comes from river, sea and roads, and research from trade: each opening
+ *  city has a road on the nearest `ROADS_PER_CITY` Grassland or Plains tiles it works, where a road adds one trade,
+ *  and a power's two cities are joined by one where they are within `JOINED_WITHIN` tiles of each other.
+ */
+openingRoads = (pairs) => {
+    const roads = new Map(), lay = (x, y) => void roads.set(`${x},${y}`, { x, y });
+    pairs.forEach(([capital, second]) => {
+        [capital, second].forEach(({ x, y }) => [-1, 0, 1]
+            .flatMap((dy) => [-1, 0, 1].map((dx) => [x + dx, y + dy]))
+            .filter(([nearX, nearY]) => (nearX !== x || nearY !== y) &&
+            [Grassland_1.default, Plains_1.default].includes(terrainAt(nearX, nearY)))
+            .slice(0, exports.ROADS_PER_CITY)
+            .forEach(([nearX, nearY]) => lay(nearX, nearY)));
+        const steps = Math.max(Math.abs(second.x - capital.x), Math.abs(second.y - capital.y));
+        if (steps > exports.JOINED_WITHIN) {
+            return;
+        }
+        for (let step = 1; step < steps; step++) {
+            const x = Math.round(capital.x + ((second.x - capital.x) * step) / steps), y = Math.round(capital.y + ((second.y - capital.y) * step) / steps);
+            if (![Mountains_1.default, Ocean_1.default, undefined].includes(terrainAt(x, y))) {
+                lay(x, y);
+            }
+        }
+    });
+    return [...roads.values()];
+};
 /**
  * The scenario: four powers on the placeholder map, each with two cities, in 200, the year Cao Cao and Yuan Shao
  *  fought for the north at Guandu and Sun Quan succeeded his brother. Wei and Hebei open at war across the Yellow
@@ -73,5 +114,9 @@ exports.scenario = {
     ],
     calendar: { firstYear: exports.FIRST_YEAR, yearsPerTurn: 1, lastYear: exports.LAST_YEAR },
 };
+exports.scenario.tileImprovements = openingRoads(exports.scenario.seats.map(({ cities }) => [
+    cities[0].at,
+    cities[1].at,
+])).map((position) => ({ position, improvements: [TileImprovements_1.Road] }));
 exports.default = exports.scenario;
 //# sourceMappingURL=scenario.js.map
