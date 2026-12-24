@@ -28,7 +28,7 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
     "plugins": ["@civ-clone/three-kingdoms"],
     "offered": false
   },
-  "conflicts": ["@civ-clone/civilizations", "@civ-clone/culture", "…"]
+  "conflicts": ["@civ-clone/city-states", "@civ-clone/civilizations", "…"]
 }
 ```
 
@@ -117,7 +117,7 @@ In `packages/three-kingdoms`:
 | `register.ts`, `index.ts`                     | All of it, into the default game, as the plugin is loaded                                                                        |
 
 If the opening can't be placed (a seat nobody was given, say), the game is ended before its first turn for the reason
-`scenario-refused`, which `ui-three-kingdoms` words.
+`scenario-refused`, which `ui-three-kingdoms` words. The engine doesn't stop a game that is over: its host does.
 
 ## What's placeholder
 

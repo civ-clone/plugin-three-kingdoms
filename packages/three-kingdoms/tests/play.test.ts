@@ -1,6 +1,6 @@
 import { ADVANCES, CIV1_IMPROVEMENTS_KEPT } from '../registerContent';
 import { FIRST_YEAR, LAST_YEAR, scenario } from '../scenario';
-import { LAST_YEAR_REASON } from '@civ-clone/core-scenario';
+import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
 import { execFileSync } from 'child_process';
 import { expect } from 'chai';
 import { join } from 'path';
@@ -19,7 +19,13 @@ const SAVE_AFTER = 45,
   // base-diplomacy's `TreatyLevel`.
   WAR = 0,
   PEACE = 3,
-  play = (seed: number, mode: 'play' | 'load', file: string, turns: number) => {
+  play = (
+    seed: number,
+    mode: 'play' | 'load',
+    file: string,
+    turns: number,
+    env: { [name: string]: string } = {}
+  ) => {
     const printed = execFileSync(
       process.execPath,
       [
@@ -32,7 +38,7 @@ const SAVE_AFTER = 45,
       ],
       {
         encoding: 'utf8',
-        env: { ...process.env, THREE_KINGDOMS_SEED: String(seed) },
+        env: { ...process.env, THREE_KINGDOMS_SEED: String(seed), ...env },
         maxBuffer: 64 * 1024 * 1024,
       }
     );
@@ -208,5 +214,36 @@ const SAVE_AFTER = 45,
       expect(loaded.over[0].year).to.equal(LAST_YEAR);
       expect(loaded.over[0].winner).to.equal(null);
     });
+  });
+});
+
+describe('three-kingdoms: a game with a seat nobody was given', function (): void {
+  this.timeout(600000);
+
+  let played: any;
+
+  before((): void => {
+    played = play(
+      1,
+      'play',
+      join(mkdtempSync(join(tmpdir(), 'three-kingdoms-')), 'save.json'),
+      3,
+      { THREE_KINGDOMS_SEATS: '3' }
+    );
+  });
+
+  it('is ended before its first turn as refused, with nothing placed and the reason logged', (): void => {
+    expect(played.over).to.have.lengthOf(1);
+    expect(played.over[0].reason).to.equal(REFUSED_REASON);
+    expect(played.over[0].turn).to.equal(0);
+    expect(played.over[0].winner).to.equal(null);
+    expect(played.problems).to.have.lengthOf(1);
+    expect(played.problems[0].kind).to.equal('console.error');
+    expect(played.problems[0].message).to.match(
+      /Wu has a seat, and no player has that civilization/
+    );
+    played.last.players.forEach(({ civilization, cities, units }: any) =>
+      expect([cities, units], civilization).to.eql([[], []])
+    );
   });
 });

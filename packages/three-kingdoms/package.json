@@ -1,7 +1,7 @@
 {
   "name": "@civ-clone/three-kingdoms",
   "version": "0.1.0",
-  "description": "Three Kingdoms, a scenario for civ-clone set in China from 190 to 280: four powers (Wei, Shu, Wu and Hebei) on a fixed map, each opening with two cities, with units, buildings and a short list of advances of the period in place of Civilization’s. A rule set of its own, built on Civilization’s rules and @civ-clone/core-scenario, which New Game doesn’t list. A first, thin version on a placeholder map.",
+  "description": "Three Kingdoms, a scenario for civ-clone set in China from 190 to 280: four powers (Wei, Shu, Wu and Hebei) on a fixed map, each opening with two cities, with units, buildings and a short list of advances of the period in place of Civilization\u2019s. A rule set of its own, built on Civilization\u2019s rules and @civ-clone/core-scenario, which New Game doesn\u2019t list. A first, thin version on a placeholder map.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-three-kingdoms.git",
   "author": "dom111 <dom111@users.noreply.github.com>",
@@ -21,6 +21,7 @@
       "offered": false
     },
     "conflicts": [
+      "@civ-clone/city-states",
       "@civ-clone/civilizations",
       "@civ-clone/culture",
       "@civ-clone/deals",
@@ -28,6 +29,7 @@
       "@civ-clone/natural-wonders",
       "@civ-clone/promotions",
       "@civ-clone/religion",
+      "@civ-clone/skeleton",
       "@civ-clone/strategic-resources",
       "@civ-clone/upgrades"
     ]

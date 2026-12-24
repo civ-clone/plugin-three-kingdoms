@@ -399,7 +399,8 @@ engine.on('game:over', (result: any): void => {
     year: game.year.value(),
   });
 
-  // Told once whatever else hears of the ending has.
+  // Told once whatever else hears of the ending has. Nothing in the engine stops a game that is over: that is its
+  //  host's to do, and here it is done by leaving.
   setTimeout(finish, 50);
 });
 
