@@ -3,13 +3,14 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerContent = exports.IMPROVEMENTS = exports.TOWER_SHIP_CAPACITY = exports.UNITS = exports.CIV1_IMPROVEMENTS_KEPT = exports.ROAD_ON_RIVER = exports.CIV1_ROAD_ON_RIVER = exports.RESEARCH_RATE_MULTIPLIER = exports.ADVANCES = void 0;
+exports.registerContent = exports.IMPROVEMENTS = exports.TOWER_SHIP_CAPACITY = exports.UNITS = exports.CIV1_IMPROVEMENTS_KEPT = exports.ROAD_ON_RIVER = exports.CIV1_ROAD_ON_RIVER = exports.RESEARCH_RATE_MULTIPLIER = exports.GOVERNMENTS = exports.ADVANCES = void 0;
 const Advances_1 = require("@civ-clone/civ1-science/Advances");
 const CityImprovements_1 = require("./CityImprovements");
 const Yields_1 = require("@civ-clone/civ1-city-happiness/Yields");
 const CityImprovements_2 = require("@civ-clone/civ1-city-improvement/CityImprovements");
 const Units_1 = require("./Units");
 const Yield_1 = require("@civ-clone/core-unit/Rules/Yield");
+const Governments_1 = require("@civ-clone/civ1-government/Governments");
 const core_scenario_1 = require("@civ-clone/core-scenario");
 const Build_1 = __importDefault(require("@civ-clone/core-city-build/Rules/Build"));
 const BuildPriority_1 = __importDefault(require("@civ-clone/core-city-build/Rules/BuildPriority"));
@@ -78,6 +79,8 @@ exports.ADVANCES = [
  *  leader is ahead of schedule: both rules are replaced, as a game that opens in 200 would pay both from its first
  *  turn. An advance costs the advances gained in play, plus one, times the rate, times this.
  */
+/** The governments kept: the two Civilization opens with, and the one to change to. */
+exports.GOVERNMENTS = [Governments_1.Anarchy, Governments_1.Despotism, Governments_1.Monarchy];
 exports.RESEARCH_RATE_MULTIPLIER = 1.5;
 /** Civilization's way to build a road on a River, which needs Bridge Building, and the scenario's, which needs nothing. */
 exports.CIV1_ROAD_ON_RIVER = 'civ1-world:tile-improvement/available/bridge/Road', exports.ROAD_ON_RIVER = `${ID}:tile-improvement/available/Road/River`;
@@ -258,11 +261,25 @@ const registerContent = (game) => {
     //  from an entry goes with it, and each was a rule about something nobody can have: a road on a River is given its
     //  own way above.
     gone.forEach((Item) => cut.add(Item));
-    game.requirements
+    // The governments nothing here leads to. Anarchy, Despotism and Monarchy stay, so a revolution has one end.
+    const governments = game.availableGovernments
+        .entries()
+        .filter((Government) => !exports.GOVERNMENTS.includes(Government));
+    (0, core_scenario_1.removeContent)(game, game.availableGovernments, governments);
+    governments.forEach((Government) => cut.add(Government));
+    const removed = game.requirements
         .entries()
         .filter((entry) => cut.has(entry.subject) ||
         entry.targets.some((target) => cut.has(target)))
-        .forEach((entry) => game.requirements.remove(entry.id));
+        .map((entry) => entry.id);
+    removed.forEach((id) => game.requirements.remove(id));
+    // A rule set that names a rule made from one of those entries would name a rule that isn't there, and a save of
+    //  the game would be loaded with a warning of it: Civilization's set of units going obsolete names every one.
+    game.ruleSets
+        .entries()
+        .forEach((ruleSet) => removed
+        .filter((id) => ruleSet.has(id))
+        .forEach((id) => void ruleSet.remove(id)));
 };
 exports.registerContent = registerContent;
 exports.default = exports.registerContent;

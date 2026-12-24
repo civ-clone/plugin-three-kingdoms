@@ -291,6 +291,12 @@ const snapshot = (): any => {
           },
     goodyHuts: game.goodyHuts.entries().length,
     wonders: game.wonders.entries().map(named),
+    governments: game.availableGovernments
+      .entries()
+      .map((Government: any) => Government.name)
+      .sort(),
+    // What a host warns of when it loads a save: a rule set naming a rule that isn't registered, and the like.
+    ruleSetProblems: game.ruleSets.validate(),
     // How much of the world each player has seen.
     seen: players.map(
       (player) => game.playerWorlds.getByPlayer(player).entries().length

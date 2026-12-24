@@ -339,6 +339,20 @@ const SAVE_AFTER = 40,
       expect(loaded.facts.requirementsAboutCut).to.eql([]);
     });
 
+    it('keeps three governments, and loads its save with nothing for a host to warn of', (): void => {
+      [played.opening, played.last, loaded.last].forEach((snapshot: any) => {
+        expect(snapshot.governments).to.eql([
+          'Anarchy',
+          'Despotism',
+          'Monarchy',
+        ]);
+        expect(snapshot.ruleSetProblems).to.eql([]);
+      });
+      expect(
+        loaded.problems.filter(({ kind }: any) => kind === 'console.warn')
+      ).to.eql([]);
+    });
+
     it(`plays on from the save to ${LAST_YEAR}, where the game ends with no winner`, (): void => {
       expect(loaded.timedOut).to.equal(undefined);
       expect(unexpected(loaded.problems)).to.eql([]);

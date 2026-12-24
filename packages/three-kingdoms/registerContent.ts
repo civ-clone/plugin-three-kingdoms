@@ -28,6 +28,11 @@ import {
   Yield as UnitYield,
   unitYield,
 } from '@civ-clone/core-unit/Rules/Yield';
+import {
+  Anarchy,
+  Despotism,
+  Monarchy as MonarchyGovernment,
+} from '@civ-clone/civ1-government/Governments';
 import { keepOnlyContent, removeContent } from '@civ-clone/core-scenario';
 import Advance from '@civ-clone/core-science/Advance';
 import Build from '@civ-clone/core-city-build/Rules/Build';
@@ -110,6 +115,9 @@ export const ADVANCES: (typeof Advance)[] = [
  *  leader is ahead of schedule: both rules are replaced, as a game that opens in 200 would pay both from its first
  *  turn. An advance costs the advances gained in play, plus one, times the rate, times this.
  */
+/** The governments kept: the two Civilization opens with, and the one to change to. */
+export const GOVERNMENTS: unknown[] = [Anarchy, Despotism, MonarchyGovernment];
+
 export const RESEARCH_RATE_MULTIPLIER = 1.5;
 
 /** Civilization's way to build a road on a River, which needs Bridge Building, and the scenario's, which needs nothing. */
@@ -542,14 +550,34 @@ export const registerContent = (game: Game): void => {
   //  own way above.
   gone.forEach((Item) => cut.add(Item));
 
-  game.requirements
+  // The governments nothing here leads to. Anarchy, Despotism and Monarchy stay, so a revolution has one end.
+  const governments = game.availableGovernments
+    .entries()
+    .filter((Government) => !GOVERNMENTS.includes(Government));
+
+  removeContent(game, game.availableGovernments, governments);
+  governments.forEach((Government) => cut.add(Government));
+
+  const removed = game.requirements
     .entries()
     .filter(
       (entry: Requirement): boolean =>
         cut.has(entry.subject) ||
         entry.targets.some((target: unknown): boolean => cut.has(target))
     )
-    .forEach((entry: Requirement): void => game.requirements.remove(entry.id));
+    .map((entry: Requirement): string => entry.id);
+
+  removed.forEach((id: string): void => game.requirements.remove(id));
+
+  // A rule set that names a rule made from one of those entries would name a rule that isn't there, and a save of
+  //  the game would be loaded with a warning of it: Civilization's set of units going obsolete names every one.
+  game.ruleSets
+    .entries()
+    .forEach((ruleSet): void =>
+      removed
+        .filter((id: string): boolean => ruleSet.has(id))
+        .forEach((id: string): void => void ruleSet.remove(id))
+    );
 };
 
 export default registerContent;

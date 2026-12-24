@@ -95,7 +95,8 @@ has somewhere to go:
 | Pottery           |                                 | Granary                             |
 
 They are Civilization's own classes under their own names: an advance can't be given another name for one game.
-Monarchy is the one government to change to from Despotism.
+Monarchy is the one government to change to from Despotism: Civilization's Republic, Communism and Democracy are
+taken out.
 
 An advance costs the advances gained in play, plus one, times the player's rate, times 1.5
 (`RESEARCH_RATE_MULTIPLIER`). Civilization doubles the rate from AD and raises it again when the leader is ahead of
