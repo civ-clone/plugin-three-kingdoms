@@ -29,6 +29,8 @@ import { tmpdir } from 'os';
 
 // An odd number of turns, so that the save is made in the second half of a year: 220.5.
 const SAVE_AFTER = 41,
+  // What `lib/play.ts` gives a game before it reports it as stalled. A whole game takes a minute or two.
+  PROCESS_TIMEOUT = 300000,
   LAST_TURN = (LAST_YEAR - FIRST_YEAR) * TURNS_PER_YEAR + 1,
   TILES = scenario.map.width * scenario.map.height,
   // How many tiles each seat opens having seen: those within `HOME_SEEN_WITHIN` of one of its cities, which is
@@ -78,11 +80,26 @@ const SAVE_AFTER = 41,
         encoding: 'utf8',
         env: { ...process.env, THREE_KINGDOMS_SEED: String(seed), ...env },
         maxBuffer: 64 * 1024 * 1024,
+        // A game that stops moving reports itself after five minutes (`THREE_KINGDOMS_TIMEOUT`), and a test fails on
+        //  its `timedOut`. One that can't even do that is stopped here.
+        timeout: PROCESS_TIMEOUT + 30000,
       }
     );
 
     return JSON.parse(printed.trim().split('\n').pop()!);
   },
+  migrantsLeft = (game: any): number =>
+    game.last.players.reduce(
+      (sum: number, { units }: any) =>
+        sum +
+        units.filter((unit: string) => unit.startsWith('Migrants@')).length,
+      0
+    ),
+  citiesHeld = (game: any): number =>
+    game.last.players.reduce(
+      (sum: number, { cities }: any) => sum + cities.length,
+      0
+    ),
   // A computer player's unit beside an edge asks for the tile beyond it, which the engine refuses and logs: known, and
   //  tracked in civ-clone/web-renderer#2354. Anything else thrown, warned of or logged as an error fails.
   unexpected = (problems: { kind: string; message: string; stack: string }[]) =>
@@ -97,7 +114,8 @@ const SAVE_AFTER = 41,
 
 [1, 2].forEach((seed): void => {
   describe(`three-kingdoms: a game on Civilization's rules (seed ${seed})`, function (): void {
-    this.timeout(1200000);
+    // Two processes a seed, each stopped before this: CI gives the whole job 20 minutes.
+    this.timeout(2 * PROCESS_TIMEOUT + 90000);
 
     const file = join(
       mkdtempSync(join(tmpdir(), 'three-kingdoms-')),
@@ -220,12 +238,9 @@ const SAVE_AFTER = 41,
       );
     });
 
-    it('has the computer players found cities with Migrants, and build few they have no site for', (): void => {
-      const built = (played.builtKinds.Migrants ?? 0) + scenario.seats.length;
-
+    it('has every computer player found a sixth city within 20 turns and at least eight by the save, each named from its own list, then and after the reload', (): void => {
       expect(played.founded.length).to.be.at.least(16);
-      // Every power opens with five cities, has a sixth within 20 turns and at least eight by the end of the save's
-      //  turns: in my games each had ten to thirteen by turn 40.
+      // Every power opens with five cities: in my games each had eleven to thirteen by turn 40.
       expect(Math.min(...played.citiesByTurn[20])).to.be.at.least(6);
       expect(Math.min(...played.citiesByTurn[SAVE_AFTER])).to.be.at.least(8);
       expect(
@@ -234,23 +249,43 @@ const SAVE_AFTER = 41,
           0
         )
       ).to.be.at.least(38);
-      // Those that have founded nothing are on their way to a site, on a map where that can be ten tiles off, or
-      //  lost theirs to a neighbour and work the land: in my games 14 to 22 of some 45, and next to none standing idle.
-      expect(built - played.founded.length).to.be.at.most(28);
-      // Stood more than three turns running with nothing in hand.
-      expect(played.migrants.idleOverThree).to.be.at.most(4);
-      // The same of the turns after the save, when the land is full. The few left over do stand about.
-      expect(loaded.migrants.idleOverThree).to.be.at.most(24);
-      // New cities take names from their own civilization's list.
-      played.founded.forEach((founded: string): void => {
-        const [who, name] = founded.split(': ');
+      // A power that runs out of names has its cities numbered ("City #1"): none does, in a whole game.
+      expect(loaded.founded.length).to.be.at.least(10);
+      [...played.founded, ...loaded.founded].forEach(
+        (founded: string): void => {
+          const [who, name] = founded.split(': ');
 
-        expect(
-          roster.find(({ civilization }) => civilization.name === who)
-            ?.cityNames,
-          founded
-        ).to.include(name);
-      });
+          expect(
+            roster.find(({ civilization }) => civilization.name === who)
+              ?.cityNames,
+            founded
+          ).to.include(name);
+        }
+      );
+    });
+
+    it('has at least half the Migrants made by the save found a city, no more than one left for every two cities, and at most five stand idle', (): void => {
+      // Made: built, and the one each power opens with. Left: alive at the end, working the land or on the way to
+      //  a site. Idle: stood more than three turns running with nothing in hand. Over seeds 1 to 3, several times
+      //  each, 57% to 65% of 46 to 51 had founded a city, 17 to 20 were left among 48 or 49 cities, and none to four
+      //  had stood idle. Migrants made with no site to go to, or that can't find theirs, break these.
+      const made = (played.builtKinds.Migrants ?? 0) + scenario.seats.length;
+
+      expect(made).to.be.within(30, 65);
+      expect(played.founded.length / made).to.be.at.least(0.5);
+      expect(migrantsLeft(played) / citiesHeld(played)).to.be.at.most(0.5);
+      expect(played.migrants.idleOverThree).to.be.at.most(5);
+    });
+
+    it('has at least a third of the Migrants built after the reload found a city, fewer left than three for every four cities, and at most twelve stand idle', (): void => {
+      // The land fills in these 120 turns, so more are left to work it: over seeds 1 to 3, 47% to 69% of 49 to 107
+      //  founded a city, 17 to 51 were left among 83 to 91 cities, and two to six had stood idle.
+      const built = loaded.builtKinds.Migrants ?? 0;
+
+      expect(built).to.be.within(20, 160);
+      expect(loaded.founded.length / built).to.be.at.least(1 / 3);
+      expect(migrantsLeft(loaded) / citiesHeld(loaded)).to.be.at.most(0.75);
+      expect(loaded.migrants.idleOverThree).to.be.at.most(12);
     });
 
     it('has the computer players build the scenario’s buildings', (): void => {
@@ -352,7 +387,7 @@ const SAVE_AFTER = 41,
       expect(loaded.facts.firstBuildDefender).to.equal(true);
     });
 
-    it('opens with each power having seen its own country and no more, and keeps what each has seen through a save', (): void => {
+    it('opens with each power having seen six tiles round its own cities and no more, and keeps what each has seen through a save', (): void => {
       expect(played.opening.seen).to.eql(HOME);
       HOME.forEach((tiles) => expect(tiles).to.be.within(400, TILES / 8));
       // By the save each has seen more, and far from all of it.
@@ -409,7 +444,7 @@ const SAVE_AFTER = 41,
 });
 
 describe('three-kingdoms: a game with a seat nobody was given', function (): void {
-  this.timeout(1200000);
+  this.timeout(PROCESS_TIMEOUT + 60000);
 
   let played: any;
 

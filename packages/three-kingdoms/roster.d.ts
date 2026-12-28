@@ -17,8 +17,10 @@ export interface OwnCivilization {
     colors: [string, string];
   };
   /**
-   * The first is its capital. Each is a city or a county seat of the period, not a commandery and not a battlefield;
-   *  a name better known from a few years later (Xuchang, Jianye) is kept. No name is in two lists.
+   * The first is its capital. Each is a city or a county seat of the period in the power's own part of the country,
+   *  not a commandery and not a battlefield; a name better known from a few years later (Xuchang, Jianye) is kept.
+   *  No name is in two lists, so where two counties are spelt alike in pinyin only one of them is here. There are
+   *  enough for a whole game: a power that runs out has its cities numbered.
    */
   cityNames: string[];
 }

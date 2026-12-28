@@ -88,8 +88,9 @@ exports.ROADS_PER_CITY = 3;
  */
 exports.WHOLE_MAP_SEEN = false;
 /**
- * How much of its own country each power has seen as the game opens: every tile within this many of one of its
- *  opening cities. A computer player knows of no city site on land it hasn't seen, and a garrison sees one tile, so
+ * How much each power has seen as the game opens: every tile within this many of one of its opening cities, its
+ *  own country and whatever of a neighbour's lies that near. Chenliu and Ye are five tiles apart, so Wei and Hebei,
+ *  who open at war, each open having seen that city of the other's. A computer player knows of no city site on land it hasn't seen, and a garrison sees one tile, so
  *  with nothing seen its Migrants wander. Zero leaves each power with only what its cities and units see.
  */
 exports.HOME_SEEN_WITHIN = 6;
@@ -108,7 +109,8 @@ ROAD_COSTS = new Map([
 ]), 
 /**
  * The roads there as the game opens. Trade comes from river, sea and roads, and research from trade: each opening
- *  city has a road on the nearest `ROADS_PER_CITY` Grassland or Plains tiles it works, where a road adds one trade.
+ *  city has a road on up to `ROADS_PER_CITY` of the Grassland or Plains tiles beside it, where a road adds one
+ *  trade: the first there are, reading from the north-west, and fewer where rivers and hills leave fewer.
  *  And each power's cities are joined to its capital by road, the cheapest way over the land: the nearest city
  *  first, then each of the rest to the nearest tile of the roads already laid.
  */

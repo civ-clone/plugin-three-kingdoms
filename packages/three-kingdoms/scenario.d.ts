@@ -14,8 +14,9 @@ export declare const ROADS_PER_CITY = 3;
  */
 export declare const WHOLE_MAP_SEEN = false;
 /**
- * How much of its own country each power has seen as the game opens: every tile within this many of one of its
- *  opening cities. A computer player knows of no city site on land it hasn't seen, and a garrison sees one tile, so
+ * How much each power has seen as the game opens: every tile within this many of one of its opening cities, its
+ *  own country and whatever of a neighbour's lies that near. Chenliu and Ye are five tiles apart, so Wei and Hebei,
+ *  who open at war, each open having seen that city of the other's. A computer player knows of no city site on land it hasn't seen, and a garrison sees one tile, so
  *  with nothing seen its Migrants wander. Zero leaves each power with only what its cities and units see.
  */
 export declare const HOME_SEEN_WITHIN = 6;

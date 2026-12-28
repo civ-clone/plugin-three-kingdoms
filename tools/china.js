@@ -100,9 +100,9 @@ const land = [
     [113.0, 21.9],
     [112.0, 21.75],
     [111.0, 21.45],
-    [110.5, 21.2],
-    [110.6, 20.5],
-    [109.7, 20.5],
+    // The Leizhou peninsula, cut short: it runs on south of the map, where the Gulf of Tonkin joins the sea round
+    //  it. Here the sea passes it along the map's south edge, so that the gulf is no lake.
+    [110.5, 21.3],
     // The Gulf of Tonkin's north shore, to the Red River's delta.
     [109.75, 21.45],
     [109.2, 21.6],
@@ -791,6 +791,16 @@ const regions = [
     mix: { P: 60, G: 40 },
   },
   {
+    name: 'the Taiyuan basin, round Jinyang',
+    area: [
+      [111.95, 38.15],
+      [113.0, 38.15],
+      [113.0, 37.3],
+      [111.95, 37.3],
+    ],
+    mix: { P: 60, G: 40 },
+  },
+  {
     name: 'the Luo’s valley, round Luoyang',
     line: [
       [111.8, 34.5],
@@ -834,6 +844,7 @@ const rivers = [
       // East past Luoyang, and from Xingyang north-east to the Bohai, as it ran from 70 until the eleventh century.
       [111.2, 34.8],
       [112.45, 34.9],
+      [113.05, 34.9],
       [113.5, 34.95],
       [114.4, 35.4],
       [115.0, 35.8],
@@ -842,6 +853,15 @@ const rivers = [
       [117.7, 37.4],
       [118.4, 37.7],
       [119.2, 38.1],
+    ],
+  },
+  {
+    name: 'the Luo, past Luoyang',
+    path: [
+      [110.9, 34.15],
+      [111.9, 34.4],
+      [112.5, 34.45],
+      [113.05, 34.9],
     ],
   },
   {
@@ -887,16 +907,6 @@ const rivers = [
     ],
   },
   {
-    name: 'the Zhang, past Ye',
-    path: [
-      [113.3, 36.9],
-      [113.8, 36.45],
-      [114.4, 36.4],
-      [115.2, 36.55],
-      [115.9, 36.4],
-    ],
-  },
-  {
     name: 'the Hutuo',
     path: [
       [113.2, 38.9],
@@ -906,6 +916,19 @@ const rivers = [
       [116.8, 38.2],
       [117.4, 38.5],
       [118.2, 38.7],
+    ],
+  },
+  {
+    // North-east across the plain, apart from the Yellow River, to join the Hutuo near Nanpi.
+    name: 'the Zhang, past Ye',
+    path: [
+      [113.3, 36.9],
+      [113.8, 36.45],
+      [114.4, 36.4],
+      [115.1, 36.8],
+      [115.8, 37.4],
+      [116.4, 37.9],
+      [116.8, 38.2],
     ],
   },
   {
@@ -1195,7 +1218,7 @@ const rivers = [
 const cities = [
   // Wei: what Cao Cao held in 200.
   { name: 'Xuchang', at: [113.8, 34.0], on: 'the Ying, past Xuchang' },
-  { name: 'Luoyang', at: [112.45, 34.65], on: 'the Yellow River' },
+  { name: 'Luoyang', at: [112.45, 34.65], on: 'the Luo, past Luoyang' },
   {
     name: 'Chenliu',
     at: [114.5, 34.75],

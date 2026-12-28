@@ -127,7 +127,8 @@ const registerGlue = (game) => {
         try {
             (0, core_scenario_1.placeOpening)(scenario_1.default, game, world, players, glue);
             // What everyone opens having seen, as a unit's sight would show it: the whole map (`WHOLE_MAP_SEEN`), or
-            //  the country round each power's own cities (`HOME_SEEN_WITHIN`).
+            //  the country round each power's own cities (`HOME_SEEN_WITHIN`), a neighbour's city included where it
+            //  stands that near.
             players.forEach((player) => {
                 var _a, _b;
                 const [playerWorld] = game.playerWorlds.getBy('player', player), cities = (_b = (_a = (0, core_scenario_1.seatOf)(scenario_1.default, player)) === null || _a === void 0 ? void 0 : _a.cities) !== null && _b !== void 0 ? _b : [];

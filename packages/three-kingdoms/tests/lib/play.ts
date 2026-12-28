@@ -702,7 +702,7 @@ engine.on('turn:start', (): void => {
 // A game that stops moving is told as it stands.
 setTimeout(
   (): void => finish({ timedOut: true }),
-  Number(process.env.THREE_KINGDOMS_TIMEOUT ?? 900000)
+  Number(process.env.THREE_KINGDOMS_TIMEOUT ?? 300000)
 );
 
 if (loadFailures.length > 0) {

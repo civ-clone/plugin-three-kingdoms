@@ -288,6 +288,42 @@ describe('three-kingdoms: the map', (): void => {
     expect(land / tiles.length).to.be.within(0.8, 0.9);
   });
 
+  it('has one sea: every Ocean tile is joined to it but those of the five lakes', (): void => {
+    const lakes = [
+        ['Dongting', 112.85, 29.15],
+        ['Poyang', 116.4, 29.25],
+        ['Tai', 120.2, 31.2],
+        ['Chao', 117.55, 31.6],
+        ['Qinghai', 100.2, 36.9],
+      ].map(([name, longitude, latitude]) => {
+        const { x, y } = tileAt(longitude as number, latitude as number);
+
+        expect(terrainAt(x, y), name as string).to.equal(Ocean);
+        expect(sea.has(`${x},${y}`), name as string).to.equal(false);
+
+        return joinedTo(
+          [[x, y]],
+          (nearX, nearY) => terrainAt(nearX, nearY) === Ocean
+        );
+      }),
+      inland = tiles.filter(
+        ({ letter, x, y }) => letter === 'O' && !sea.has(`${x},${y}`)
+      );
+
+    // The Gulf of Tonkin is the sea's, though the Leizhou peninsula all but closes it at the map's south edge.
+    const gulf = tileAt(108.5, 21.2);
+
+    expect(sea.has(`${gulf.x},${gulf.y}`)).to.equal(true);
+    inland.forEach(({ x, y }) =>
+      expect(
+        lakes.some((lake) => lake.has(`${x},${y}`)),
+        `the water at ${x},${y}`
+      ).to.equal(true)
+    );
+    expect(inland.length).to.be.within(10, 40);
+    lakes.forEach((lake) => expect(lake.size).to.be.at.most(12));
+  });
+
   it('has mountains in the west, desert in the north-west, open land on the northern plain and jungle in the far south', (): void => {
     const share = (
       letters: string,
@@ -506,7 +542,12 @@ describe('three-kingdoms: the map', (): void => {
           name
         ).to.not.be.empty
     );
-    expect(ports.filter((tile) => nearest(tile).includes('Shu'))).to.be.empty;
+    // The nearest coast to Shu is the Gulf of Tonkin, across the highlands of the south-west.
+    expect(
+      ports.filter((tile) =>
+        scenario.seats[2]!.cities!.some(({ at }) => distance(at, tile) <= 20)
+      )
+    ).to.be.empty;
   });
 
   it('opens with a road on three Grassland or Plains tiles beside every city that has three, and every power’s cities joined by road', (): void => {
@@ -587,7 +628,7 @@ describe('three-kingdoms: the map', (): void => {
 });
 
 describe('three-kingdoms: the civilizations', (): void => {
-  it('are the four seated, each with a leader and at least 12 city names, its capital first', (): void => {
+  it('are the four seated, each with a leader and at least 60 city names, enough for a whole game, its capital first', (): void => {
     expect(roster.map(({ civilization }) => civilization)).to.have.members(
       scenario.seats.map(({ civilization }) => civilization)
     );
@@ -601,7 +642,8 @@ describe('three-kingdoms: the civilizations', (): void => {
         leaders.map(([LeaderType]) => LeaderType),
         civilization.name
       ).to.eql(seat.leaders);
-      expect(cityNames.length, civilization.name).to.be.at.least(12);
+      // In my games a power founded up to 27 cities, and opens with five.
+      expect(cityNames.length, civilization.name).to.be.at.least(60);
       expect(cityNames[0], civilization.name).to.equal(seat.cities![0]!.name);
       // The cities it opens with are its own names, so they are taken out of its pool as they are founded.
       seat.cities!.forEach(({ name }) =>

@@ -66,12 +66,13 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
 - **The opening.** Each has its capital at size 3 with a Palace, four more cities at size 2, three Halberdiers in
   the capital and one in every other city, Migrants to found a sixth city, 150 gold, and the Alphabet, Bronze Working
   and one advance more. Every city is on the tile its longitude and latitude fall in, or the next where a river
-  runs through that one. Every opening city has roads on three of its tiles, and each power's cities are joined to
+  runs through that one. Every opening city has roads on up to three of the Grassland or Plains tiles beside it
+  (Jiangzhou, Baidi and Chaisang have one such tile, Luoyang and Nanzheng two), and each power's cities are joined to
   its capital by road, some 35 tiles of it a power, laid the cheapest way over the land. Everyone has met. Wei and
   Hebei start at war across the Yellow River, and every other pair starts at peace: what they make of it is up to
   them.
-- **The map is unseen**, but for each power's own country: every tile within six of one of its opening cities
-  (`HOME_SEEN_WITHIN` in `scenario.ts`). `WHOLE_MAP_SEEN`, beside it, shows everyone everything. A computer player
+- **The map is unseen**, but for every tile within six of one of a power's opening cities (`HOME_SEEN_WITHIN` in
+  `scenario.ts`): its own country, and a neighbour's city where it stands that near, as Chenliu and Ye do. `WHOLE_MAP_SEEN`, beside it, shows everyone everything. A computer player
   looks for city sites only on land it has seen: with its own country seen it founds its sixth city on turn 5 to 15
   and has eleven to thirteen by turn 40, as it does with the whole map seen, and with nothing seen it has seven to
   ten.
@@ -87,7 +88,8 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
 - **Colours.** The renderer puts a player in other colours when its fill is nearer than 20 (CIEDE2000) to one already
   playing. These fills are at least 38 apart from each other and 26 from the barbarians' grey, and the tests measure
   them.
-- **City names.** Sixteen each: cities and county seats the power held, the capital first. None is a battlefield, and
+- **City names.** Sixty or more each, enough for a whole game: cities and county seats of the power's own part of
+  the country, the capital first. None is a battlefield, and
   none a commandery where its seat has a name (Nanzheng, not Hanzhong). A name better known from a few years later
   is kept (Xuchang, Jianye).
 
@@ -192,7 +194,7 @@ If the opening can't be placed (a seat nobody was given, say), the game is ended
 42°N, so a tile is some 25 km across. Its id is `three-kingdoms-china-1`.
 
 - **It is made, not typed.** `tools/china.js` describes the country in longitudes and latitudes: the coast as
-  polygons, each region and mountain range with the mix of terrain it has, the lakes, thirty rivers as lines from
+  polygons, each region and mountain range with the mix of terrain it has, the lakes, thirty-one rivers as lines from
   source to mouth, and the twenty opening cities. `tools/make-map.js` turns that into `map.ts`, which is committed:
   the game never runs the generator, and a test makes the map again and compares. `npm run map` writes it, and
   `node tools/make-map.js --print 2` shows it as text.
