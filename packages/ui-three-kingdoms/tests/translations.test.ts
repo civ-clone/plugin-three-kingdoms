@@ -2,6 +2,10 @@ import * as Civilizations from '@civ-clone/three-kingdoms/Civilizations';
 import * as Improvements from '@civ-clone/three-kingdoms/CityImprovements';
 import * as Leaders from '@civ-clone/three-kingdoms/Leaders';
 import * as Units from '@civ-clone/three-kingdoms/Units';
+import {
+  LANDMARKS,
+  LANDMARK_PREFIX,
+} from '@civ-clone/three-kingdoms/landmarks';
 import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
 import { WEI_STEPS } from '@civ-clone/three-kingdoms/objectives';
 import { expect } from 'chai';
@@ -134,6 +138,45 @@ describe('ui-three-kingdoms translations', (): void => {
         (i18next.getResourceBundle('en', 'default') as any).Objectives
       )
     ).to.have.members(WEI_STEPS.map(({ id }) => id));
+  });
+
+  it('name every landmark of the map, and nothing that isn’t one', (): void => {
+    const named = (i18next.getResourceBundle('en', 'default') as any)
+      .Landmarks as { [id: string]: { [key: string]: string } };
+
+    // i18next keeps the keys nested, by id: an id has no dot in it.
+    expect(Object.keys(named)).to.have.members(LANDMARKS.map(({ id }) => id));
+
+    LANDMARKS.forEach(({ id, kind }): void => {
+      const name = i18next.t(`Landmarks.${id}.name`);
+
+      expect(Object.keys(named[id]!), id).to.eql(['name']);
+      // As a map letters it: capitals, no "the" and no full stop, and nothing left of the key.
+      expect(name, id).to.match(/^[A-Z][a-z]+( of)?( [A-Z][a-z]+){1,2}$/);
+      expect(name, id).to.not.match(/^The /);
+      // The id is the name, in lower case with hyphens, after what every id begins with.
+      expect(id, name).to.equal(
+        `${LANDMARK_PREFIX}${name.toLowerCase().replace(/ /g, '-')}`
+      );
+      // And it says what it is, so that it reads after "the".
+      expect(name, id).to.match(
+        {
+          river: / River$/,
+          'mountain-range': / Mountains$/,
+          plateau: / Plateau$/,
+          plain: / (Plain|Corridor)$/,
+          basin: / Basin$/,
+          lake: / Lake$/,
+          sea: / Sea$/,
+          gulf: /^Gulf of /,
+        }[kind]!
+      );
+    });
+
+    // No two share a name.
+    expect(
+      new Set(LANDMARKS.map(({ id }) => i18next.t(`Landmarks.${id}.name`))).size
+    ).to.equal(LANDMARKS.length);
   });
 
   it('say “tile”, never “square”, and use no American spelling the page would have to correct', (): void => {

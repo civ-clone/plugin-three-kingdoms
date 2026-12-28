@@ -11,7 +11,7 @@
 //  does more (its own worker rules, seats from the page's setup, away kits), so what passes here still has to be
 //  played there.
 import { dirname, join } from 'path';
-import { existsSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, writeSync } from 'fs';
 
 // Before any engine module is evaluated: every game is the same game.
 let seed = Number(process.env.THREE_KINGDOMS_SEED ?? 1) >>> 0;
@@ -202,6 +202,12 @@ const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
     playerObjectives,
     playerObjectivesOf,
   } = require('@civ-clone/core-objective'),
+  {
+    LandmarkDiscovered,
+    landmarks,
+    playerLandmarksOf,
+  } = require('@civ-clone/core-landmark'),
+  Effect = require('@civ-clone/core-rule/Effect').default,
   { diplomacyDependencies } = require('../../registerGlue'),
   { scenario } = require('../../scenario'),
   Units = require('../../Units'),
@@ -327,6 +333,12 @@ const snapshot = (): any => {
       .extension(playerObjectives)
       .entries()
       .map((record: any) => [record.objective(), record.status()]),
+    // How many landmarks are defined in the game, and how many keys of a player's data are `landmarks`.
+    landmarks: landmarks(game).length,
+    landmarkKeys: game.additionalData
+      .getByType(Player)
+      .filter((additionalData: any) => additionalData.key() === 'landmarks')
+      .length,
     wonders: game.wonders.entries().map(named),
     governments: game.availableGovernments
       .entries()
@@ -354,6 +366,13 @@ const snapshot = (): any => {
           condition,
         })
       ),
+      // What the player's client is sent of the map's landmarks: each one they have seen a tile of, with those
+      //  tiles and no others.
+      landmarks: playerLandmarksOf(player).map(({ id, kind, tiles }: any) => [
+        id,
+        kind,
+        tiles.map(({ x, y }: any) => `${x},${y}`).join(' '),
+      ]),
       government: named(game.playerGovernments.getByPlayer(player).current()),
       advances: game.playerResearch
         .getByPlayer(player)
@@ -403,6 +422,20 @@ const out: any = {
     ...Object.keys(OwnImprovements),
     ...CIV1_IMPROVEMENTS_KEPT.map((Improvement: any) => Improvement.name),
   ];
+
+// Every landmark a player comes upon, as core-landmark says so: who, which, and on which turn.
+out.discovered = [] as [string, string, number][];
+game.rules.register(
+  new LandmarkDiscovered(
+    new Effect((player: any, landmark: any): void => {
+      out.discovered.push([
+        civilizationOf(player),
+        landmark.id,
+        game.turn.value(),
+      ]);
+    })
+  )
+);
 
 // What the plugins left in the game's registries, before anyone is seated.
 out.registries = {
@@ -555,9 +588,13 @@ const facts = (): any => {
       .filter((rule: any) =>
         rule.descriptions().some(({ type }: any) => type === 'size_limit')
       ).length,
-    // A city grown to size 12 by hand, with no Aqueduct: it stays there.
+    // A city smaller than 12 grown to that size by hand, with no Aqueduct: it stays there. Not simply the first
+    //  city, which has sometimes grown past 12 by itself by the end of the game.
     grownTo: ((): number => {
-      const growth = game.cityGrowth.getByCity(game.cities.entries()[0]);
+      const growth = (game.cities.entries() as any[])
+        .filter((other) => !other.destroyed())
+        .map((other) => game.cityGrowth.getByCity(other))
+        .find((other: any) => other.size() < 12);
 
       while (growth.size() < 12) {
         growth.grow();
@@ -765,9 +802,23 @@ const finish = (more: any = {}): void => {
           ),
         ];
 
-  process.stdout.write(
+  // Written here and now, in as many pieces as it takes, and only then left: a pipe takes 64 KB at a time on some
+  //  systems, what is printed is more, and `process.stdout.write` would leave the rest unwritten at the exit.
+  const printed = Buffer.from(
     `\n${JSON.stringify({ ...out, ...more, last, turnsPlayed, problems })}\n`
   );
+
+  for (let written = 0; written < printed.length; ) {
+    try {
+      written += writeSync(1, printed, written);
+    } catch (error) {
+      // The pipe is full until the test has read some of it.
+      if ((error as NodeJS.ErrnoException).code !== 'EAGAIN') {
+        throw error;
+      }
+    }
+  }
+
   process.exit(0);
 };
 

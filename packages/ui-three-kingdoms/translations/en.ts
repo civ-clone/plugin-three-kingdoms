@@ -111,3 +111,65 @@ i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-wei-march-south.completed':
     'You have taken a city of Wu’s, which Cao Cao never did. In the winter of 208 Sun Quan’s commanders and Liu Bei met his fleet at the Red Cliffs and burned it at its moorings, and he went back north with the river uncrossed.',
 });
+
+// The map's landmarks (`@civ-clone/three-kingdoms/landmarks`), by each one's id: its name, and nothing else.
+//
+// Each is written as a map letters it, with capitals and without "the", and is a name that takes "the" in a
+//  sentence, so the page can write "the Yellow River" or "the Qinling Mountains" from any of them. That is why every
+//  one ends in what it is (a river is "Han River" and not "the Han", a lake "Tai Lake" and not "Lake Tai"), bar
+//  the Gulf of Tonkin, which begins with it.
+//
+// They are the names an English reader knows the places by. Several are later than the year 200: tools/china.js,
+//  in the plugin's repository, says which, and what each was called then.
+i18next.addResources('en', 'default', {
+  'Landmarks.three-kingdoms-yellow-river.name': 'Yellow River',
+  'Landmarks.three-kingdoms-wei-river.name': 'Wei River',
+  'Landmarks.three-kingdoms-jing-river.name': 'Jing River',
+  'Landmarks.three-kingdoms-luo-river.name': 'Luo River',
+  'Landmarks.three-kingdoms-fen-river.name': 'Fen River',
+  'Landmarks.three-kingdoms-zhang-river.name': 'Zhang River',
+  'Landmarks.three-kingdoms-hutuo-river.name': 'Hutuo River',
+  'Landmarks.three-kingdoms-huai-river.name': 'Huai River',
+  'Landmarks.three-kingdoms-ying-river.name': 'Ying River',
+  'Landmarks.three-kingdoms-si-river.name': 'Si River',
+  'Landmarks.three-kingdoms-yangtze-river.name': 'Yangtze River',
+  'Landmarks.three-kingdoms-min-river.name': 'Min River',
+  'Landmarks.three-kingdoms-jialing-river.name': 'Jialing River',
+  'Landmarks.three-kingdoms-han-river.name': 'Han River',
+  'Landmarks.three-kingdoms-xiang-river.name': 'Xiang River',
+  'Landmarks.three-kingdoms-gan-river.name': 'Gan River',
+  'Landmarks.three-kingdoms-pearl-river.name': 'Pearl River',
+
+  'Landmarks.three-kingdoms-qilian-mountains.name': 'Qilian Mountains',
+  'Landmarks.three-kingdoms-qinling-mountains.name': 'Qinling Mountains',
+  'Landmarks.three-kingdoms-daba-mountains.name': 'Daba Mountains',
+  'Landmarks.three-kingdoms-taihang-mountains.name': 'Taihang Mountains',
+  'Landmarks.three-kingdoms-yan-mountains.name': 'Yan Mountains',
+  'Landmarks.three-kingdoms-dabie-mountains.name': 'Dabie Mountains',
+  'Landmarks.three-kingdoms-wuyi-mountains.name': 'Wuyi Mountains',
+  'Landmarks.three-kingdoms-nanling-mountains.name': 'Nanling Mountains',
+
+  'Landmarks.three-kingdoms-tibetan-plateau.name': 'Tibetan Plateau',
+  'Landmarks.three-kingdoms-loess-plateau.name': 'Loess Plateau',
+  'Landmarks.three-kingdoms-ordos-plateau.name': 'Ordos Plateau',
+
+  'Landmarks.three-kingdoms-hexi-corridor.name': 'Hexi Corridor',
+  'Landmarks.three-kingdoms-guanzhong-plain.name': 'Guanzhong Plain',
+  'Landmarks.three-kingdoms-north-china-plain.name': 'North China Plain',
+  'Landmarks.three-kingdoms-hanzhong-basin.name': 'Hanzhong Basin',
+  'Landmarks.three-kingdoms-sichuan-basin.name': 'Sichuan Basin',
+  'Landmarks.three-kingdoms-nanyang-basin.name': 'Nanyang Basin',
+  'Landmarks.three-kingdoms-jianghan-plain.name': 'Jianghan Plain',
+
+  'Landmarks.three-kingdoms-qinghai-lake.name': 'Qinghai Lake',
+  'Landmarks.three-kingdoms-dongting-lake.name': 'Dongting Lake',
+  'Landmarks.three-kingdoms-poyang-lake.name': 'Poyang Lake',
+  'Landmarks.three-kingdoms-chao-lake.name': 'Chao Lake',
+  'Landmarks.three-kingdoms-tai-lake.name': 'Tai Lake',
+
+  'Landmarks.three-kingdoms-bohai-sea.name': 'Bohai Sea',
+  'Landmarks.three-kingdoms-yellow-sea.name': 'Yellow Sea',
+  'Landmarks.three-kingdoms-east-china-sea.name': 'East China Sea',
+  'Landmarks.three-kingdoms-south-china-sea.name': 'South China Sea',
+  'Landmarks.three-kingdoms-gulf-of-tonkin.name': 'Gulf of Tonkin',
+});

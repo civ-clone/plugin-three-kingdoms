@@ -81,6 +81,8 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
   nothing seen its sixth comes on turn 11 to 31 and it has eight to eleven.
 - **The calendar.** Two turns a year from 200, the year Cao Cao and Yuan Shao fought at Guandu and Sun Quan
   succeeded his brother. The game ends with the turn in 280, the year Wu fell, with no winner: 161 turns.
+- **The map's rivers, ranges, plains and seas are named**: forty-five [landmarks](#landmarks), which every player
+  has, each for the tiles they have seen.
 - **Wei has a storyline**, five steps from the history of 200 to 208, each open once the one before is done and each
   worth a little gold: see [Wei's storyline](#weis-storyline). The other three powers have none yet.
 - **History is telescoped.** The powers carry the names of the states their founders' successors proclaimed between
@@ -183,6 +185,8 @@ In `packages/three-kingdoms`:
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `scenario.ts`                                 | The description, as data: the seats, the opening position, its roads, the calendar, and what is seen                                                   |
 | `map.ts`                                      | The map, and the tile each opening city is on. Made by `tools/make-map.js`: not edited by hand                                                         |
+| `landmarkData.ts`                             | The tiles of each of the map's landmarks. Made by `tools/make-map.js` with the map: not edited by hand                                                 |
+| `landmarks.ts`                                | The landmarks as core-landmark takes them, and the rule and the listener that define them in a new game and a loaded one                               |
 | `Civilizations.ts`, `Leaders.ts`, `roster.ts` | The four powers: their classes, and their colours, city names and leaders' traits                                                                      |
 | `Units.ts`, `CityImprovements.ts`             | The classes of the scenario's own                                                                                                                      |
 | `registerCivilizations.ts`                    | Its civilizations in, Civilization's out                                                                                                               |
@@ -247,7 +251,8 @@ and core-objective keeps each player's record of it, checks it, saves it and sen
 
 - **It is made, not typed.** `tools/china.js` describes the country in longitudes and latitudes: the coast as
   polygons, each region and mountain range with the mix of terrain it has, the lakes, thirty-one rivers as lines from
-  source to mouth, and the twenty opening cities. `tools/make-map.js` turns that into `map.ts`, which is committed:
+  source to mouth, and the twenty opening cities. It also lists the [landmarks](#landmarks), which change nothing
+  of the map. `tools/make-map.js` turns that into `map.ts`, which is committed:
   the game never runs the generator, and a test makes the map again and compares. `npm run map` writes it, and
   `node tools/make-map.js --print 2` shows it as text.
 - **It is drawn from geography, by hand and from memory, and it is approximate.** I traced no map, and no game's.
@@ -264,6 +269,69 @@ and core-objective keeps each player's record of it, checks it, saves it and sen
 - **A changed map takes a new id.** A world records its map's id and a save keeps it, so a map that differs in any
   tile is `three-kingdoms-china-2`.
 - **Taiwan is on it**, and nobody's: Sun Quan sent a fleet in 230.
+
+## Landmarks
+
+The map's great rivers, ranges, plateaus, plains, basins, lakes and seas have names, through
+[core-landmark](https://github.com/civ-clone/core-landmark): a landmark is an id, a kind and the tiles it covers,
+and a player's client is sent those the player has seen a tile of, with only the tiles they have seen.
+
+| Kind             |     | Which                                                                                                              |
+| ---------------- | --- | ------------------------------------------------------------------------------------------------------------------ |
+| `river`          | 17  | Yellow, Wei, Jing, Luo, Fen, Zhang, Hutuo, Huai, Ying, Si, Yangtze, Min, Jialing, Han, Xiang, Gan and Pearl Rivers |
+| `mountain-range` | 8   | Qilian, Qinling, Daba, Taihang, Yan, Dabie, Wuyi and Nanling Mountains                                             |
+| `plateau`        | 3   | Tibetan, Loess and Ordos Plateaus                                                                                  |
+| `plain`          | 4   | Hexi Corridor, and Guanzhong, North China and Jianghan Plains                                                      |
+| `basin`          | 3   | Hanzhong, Sichuan and Nanyang Basins                                                                               |
+| `lake`           | 5   | Qinghai, Dongting, Poyang, Chao and Tai Lakes                                                                      |
+| `sea`            | 4   | Bohai, Yellow, East China and South China Seas                                                                     |
+| `gulf`           | 1   | Gulf of Tonkin                                                                                                     |
+
+- **An id** is `three-kingdoms-` and the name in lower case with hyphens: `three-kingdoms-yellow-river`,
+  `three-kingdoms-qinling-mountains`, `three-kingdoms-gulf-of-tonkin`.
+- **They are made with the map.** `tools/china.js` lists them (`landmarks`), each by what it is made of there: a
+  river, one or more regions, a lake, or a sea, which is an area of water drawn for the purpose (`seas`).
+  `tools/make-map.js` works out each one's tiles from the map it has just made and writes them to
+  `landmarkData.ts`, which is committed. A test makes it again and compares, as one does the map. `npm run map`
+  writes both, and `node tools/make-map.js --landmarks` lists each with how many tiles it has.
+- **What a landmark's tiles are.** A river's are the River tiles it is drawn on, in order from source to mouth. A range's
+  are the Hills and Mountains its regions painted last, a plateau's, plain's or basin's every land tile theirs
+  did, a lake's its own, and a sea's the open sea inside its area. A tile can be in several: the Yellow River
+  crosses the North China Plain, and those tiles are in both. No tile of water is in two seas.
+- **They are the map as drawn**, and the map breaks some rivers. Where River tiles made a block of four, the
+  generator made one of them land again, and nine of the seventeen have a tile missing along them for it (the
+  Yellow River south of Luoyang, the Yangtze where it runs through Dongting Lake, and the Jing, Zhang, Huai, Ying,
+  Si, Min and Jialing). The Han stops a tile short of the Yangtze. Each landmark is in two pieces where its river
+  is. Mending this changes the map, which then takes a new id, so it isn't done here.
+- **The names are the ones an English reader knows**, and several are later than 200: the Yellow River was "the
+  River", the Nanling the Five Ranges, Poyang Lake a smaller marsh, and "Sichuan", "Ordos" and "Tonkin" came
+  centuries afterwards. `tools/china.js` says which, beside the list. What is a power's country and not a place
+  (Hebei, Jiangdong, Lingnan) isn't a landmark.
+- **They are everyone's**, a person's and the computer's alike. They are defined once everyone is seated, after the
+  opening is placed, and again once a save is loaded (`defineMapLandmarks`, on the engine's `game:loaded`):
+  core-landmark saves nothing, as they are the same every time. A host that loads a save into a game other than
+  the one the plugin loaded into calls `defineMapLandmarks` with it.
+- **What each power knows as the game opens** is what lies in its own country:
+
+  | Power | Knows, in part                                                                                                                                                    |
+  | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Wei   | the Yellow, Luo, Fen, Zhang, Huai, Ying, Si and Han Rivers, the Qinling, Taihang and Dabie Mountains, the North China Plain, the Nanyang Basin and the Yellow Sea |
+  | Hebei | the Yellow, Fen, Zhang, Hutuo and Si Rivers, the Taihang and Yan Mountains, the Loess Plateau, the North China Plain and the Bohai Sea                            |
+  | Shu   | the Wei, Yangtze, Min, Jialing and Han Rivers, the Qinling and Daba Mountains, the Tibetan Plateau, the Guanzhong Plain, and the Hanzhong and Sichuan Basins      |
+  | Wu    | the Huai, Yangtze and Gan Rivers, the Dabie Mountains, the North China and Jianghan Plains, Poyang, Chao and Tai Lakes, and the Yellow and East China Seas        |
+
+  Only the Si (Wei), the Zhang (Hebei), the Jialing and the Hanzhong Basin (Shu), the Nanyang Basin (Wei) and the
+  three lakes (Wu) are known whole. core-landmark's `LandmarkDiscovered` is processed for none of these: it is for
+  what a power comes upon as it explores.
+
+- **The names are the page's.** `ui-three-kingdoms/translations/en.ts` has `Landmarks.<id>.name` for each, written
+  as a map letters it and so that it reads after "the": "Yellow River", "Qinling Mountains", "Tai Lake".
+- **Drawing them is the host's.** The engine holds them and sends them, and nothing here says where a name goes.
+- **To add one**, add it to `landmarks` in `tools/china.js`, with an `id` and a `kind`, made of `rivers`,
+  `regions`, `lakes` or `seas` named there (and `within` an area, to keep part of a region), then run `npm run map`
+  and `npm run build`, and add its name to `en.ts`. The generator refuses one made of nothing on the map, and the
+  tests one with no name. The map itself doesn't change, so it keeps its id. A new kind also goes in
+  `LANDMARK_KINDS`, in the generator and in `landmarks.ts`.
 
 ## What's placeholder
 
@@ -309,7 +377,8 @@ npm test
 - **`npm test` plays the scenario**, with no renderer: Civilization's whole rule set is installed for the tests, and
   `packages/three-kingdoms/tests/lib/play.ts` loads the set's plugins in the order a host does, seats four computer
   players, plays 41 turns, saves, loads the save in a fresh process and plays on to 280. It plays a game with a person's Wei in which cities are captured through the engine at set turns, saves it in the middle of the storyline and plays it on, and another in which Wei is destroyed. It also checks the description, the map (and that the generator
-  still makes it), the storyline (in small games made in the test's own process, where Wei is handed the cities),
+  still makes it), the landmarks (what is on each one's tiles, what each power knows as the game opens, and that
+  they are defined again after a load), the storyline (in small games made in the test's own process, where Wei is handed the cities),
   the colours, the names and the translations. The games take three or four minutes.
 - **`pnpm-workspace.yaml` isn't committed**: `npm run workspace` writes it, as CI does, before the first install. It
   holds pnpm's one-day wait for new releases, and the pins below.
