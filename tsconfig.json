@@ -3,7 +3,8 @@
     "declaration": true,
     "esModuleInterop": true,
     "lib": [
-      "es2020"
+      "es2020",
+      "es2021.weakref"
     ],
     "module": "commonjs",
     "sourceMap": true,

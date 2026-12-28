@@ -50,10 +50,15 @@ rest, and this assumes it.
   Musketeers and Riflemen. Give it the scenario's own.
 - **A computer player finds city sites only on land it has seen**, and a scenario's powers open with a garrison and no
   explorers. With nothing seen but what its cities and units see, it does expand, slowly: on this map a power's sixth
-  city came on turn 11 to 30, and it had seven to ten cities by turn 40. Show each power its own country as the
-  game opens (here every tile within six of one of its cities, some 550 to 670 of the map's 8,400) and the sixth
-  comes on turn 5 to 15 and it has eleven to thirteen by turn 40, which is what it does with the whole map seen.
+  city came on turn 11 to 31, and it had eight to eleven cities by turn 40. Show each power its own country as the
+  game opens (here the land round its cities and along the roads between them, some 480 to 580 of the map's 8,400)
+  and the sixth comes on turn 5 to 15 and it has eleven to fifteen by turn 40, which is what it does with the whole
+  map seen.
   The rest of the map stays dark.
+- **Draw what is seen round the cities and the roads between them, not in squares.** Every tile within so many of
+  a city is a square with dark land between one city's and the next. Measure as the crow flies, take in the roads
+  that join the cities, fill any dark land the seen land closes in, and let the edge waver by a number worked out
+  from the tile's own coordinates (never `Math.random`: every game, save and test must see the same shape).
 - **A calendar can count in half years.** core-scenario takes `yearsPerTurn: 0.5`, `game.year.value(2)` is 200.5,
   and nothing in Civilization's rules minds: they only compare a year with another. The page prints the number.
 - **A computer player's turn costs what its units' path searches cost**, and those grow with the land a unit can
@@ -68,6 +73,51 @@ rest, and this assumes it.
   needs more than a `Build` rule before they want it (civ-clone/web-renderer#2365).
 - **A game that reaches its last year ends for the reason `scenario-ended`** (core-scenario 0.1.1). The scenario's
   UI package words it: `GameOver.scenario-ended.title` and `.body`, and `HallOfFame.reason.scenario-ended`.
+
+## Objectives
+
+A storyline is a chain of [core-objective](https://github.com/civ-clone/core-objective)'s objectives. What I found
+putting Wei's together:
+
+- **Register as the plugin loads; define once the cities are there.** `registerObjectives(game, { gold })` runs
+  as the plugin loads. A step that names a city names it by its id (`{ type: 'city-held', city }`), which exists
+  only once the city does, differs from one new game to the next and is the same after a save and a load. So
+  `defineObjectives` runs in a `Seated` rule that comes after the one placing the opening (give it `Low`), just
+  before `assignObjectives`, and again when a save has been loaded: a save holds each player's records and none of
+  the definitions. The engine's `game:loaded` event is the place, which web-renderer emits after hydrating and
+  before any turn.
+- **Find the seat with core-scenario's `seatOf(scenario, player)`**, and ask whether a person plays it
+  (`isHuman(player, game.clients)` from civ1-difficulty: a host registers the client before the player). A computer
+  player's objectives complete like anyone's and it does nothing about them, so one that completes by itself is
+  gold the other computer players don't get.
+- **Name a city by its id, found by its tile.** `cityIdAt(game, at)` gives the id of the first city ever founded
+  on a tile, which is the one the scenario placed. Read `at` from the seat's own `cities` and nothing is typed
+  twice. A name can be changed by whoever holds the city, and a tile can have another city founded on it once the
+  first is destroyed: neither is the city.
+- **A city can go for good.** Civilization takes a citizen from a captured city and destroys one that has only
+  one, and a destroyed city stays in `game.cities`, marked (`City#destroyed()`). A step that waits for a city to be
+  held then never completes. Count a destroyed city as taken (`orDestroyed: true`), check again when a city is destroyed, and open
+  with cities large enough to change hands.
+- **Test on the real rules as well.** A bare `Game` has none of that: no citizen is lost, nothing is destroyed and
+  nobody is defeated. The play harness takes a script of captures (`THREE_KINGDOMS_SCRIPT`) that it makes with
+  `City#capture` and `City#destroy` at set turns in a real game, and a person's seat (`THREE_KINGDOMS_PERSON`).
+- **Check when the thing happens.** Objectives are otherwise checked at the start of a player's turn, so a city
+  taken this turn would complete its step next turn. `evaluateObjectives(player)` in a `Created`, `Captured`,
+  `Transferred` and `Destroyed` rule of core-city's does it at once. By the time `Captured` is processed the city is the captor's.
+- **Keep no game in a rule.** `assignObjectives` and `evaluateObjectives` find the game a player is in themselves.
+  A rule that kept the game the plugin loaded into would read the wrong one where two games share their rules
+  (core-save-game's `gameForLoad`). For that case too, register your rules only if their ids aren't there already.
+- **Ids are what the page words a step by**, and what a save names it by, so they can't change afterwards. Keep
+  them to lower-case words joined by hyphens if they are to be translation keys: i18next splits a key at each dot.
+- **A step that needs only time is done whatever the player does.** "Still hold these cities in 202" is `all-of`
+  the cities and a `year-reached`: it waits for the year, and for the cities if one was lost.
+- **Size the rewards against what a power makes.** Measure it in a played game: gold in hand each turn, and what
+  the cities make in taxes. Here Wei made 10 gold a turn at the opening and 45 to 58 by the end, and the rewards are
+  50 to 150.
+- **Test it in the test's own process.** A bare `Game` with a rule that registers each new city, the calendar's
+  rules and the storyline is enough: seat the players, make the opening cities, `city.capture(player)`, and read
+  `playerObjectivesOf(player, game)`. Two such games side by side show that neither reads the other, and `save`
+  and `hydrate` into a third show the chain picking up where it was.
 
 ## Testing without the renderer
 
@@ -97,7 +147,8 @@ opening cities, takes a minute or two.
 ## The page
 
 - **Translations**: `PluginSet.<id>` names the rule set, in the `default` namespace beside
-  `GameOver.<reason>.title` and `.body`.
+  `GameOver.<reason>.title` and `.body`. An objective's words are there too, by its id: `Objectives.<id>.title`,
+  `.story` and `.completed`.
 - **Art.** A plugin says "draw this unit as that one" on the 2D maps by registering `spriteAliases`
   (`@civ-clone/ui-assets/lib/pluginArt`): its sprite's name, the class in lower case, with Civilization's to draw
   in its place. Where a pack has none of them, a unit is a disc in its player's colours with its initial. The 3D

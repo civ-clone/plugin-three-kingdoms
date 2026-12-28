@@ -186,6 +186,8 @@ const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
   { typeNameOf } = require('@civ-clone/core-data-object/DataObject'),
   { treatyLevel } = require('@civ-clone/base-diplomacy/lib/treatyLevel'),
   Player = require('@civ-clone/core-player/Player').default,
+  City = require('@civ-clone/core-city/City').default,
+  Client = require('@civ-clone/core-client/Client').default,
   SimpleAIClient =
     require('@civ-clone/simple-ai-client/SimpleAIClient').default,
   BarbarianClient =
@@ -196,6 +198,10 @@ const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
     require('@civ-clone/base-civilization-barbarian/Barbarian').default,
   { Attila } = require('@civ-clone/base-civilization-barbarian/Leaders'),
   { Gold } = require('@civ-clone/civ1-treasury/Yields'),
+  {
+    playerObjectives,
+    playerObjectivesOf,
+  } = require('@civ-clone/core-objective'),
   { diplomacyDependencies } = require('../../registerGlue'),
   { scenario } = require('../../scenario'),
   Units = require('../../Units'),
@@ -251,8 +257,33 @@ const registerHostClasses = (): void => {
   });
 };
 
+// A person's seat, for the rules that ask whether a person plays (`isHuman`: a client that isn't a computer
+//  player's): `THREE_KINGDOMS_PERSON` names the power, and its turns are taken for it by a computer player's client,
+//  which the game's registry never sees.
+const PERSON = process.env.THREE_KINGDOMS_PERSON ?? null;
+
+class StandIn extends Client {
+  private _plays: any;
+
+  constructor(player: any) {
+    super(player);
+
+    this._plays = new SimpleAIClient(player);
+  }
+
+  chooseFromList(meta: any): Promise<any> {
+    return this._plays.chooseFromList(meta);
+  }
+
+  takeTurn(): Promise<any> {
+    return this._plays.takeTurn();
+  }
+}
+
 const clientFor = (player: any): any =>
-  new (isBarbarian(player) ? BarbarianClient : SimpleAIClient)(player);
+  !isBarbarian(player) && PERSON !== null && civilizationOf(player) === PERSON
+    ? new StandIn(player)
+    : new (isBarbarian(player) ? BarbarianClient : SimpleAIClient)(player);
 
 // The game as it stands, in an order that doesn't depend on how it was come by: the same for a game played here and
 //  for that game loaded.
@@ -291,6 +322,11 @@ const snapshot = (): any => {
             ].map(([x, y]) => world.get(x, y).getNeighbours().length),
           },
     goodyHuts: game.goodyHuts.entries().length,
+    // Every record of an objective the game holds, a defeated player's included.
+    objectiveRecords: game
+      .extension(playerObjectives)
+      .entries()
+      .map((record: any) => [record.objective(), record.status()]),
     wonders: game.wonders.entries().map(named),
     governments: game.availableGovernments
       .entries()
@@ -307,6 +343,17 @@ const snapshot = (): any => {
       leader: named(player.civilization().leader()),
       barbarian: isBarbarian(player),
       gold: game.playerTreasuries.getByPlayerAndType(player, Gold).value(),
+      // What the player's client is sent of their objectives: each step, how it stands and when it was done.
+      objectives: playerObjectivesOf(player, game).map(
+        ({ id, status, completedTurn, progress, condition }: any) => ({
+          id,
+          status,
+          completedTurn,
+          progress,
+          // Which cities it is about, by id, and what the page is told each is called.
+          condition,
+        })
+      ),
       government: named(game.playerGovernments.getByPlayer(player).current()),
       advances: game.playerResearch
         .getByPlayer(player)
@@ -380,6 +427,8 @@ const yieldOf = (city: any, kind: string): number =>
 
 out.researchByTurn = {} as { [turn: number]: number[] };
 out.citiesByTurn = {} as { [turn: number]: number[] };
+out.goldByTurn = {} as { [turn: number]: number[] };
+out.taxesByTurn = {} as { [turn: number]: number[] };
 out.advancesByTurn = {} as { [turn: number]: number[] };
 out.migrants = { longestIdle: 0, idleOverThree: 0 };
 // How long each turn took, in milliseconds, and the most memory the process held, in megabytes.
@@ -545,6 +594,136 @@ let started = false,
   turnsPlayed = 0,
   finished = false;
 
+// What a test has happen in the game, through the engine's own rules (`THREE_KINGDOMS_SCRIPT`, as JSON): each step
+//  at the start of its turn, in the order given.
+// - `{ turn, take: 'Ye', by: 'Wei' }`: the city on the tile where the scenario opens `take` is captured by `by`, as
+//    `City#capture` has it, with everything Civilization's rules do to a captured city.
+// - `{ turn, destroy: 'Ye', by: 'Shu' }`: that city is destroyed, as `City#destroy` has it.
+// - `{ turn, found: 'Ye', by: 'Hebei', name: 'Ye' }`: `by` founds a city called `name` on that tile, where none
+//    stands.
+// - `{ turn, defeat: 'Wei', by: 'Hebei' }`: every city of the power is captured by `by`, and its units are destroyed.
+// What each did is told in `script`: the city's size before and after, whether it still stands, the person's gold
+//  before and after, and how each of their objectives stands.
+type Step = {
+  turn: number;
+  by: string;
+  take?: string;
+  destroy?: string;
+  found?: string;
+  name?: string;
+  defeat?: string;
+};
+
+const SCRIPT: Step[] = JSON.parse(process.env.THREE_KINGDOMS_SCRIPT ?? '[]'),
+  playerOf = (who: string): any =>
+    (game.players.entries() as any[]).find(
+      (player) => civilizationOf(player) === who
+    ),
+  goldOf = (who: string | null): number | null => {
+    const player = who === null ? undefined : playerOf(who);
+
+    return player === undefined
+      ? null
+      : game.playerTreasuries.getByPlayerAndType(player, Gold).value();
+  },
+  cityOn = (name: string): any => {
+    const { at } = scenario.seats
+      .flatMap((seat: any) => seat.cities)
+      .find((city: any) => city.name === name);
+
+    return (game.cities.entries() as any[]).find(
+      (city) =>
+        !city.destroyed() &&
+        city.tile().x() === at.x &&
+        city.tile().y() === at.y
+    );
+  },
+  sizeOf = (city: any): number => game.cityGrowth.getByCity(city).size();
+
+out.script = [] as any[];
+
+const runScript = (): void =>
+  SCRIPT.filter(({ turn: at }) => at === game.turn.value()).forEach(
+    (step): void => {
+      const by = playerOf(step.by),
+        told: any = { ...step, gold: [goldOf(PERSON)] };
+
+      if (step.take !== undefined) {
+        const city = cityOn(step.take);
+
+        told.city = city.id();
+        told.from = civilizationOf(city.player());
+        told.size = [sizeOf(city)];
+        city.capture(by);
+        told.size.push(sizeOf(city));
+        told.destroyed = city.destroyed();
+        told.holder = civilizationOf(city.player());
+      }
+
+      if (step.destroy !== undefined) {
+        const city = cityOn(step.destroy);
+
+        told.city = city.id();
+        city.destroy(by);
+        told.destroyed = city.destroyed();
+        told.standing = cityOn(step.destroy) !== undefined;
+      }
+
+      if (step.found !== undefined) {
+        const { at } = scenario.seats
+            .flatMap((seat: any) => seat.cities)
+            .find((city: any) => city.name === step.found),
+          [anyCity] = game.cities.entries(),
+          city = new City(
+            by,
+            anyCity.tile().map().get(at.x, at.y),
+            step.name ?? step.found,
+            game.rules,
+            game.workedTiles
+          );
+
+        told.city = city.id();
+        told.registered = game.cities.entries().includes(city);
+        told.holder = civilizationOf(city.player());
+      }
+
+      if (step.defeat !== undefined) {
+        const defeated = playerOf(step.defeat);
+
+        (game.cities.getByPlayer(defeated) as any[])
+          .filter((city) => !city.destroyed())
+          .forEach((city) => city.capture(by));
+        (game.units.getByPlayer(defeated) as any[])
+          .filter((unit) => !unit.destroyed())
+          .forEach((unit) => unit.destroy(by));
+        told.stillPlaying = game.players.entries().includes(defeated);
+      }
+
+      told.gold.push(goldOf(PERSON));
+      told.objectives =
+        PERSON === null || playerOf(PERSON) === undefined
+          ? null
+          : playerObjectivesOf(playerOf(PERSON), game).map(
+              ({ status, completedTurn }: any) => [status, completedTurn]
+            );
+      out.script.push(told);
+    }
+  );
+
+const writeSave = (): void => {
+  const saved = snapshot(),
+    written = save(game, {
+      name: 'three-kingdoms',
+      describeClient: (client: unknown) => ({
+        kind: 'ai',
+        module: named(client),
+      }),
+    });
+
+  writeFileSync(file!, JSON.stringify({ file: written, saved }));
+  out.saved = { bytes: JSON.stringify(written).length };
+};
+
 const finish = (more: any = {}): void => {
   if (finished) {
     return;
@@ -601,8 +780,19 @@ engine.on('game:over', (result: any): void => {
   });
 
   // Told once whatever else hears of the ending has. Nothing in the engine stops a game that is over: that is its
-  //  host's to do, and here it is done by leaving.
-  setTimeout(finish, 50);
+  //  host's to do, and here it is done by leaving, with the game saved as it ended if that was asked for
+  //  (`THREE_KINGDOMS_SAVE_AT_END`).
+  setTimeout((): void => {
+    try {
+      if (mode === 'play' && process.env.THREE_KINGDOMS_SAVE_AT_END) {
+        writeSave();
+      }
+    } catch (error) {
+      problem('save', error);
+    }
+
+    finish();
+  }, 50);
 });
 
 engine.on('city:created', (city: any): void => {
@@ -673,24 +863,34 @@ engine.on('turn:start', (): void => {
     out.citiesByTurn[game.turn.value()] = game.players
       .entries()
       .map((player: any) => game.cities.getByPlayer(player).length);
+    out.goldByTurn[game.turn.value()] = game.players
+      .entries()
+      .map((player: any) =>
+        game.playerTreasuries.getByPlayerAndType(player, Gold).value()
+      );
+    // What each player's cities make in taxes this turn, before anything is paid for.
+    out.taxesByTurn[game.turn.value()] = game.players
+      .entries()
+      .map((player: any) =>
+        Math.round(
+          game.cities
+            .getByPlayer(player)
+            .reduce(
+              (total: number, city: any) => total + yieldOf(city, 'GoldYield'),
+              0
+            )
+        )
+      );
 
     if (turnsPlayed === TURNS) {
       if (mode === 'play') {
-        const saved = snapshot(),
-          written = save(game, {
-            name: 'three-kingdoms',
-            describeClient: (client: unknown) => ({
-              kind: 'ai',
-              module: named(client),
-            }),
-          });
-
-        writeFileSync(file!, JSON.stringify({ file: written, saved }));
-        out.saved = { bytes: JSON.stringify(written).length };
+        writeSave();
       }
 
       finish();
     }
+
+    runScript();
 
     turnsPlayed++;
   } catch (error) {
@@ -766,6 +966,12 @@ if (loadFailures.length > 0) {
 
     if (!out.sameAsSaved) {
       out.savedWas = saved;
+    }
+
+    // A game that had ended is looked at and left, as a host shows its ending and plays no more of it.
+    if (game.gameResult.get() !== null) {
+      out.loadedOver = true;
+      finish();
     }
 
     // Resumed as a host resumes it: the turn handed back to whoever was taking it, or started.
