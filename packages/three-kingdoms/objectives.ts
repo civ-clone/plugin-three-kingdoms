@@ -1,7 +1,6 @@
 import {
   ObjectiveCondition,
   ObjectiveDefinition,
-  ObjectiveError,
   assignObjectives,
   cityIdAt,
   defineObjectives,
@@ -202,16 +201,7 @@ export const registerStory = (game: Game): void => {
 
   // A save loaded into this game: its cities are in it now, with the ids they were saved with.
   game.engine.on('game:loaded', (): void => {
-    try {
-      defineStory(game);
-    } catch (error) {
-      // A game that had another's storyline defined in it, with other cities: the records are left unchecked.
-      if (!(error instanceof ObjectiveError)) {
-        throw error;
-      }
-
-      console.error(error);
-    }
+    defineStory(game);
   });
 
   const check = (...players: (Player | null | undefined)[]): void =>

@@ -156,16 +156,7 @@ const registerStory = (game) => {
     }
     // A save loaded into this game: its cities are in it now, with the ids they were saved with.
     game.engine.on('game:loaded', () => {
-        try {
-            (0, exports.defineStory)(game);
-        }
-        catch (error) {
-            // A game that had another's storyline defined in it, with other cities: the records are left unchecked.
-            if (!(error instanceof core_objective_1.ObjectiveError)) {
-                throw error;
-            }
-            console.error(error);
-        }
+        (0, exports.defineStory)(game);
     });
     const check = (...players) => players.forEach((player) => {
         if (player) {
