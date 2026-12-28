@@ -155,7 +155,7 @@ export const GOVERNMENTS: unknown[] = [Anarchy, Despotism, MonarchyGovernment];
  *  leader is ahead of schedule: both rules are replaced, as a game that opens in 200 would pay both from its first
  *  turn. An advance costs the advances gained in play, plus one, times the rate, times this.
  */
-export const RESEARCH_RATE_MULTIPLIER = 1.5;
+export const RESEARCH_RATE_MULTIPLIER = 6;
 
 /** Civilization's way to build a road on a River, which needs Bridge Building, and the scenario's, which needs nothing. */
 export const CIV1_ROAD_ON_RIVER =

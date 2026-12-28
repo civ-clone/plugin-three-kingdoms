@@ -5,6 +5,7 @@ import {
   endRefused,
   placeOpening,
   scenarioRules,
+  seatOf,
 } from '@civ-clone/core-scenario';
 import {
   declareWar,
@@ -32,7 +33,7 @@ import Seated from '@civ-clone/civ1-player/Rules/Seated';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
 import makeContact from '@civ-clone/base-diplomacy-interaction-contact/makeContact';
-import scenario, { WHOLE_MAP_SEEN } from './scenario';
+import scenario, { HOME_SEEN_WITHIN, WHOLE_MAP_SEEN } from './scenario';
 
 /**
  * The rules of Civilization's that the scenario switches off, by id. `disableById` throws for an id that isn't
@@ -123,19 +124,31 @@ export const registerGlue = (game: Game): void => {
         try {
           placeOpening(scenario, game, world, players, glue);
 
-          // Everyone opens having seen the whole map, as a unit's sight would show it (`WHOLE_MAP_SEEN`).
-          const tiles = WHOLE_MAP_SEEN ? world.entries() : [];
-
+          // What everyone opens having seen, as a unit's sight would show it: the whole map (`WHOLE_MAP_SEEN`), or
+          //  the country round each power's own cities (`HOME_SEEN_WITHIN`), a neighbour's city included where it
+          //  stands that near.
           players.forEach((player: Player): void => {
-            const [playerWorld] = game.playerWorlds.getBy('player', player);
+            const [playerWorld] = game.playerWorlds.getBy('player', player),
+              cities = seatOf(scenario, player)?.cities ?? [];
 
             if (playerWorld === undefined) {
               return;
             }
 
-            const unseen = tiles.filter(
-              (tile: Tile): boolean => !playerWorld.includes(tile)
-            );
+            const unseen = world
+              .entries()
+              .filter(
+                (tile: Tile): boolean =>
+                  !playerWorld.includes(tile) &&
+                  (WHOLE_MAP_SEEN ||
+                    cities.some(
+                      ({ at }) =>
+                        Math.max(
+                          Math.abs(at.x - tile.x()),
+                          Math.abs(at.y - tile.y())
+                        ) <= HOME_SEEN_WITHIN
+                    ))
+              );
 
             unseen.forEach((tile: Tile): void => tile.clearYieldCache(player));
             playerWorld.register(...unseen);

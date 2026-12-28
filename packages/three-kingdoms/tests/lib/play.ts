@@ -281,12 +281,13 @@ const snapshot = (): any => {
             width: world.width(),
             height: world.height(),
             wraps: [world.wrapsX(), world.wrapsY()],
+            // A corner, the corner across from it, a west tile, a north tile and an inland one.
             neighbours: [
               [0, 0],
-              [39, 29],
-              [0, 15],
-              [20, 0],
-              [20, 15],
+              [world.width() - 1, world.height() - 1],
+              [0, world.height() >> 1],
+              [world.width() >> 1, 0],
+              [world.width() >> 1, world.height() >> 1],
             ].map(([x, y]) => world.get(x, y).getNeighbours().length),
           },
     goodyHuts: game.goodyHuts.entries().length,
@@ -381,6 +382,12 @@ out.researchByTurn = {} as { [turn: number]: number[] };
 out.citiesByTurn = {} as { [turn: number]: number[] };
 out.advancesByTurn = {} as { [turn: number]: number[] };
 out.migrants = { longestIdle: 0, idleOverThree: 0 };
+// How long each turn took, in milliseconds, and the most memory the process held, in megabytes.
+out.turnMs = [] as number[];
+out.peakMb = 0;
+out.unitsByTurn = {} as { [turn: number]: number };
+
+let turnBegan = Date.now();
 
 const watchMigrants = (): void => {
   (game.units.entries() as any[])
@@ -631,6 +638,16 @@ engine.on('turn:start', (): void => {
       out.opening = snapshot();
     }
 
+    if (started) {
+      out.turnMs.push(Date.now() - turnBegan);
+    }
+
+    turnBegan = Date.now();
+    out.peakMb = Math.max(
+      out.peakMb,
+      Math.round(process.memoryUsage().rss / 1048576)
+    );
+    out.unitsByTurn[game.turn.value()] = game.units.entries().length;
     started = true;
 
     watchMigrants();
@@ -685,7 +702,7 @@ engine.on('turn:start', (): void => {
 // A game that stops moving is told as it stands.
 setTimeout(
   (): void => finish({ timedOut: true }),
-  Number(process.env.THREE_KINGDOMS_TIMEOUT ?? 240000)
+  Number(process.env.THREE_KINGDOMS_TIMEOUT ?? 300000)
 );
 
 if (loadFailures.length > 0) {

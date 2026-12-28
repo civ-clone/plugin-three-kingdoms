@@ -1,7 +1,11 @@
 import {
+  CAPITAL_SIZE,
+  CITY_SIZE,
   FIRST_YEAR,
+  HOME_SEEN_WITHIN,
   LAST_YEAR,
   ROADS_PER_CITY,
+  TURNS_PER_YEAR,
   WHOLE_MAP_SEEN,
   scenario,
 } from '../scenario';
@@ -13,6 +17,7 @@ import {
   yearOf,
 } from '@civ-clone/core-scenario';
 import Grassland from '@civ-clone/base-terrain-grassland/Grassland';
+import Mountains from '@civ-clone/base-terrain-mountains/Mountains';
 import Ocean from '@civ-clone/base-terrain-ocean/Ocean';
 import { Palace } from '@civ-clone/civ1-city-improvement/CityImprovements';
 import Plains from '@civ-clone/base-terrain-plains/Plains';
@@ -20,11 +25,12 @@ import River from '@civ-clone/base-terrain-river/River';
 import Terrain from '@civ-clone/core-terrain/Terrain';
 import { UNITS } from '../registerContent';
 import deltaE from './lib/deltaE';
+import { execFileSync } from 'child_process';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import { expect } from 'chai';
-import map from '../map';
+import map, { PROJECTION, sites, tileAt } from '../map';
 import roster from '../roster';
 
 const rows = map.terrain
@@ -84,21 +90,37 @@ describe('three-kingdoms: the description', (): void => {
     });
   });
 
-  it('opens each seat with its capital at size 3 with a Palace, a second city, units, gold and three advances', (): void => {
+  it('opens each seat with five cities, its capital the largest and with a Palace, and with units, gold and three advances', (): void => {
     scenario.seats.forEach(
       ({ civilization, start, cities = [], units = [], advances, gold }) => {
-        const [capital, second] = cities;
+        const [capital, ...others] = cities;
 
-        expect(cities, civilization.name).to.have.lengthOf(2);
+        expect(cities, civilization.name).to.have.lengthOf(5);
         expect(capital!.capital, civilization.name).to.equal(true);
         expect(capital!.at, civilization.name).to.eql(start);
-        expect(capital!.size, civilization.name).to.equal(3);
+        expect(capital!.size, civilization.name).to.equal(CAPITAL_SIZE);
         expect(capital!.improvements, civilization.name).to.eql([Palace]);
-        expect(second!.capital, civilization.name).to.not.equal(true);
+        others.forEach((city) => {
+          expect(city.capital, city.name).to.not.equal(true);
+          expect(city.size, city.name).to.equal(CITY_SIZE);
+          expect(city.improvements, city.name).to.equal(undefined);
+        });
+        expect([CAPITAL_SIZE, CITY_SIZE]).to.eql([3, 2]);
+        // Three Halberdiers and Migrants in the capital, and a Halberdier in each other city.
+        cities.forEach(({ name, at }, index) =>
+          expect(
+            units
+              .filter((unit) => unit.at.x === at.x && unit.at.y === at.y)
+              .map(({ type, count = 1 }) => `${count} ${type.name}`),
+            name
+          ).to.eql(
+            index === 0 ? ['3 Halberdier', '1 Migrants'] : ['1 Halberdier']
+          )
+        );
         expect(
           units.reduce((sum, { count = 1 }) => sum + count, 0),
           civilization.name
-        ).to.equal(5);
+        ).to.equal(8);
         // Every unit stands in one of its seat's cities, so none is a ship at sea or a soldier in it.
         units.forEach(({ at }) =>
           expect(
@@ -139,44 +161,274 @@ describe('three-kingdoms: the description', (): void => {
     ]);
   });
 
-  it('counts a year a turn from 200, and ends with 280', (): void => {
-    expect([FIRST_YEAR, LAST_YEAR]).to.eql([200, 280]);
+  it('counts two turns a year from 200, and ends with 280, on turn 161', (): void => {
+    expect([FIRST_YEAR, TURNS_PER_YEAR, LAST_YEAR]).to.eql([200, 2, 280]);
     expect(scenario.calendar).to.eql({
       firstYear: 200,
-      yearsPerTurn: 1,
+      yearsPerTurn: 0.5,
       lastYear: 280,
     });
     expect(yearOf(scenario.calendar!, 1)).to.equal(200);
-    expect(yearOf(scenario.calendar!, 81)).to.equal(280);
+    expect(yearOf(scenario.calendar!, 2)).to.equal(200.5);
+    expect(yearOf(scenario.calendar!, 3)).to.equal(201);
+    expect(yearOf(scenario.calendar!, 161)).to.equal(280);
   });
 });
 
-describe('three-kingdoms: the placeholder map', (): void => {
-  it('is 40 by 30 square tiles with an edge on every side', (): void => {
+// Every tile joined to `from` by tiles `through` allows, corner to corner or side to side, or only across `sides`.
+const joinedTo = (
+    from: [number, number][],
+    through: (x: number, y: number) => boolean,
+    sides = false
+  ): Set<string> => {
+    const reached = new Set(from.map(([x, y]) => `${x},${y}`)),
+      queue = [...from];
+
+    while (queue.length > 0) {
+      const [x, y] = queue.pop()!;
+
+      [-1, 0, 1].forEach((dy) =>
+        [-1, 0, 1].forEach((dx) => {
+          const [nearX, nearY] = [x + dx, y + dy];
+
+          if (
+            !(sides && dx !== 0 && dy !== 0) &&
+            terrainAt(nearX, nearY) !== undefined &&
+            !reached.has(`${nearX},${nearY}`) &&
+            through(nearX, nearY)
+          ) {
+            reached.add(`${nearX},${nearY}`);
+            queue.push([nearX, nearY]);
+          }
+        })
+      );
+    }
+
+    return reached;
+  },
+  tiles = rows.flatMap((row, y) =>
+    [...row].map((letter, x) => ({ letter, x, y }))
+  ),
+  // The open sea: the Ocean joined to the map's east edge, which no lake is.
+  sea = joinedTo(
+    rows
+      .map((row, y): [number, number] => [map.width - 1, y])
+      .filter(([x, y]) => terrainAt(x, y) === Ocean),
+    (x, y) => terrainAt(x, y) === Ocean
+  );
+
+describe('three-kingdoms: the map', (): void => {
+  it('is 100 by 84 square tiles with an edge on every side, under an id of its own', (): void => {
     expect(checkMap(map)).to.eql([]);
-    expect([map.topologyId, map.width, map.height]).to.eql(['square', 40, 30]);
+    expect(map.id).to.equal('three-kingdoms-china-1');
+    expect([map.topologyId, map.width, map.height]).to.eql(['square', 100, 84]);
     expect(map.wrap).to.eql({ x: false, y: false });
-    expect(rows).to.have.lengthOf(30);
-    rows.forEach((row, y) => expect(row, `row ${y}`).to.have.lengthOf(40));
+    expect(rows).to.have.lengthOf(84);
+    rows.forEach((row, y) => {
+      expect(row, `row ${y}`).to.have.lengthOf(100);
+      expect(row, `row ${y}`).to.match(/^[DFGHJMOPR]+$/);
+    });
+    expect(Object.keys(map.legend).sort().join('')).to.equal('DFGHJMOPR');
   });
 
-  it('has the sea down its east side and none on its west, and both rivers reaching the sea', (): void => {
-    rows.forEach((row, y) => {
-      expect(terrainAt(39, y), `row ${y}`).to.equal(Ocean);
-      expect(terrainAt(0, y), `row ${y}`).to.not.equal(Ocean);
-      expect(row.indexOf('O'), `row ${y}`).to.be.greaterThan(20);
-      // The sea is one sea: once a row reaches it, the rest of the row is sea.
-      expect(row.slice(row.indexOf('O')), `row ${y}`).to.match(/^O+$/);
+  it('is what tools/make-map.js makes of tools/china.js', (): void => {
+    expect(
+      execFileSync(
+        process.execPath,
+        [resolve(__dirname, '../../../tools/make-map.js'), '--stdout'],
+        { encoding: 'utf8' }
+      )
+    ).to.equal(readFileSync(resolve(__dirname, '../map.ts'), 'utf8'));
+  });
+
+  it('covers 98°E to 123°E and 21°N to 42°N, four tiles to a degree', (): void => {
+    expect(PROJECTION).to.eql({ west: 98, north: 42, tilesPerDegree: 4 });
+    expect(tileAt(98, 42)).to.eql({ x: 0, y: 0 });
+    expect(tileAt(122.99, 21.01)).to.eql({ x: 99, y: 83 });
+    // Luoyang.
+    expect(tileAt(112.45, 34.65)).to.eql({ x: 57, y: 29 });
+  });
+
+  it('has the sea to the east and south-east and none on its west or north, and more land than sea', (): void => {
+    rows.forEach((row, y) =>
+      expect(terrainAt(0, y), `row ${y}`).to.not.equal(Ocean)
+    );
+    [...rows[0]!].forEach((letter, x) =>
+      expect(letter, `column ${x}`).to.not.equal('O')
+    );
+    // The Yellow Sea, the East China Sea and the South China Sea, each at the east edge.
+    [
+      [122.9, 36],
+      [122.9, 30],
+      [122.9, 22],
+      [116, 21.5],
+    ].forEach(([longitude, latitude]) => {
+      const { x, y } = tileAt(longitude!, latitude!);
+
+      expect(sea.has(`${x},${y}`), `${longitude}°E ${latitude}°N`).to.equal(
+        true
+      );
+    });
+    // And places that are land: the Sichuan basin, the Ordos, the Shandong peninsula, Taiwan.
+    [
+      [105, 30.5],
+      [108.5, 39],
+      [121, 37.2],
+      [121, 23.8],
+    ].forEach(([longitude, latitude]) => {
+      const { x, y } = tileAt(longitude!, latitude!);
+
+      expect(terrainAt(x, y), `${longitude}°E ${latitude}°N`).to.not.equal(
+        Ocean
+      );
     });
 
-    // The Yellow River's mouth and the Yangtze's: river, then sea.
-    expect(rows[7]).to.match(/RO+$/);
-    expect(rows[19]).to.match(/RO+$/);
-    expect(Object.values(map.legend)).to.include(River);
+    const land = tiles.filter(({ letter }) => letter !== 'O').length;
+
+    expect(land / tiles.length).to.be.within(0.8, 0.9);
   });
 
-  it('puts every city on grassland or plains, with at least 15 land tiles to work, most of them open', (): void => {
+  it('has one sea: every Ocean tile is joined to it but those of the five lakes', (): void => {
+    const lakes = [
+        ['Dongting', 112.85, 29.15],
+        ['Poyang', 116.4, 29.25],
+        ['Tai', 120.2, 31.2],
+        ['Chao', 117.55, 31.6],
+        ['Qinghai', 100.2, 36.9],
+      ].map(([name, longitude, latitude]) => {
+        const { x, y } = tileAt(longitude as number, latitude as number);
+
+        expect(terrainAt(x, y), name as string).to.equal(Ocean);
+        expect(sea.has(`${x},${y}`), name as string).to.equal(false);
+
+        return joinedTo(
+          [[x, y]],
+          (nearX, nearY) => terrainAt(nearX, nearY) === Ocean
+        );
+      }),
+      inland = tiles.filter(
+        ({ letter, x, y }) => letter === 'O' && !sea.has(`${x},${y}`)
+      );
+
+    // The Gulf of Tonkin is the sea's, though the Leizhou peninsula all but closes it at the map's south edge.
+    const gulf = tileAt(108.5, 21.2);
+
+    expect(sea.has(`${gulf.x},${gulf.y}`)).to.equal(true);
+    inland.forEach(({ x, y }) =>
+      expect(
+        lakes.some((lake) => lake.has(`${x},${y}`)),
+        `the water at ${x},${y}`
+      ).to.equal(true)
+    );
+    expect(inland.length).to.be.within(10, 40);
+    lakes.forEach((lake) => expect(lake.size).to.be.at.most(12));
+  });
+
+  it('has mountains in the west, desert in the north-west, open land on the northern plain and jungle in the far south', (): void => {
+    const share = (
+      letters: string,
+      [west, south, east, north]: [number, number, number, number]
+    ): number => {
+      const from = tileAt(west, north),
+        to = tileAt(east, south),
+        within = tiles.filter(
+          ({ x, y, letter }) =>
+            x >= from.x &&
+            x <= to.x &&
+            y >= from.y &&
+            y <= to.y &&
+            letter !== 'O'
+        );
+
+      return (
+        within.filter(({ letter }) => letters.includes(letter)).length /
+        within.length
+      );
+    };
+
+    // The Tibetan plateau's edge, the Gobi, the North China plain, the Sichuan basin, Lingnan.
+    expect(share('MH', [98, 28, 102, 35])).to.be.at.least(0.85);
+    expect(share('D', [99, 40, 106, 42])).to.be.at.least(0.6);
+    expect(share('GPR', [114.5, 33, 117, 38])).to.be.at.least(0.85);
+    expect(share('GPR', [104, 29.5, 107, 31.5])).to.be.at.least(0.6);
+    expect(share('J', [107, 21.5, 112, 23.5])).to.be.at.least(0.2);
+    expect(share('J', [98, 30, 123, 42])).to.equal(0);
+  });
+
+  it('has rivers one tile wide, every one of them running to the sea, by way of another river or a lake if not its own', (): void => {
+    // Joined across a side, and not a corner: that is how River is drawn joined to River, and to the sea.
+    const rivers = tiles.filter(({ letter }) => letter === 'R'),
+      wet = joinedTo(
+        [...sea].map((tile) => tile.split(',').map(Number) as [number, number]),
+        (x, y) => ([Ocean, River] as unknown[]).includes(terrainAt(x, y)),
+        true
+      );
+
+    expect(rivers.length).to.be.within(600, 1000);
+    rivers.forEach(({ x, y }) =>
+      expect(wet.has(`${x},${y}`), `the river at ${x},${y}`).to.equal(true)
+    );
+    // No four River tiles in a block.
+    rivers.forEach(({ x, y }) =>
+      expect(
+        [
+          [x + 1, y],
+          [x, y + 1],
+          [x + 1, y + 1],
+        ].every(([nearX, nearY]) => terrainAt(nearX!, nearY!) === River),
+        `the rivers at ${x},${y}`
+      ).to.equal(false)
+    );
+    // The Yellow River at Luoyang's crossing and at the top of its great bend, the Yangtze in the Gorges and at its
+    //  mouth, the Wei, the Han, the Huai, the Xiang and the Gan: each within a tile of where it runs.
+    [
+      [112.45, 34.9],
+      [108.8, 40.75],
+      [110.0, 31.05],
+      [121.0, 31.75],
+      [108.7, 34.4],
+      [112.15, 32.05],
+      [117.4, 32.95],
+      [112.95, 28.3],
+      [115.0, 27.1],
+    ].forEach(([longitude, latitude]) => {
+      const { x, y } = tileAt(longitude!, latitude!);
+
+      expect(
+        rivers.some(
+          (river) => Math.max(Math.abs(river.x - x), Math.abs(river.y - y)) <= 1
+        ),
+        `${longitude}°E ${latitude}°N`
+      ).to.equal(true);
+    });
+  });
+
+  it('puts every opening city where it stood: on the tile its place falls in, or the next', (): void => {
+    expect(Object.keys(sites)).to.have.members(cities.map(({ name }) => name));
+
     cities.forEach(({ name, at }) => {
+      const site = sites[name as keyof typeof sites],
+        exact = tileAt(site.longitude, site.latitude);
+
+      expect(at, name).to.eql({ x: site.x, y: site.y });
+      expect(
+        Math.max(Math.abs(exact.x - at.x), Math.abs(exact.y - at.y)),
+        name
+      ).to.be.at.most(1);
+    });
+
+    // A few, by where they are: Ye north of the Yellow River and Xuchang south of it, Chengdu far to the west,
+    //  Jianye on the lower Yangtze, east of Chaisang.
+    expect(sites.Ye.y).to.be.below(sites.Xuchang.y);
+    expect(sites.Ji.y).to.be.below(sites.Ye.y);
+    expect(sites.Chengdu.x).to.be.below(sites.Nanzheng.x);
+    expect(sites.Nanzheng.x).to.be.below(sites.Luoyang.x);
+    expect(sites.Chaisang.x).to.be.below(sites.Jianye.x);
+    expect(sites.Jianye.y).to.be.above(sites.Xuchang.y);
+  });
+
+  it('puts every city on grassland or plains, with at least 15 land tiles to work, and a capital with at least 15 of them open', (): void => {
+    cities.forEach(({ name, at, capital }) => {
       const land = around(at.x, at.y)
           .map(([x, y]) => terrainAt(x, y))
           .filter((terrain) => terrain !== undefined && terrain !== Ocean),
@@ -186,118 +438,182 @@ describe('three-kingdoms: the placeholder map', (): void => {
 
       expect([Grassland, Plains], name).to.include(terrainAt(at.x, at.y));
       expect(land.length, name).to.be.at.least(15);
-      expect(open.length, name).to.be.at.least(11);
+      expect(open.length, name).to.be.at.least(capital ? 15 : 8);
     });
   });
 
-  it('gives every power room: at least 70 tiles of open land within six of its capital, the least no less than 40% of the most', (): void => {
+  it('gives every power room: at least 90 tiles of open land within six of its capital, the least no less than 60% of the most', (): void => {
     const room = scenario.seats.map(
       ({ start }) =>
-        rows.flatMap((row, y) =>
-          [...row].filter(
-            (letter, x) =>
-              'GPR'.includes(letter) &&
-              Math.max(Math.abs(x - start.x), Math.abs(y - start.y)) <= 6
-          )
+        tiles.filter(
+          ({ letter, x, y }) =>
+            'GPR'.includes(letter) &&
+            Math.max(Math.abs(x - start.x), Math.abs(y - start.y)) <= 6
         ).length
     );
 
-    room.forEach((tiles, index) =>
-      expect(tiles, scenario.seats[index]!.civilization.name).to.be.at.least(70)
+    room.forEach((open, index) =>
+      expect(open, scenario.seats[index]!.civilization.name).to.be.at.least(90)
     );
-    expect(Math.min(...room) / Math.max(...room)).to.be.at.least(0.4);
+    expect(Math.min(...room) / Math.max(...room)).to.be.at.least(0.6);
   });
 
-  it('has a place for a port that is Wei’s to take: on the coast, clear of every city, and nearest a city of Wei’s', (): void => {
-    // Only Wu's cities open on the coast, and Hebei's Nanpi. Shu has none and no way to one: it has no navy. Wei's
-    //  coast is the bay between the rivers.
+  it('joins each power’s cities by land, and every power to the others', (): void => {
+    const mainland = joinedTo(
+      [[scenario.seats[0]!.start.x, scenario.seats[0]!.start.y]],
+      (x, y) => terrainAt(x, y) !== Ocean
+    );
+
+    cities.forEach(({ name, at }) =>
+      expect(mainland.has(`${at.x},${at.y}`), name).to.equal(true)
+    );
+
+    // And without climbing a mountain: from each capital to each of its own cities, and from Wei's to every other
+    //  capital, through the passes.
+    scenario.seats.forEach(({ civilization, start, cities = [] }) => {
+      const lowland = joinedTo(
+        [[start.x, start.y]],
+        (x, y) => !([Ocean, Mountains] as unknown[]).includes(terrainAt(x, y))
+      );
+
+      [
+        ...cities,
+        ...(civilization.name === 'Wei'
+          ? scenario.seats.map(({ cities }) => cities![0]!)
+          : []),
+      ].forEach(({ name, at }) =>
+        expect(
+          lowland.has(`${at.x},${at.y}`),
+          `${civilization.name} to ${name}`
+        ).to.equal(true)
+      );
+    });
+
+    // Taiwan is land, and no part of the mainland.
+    const taiwan = tileAt(121, 23.8);
+
+    expect(mainland.has(`${taiwan.x},${taiwan.y}`)).to.equal(false);
+  });
+
+  it('has Wu and Hebei on the sea, a place for a port that is Wei’s to take, and none for Shu', (): void => {
     const distance = (
         one: { x: number; y: number },
         other: { x: number; y: number }
       ): number =>
         Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y)),
-      ports = rows.flatMap((row, y) =>
-        [...row]
-          .map((letter, x) => ({ letter, x, y }))
-          .filter(
-            ({ letter, x, y }) =>
-              'GP'.includes(letter) &&
-              around(x, y).some(
-                ([nearX, nearY]) =>
-                  distance({ x, y }, { x: nearX, y: nearY }) === 1 &&
-                  terrainAt(nearX, nearY) === Ocean
-              ) &&
-              // A computer player founds no city within four tiles of another.
-              cities.every(({ at }) => distance(at, { x, y }) > 4)
-          )
+      byTheSea = ({ x, y }: { x: number; y: number }): boolean =>
+        around(x, y).some(
+          ([nearX, nearY]) =>
+            distance({ x, y }, { x: nearX, y: nearY }) === 1 &&
+            sea.has(`${nearX},${nearY}`)
+        ),
+      ports = tiles.filter(
+        ({ letter, x, y }) =>
+          'GP'.includes(letter) &&
+          byTheSea({ x, y }) &&
+          // A computer player founds no city within four tiles of another.
+          cities.every(({ at }) => distance(at, { x, y }) > 4)
       ),
       nearest = (tile: { x: number; y: number }): string[] => {
         const least = Math.min(...cities.map(({ at }) => distance(at, tile)));
 
-        return cities
-          .filter(({ at }) => distance(at, tile) === least)
-          .map(({ civilization }) => civilization.name);
-      };
+        return [
+          ...new Set(
+            cities
+              .filter(({ at }) => distance(at, tile) === least)
+              .map(({ civilization }) => civilization.name)
+          ),
+        ];
+      },
+      worksTheSea = (name: string): boolean =>
+        scenario.seats
+          .find(({ civilization }) => civilization.name === name)!
+          .cities!.some(({ at }) =>
+            around(at.x, at.y).some(([x, y]) => sea.has(`${x},${y}`))
+          );
 
-    expect(ports.filter((tile) => nearest(tile).join() === 'Wei')).to.not.be
-      .empty;
+    expect(worksTheSea('Wu')).to.equal(true);
+    expect(byTheSea(sites.Shanyin)).to.equal(true);
+    expect(worksTheSea('Shu')).to.equal(false);
+    ['Wei', 'Hebei'].forEach(
+      (name) =>
+        expect(
+          ports.filter((tile) => nearest(tile).join() === name),
+          name
+        ).to.not.be.empty
+    );
+    // The nearest coast to Shu is the Gulf of Tonkin, across the highlands of the south-west.
     expect(
-      scenario.seats
-        .find(({ civilization }) => civilization.name === 'Shu')!
-        .cities!.some(({ at }) =>
-          around(at.x, at.y).some(([x, y]) => terrainAt(x, y) === Ocean)
-        )
-    ).to.equal(false);
+      ports.filter((tile) =>
+        scenario.seats[2]!.cities!.some(({ at }) => distance(at, tile) <= 20)
+      )
+    ).to.be.empty;
   });
 
-  it('opens with a road on three Grassland or Plains tiles beside every city, and between two cities that are near', (): void => {
-    const roads = scenario.tileImprovements!;
+  it('opens with a road on three Grassland or Plains tiles beside every city that has three, and every power’s cities joined by road', (): void => {
+    const roads = scenario.tileImprovements!,
+      road = new Set(roads.map(({ position: { x, y } }) => `${x},${y}`));
 
-    roads.forEach(({ improvements }) => expect(improvements).to.eql([Road]));
-    expect(
-      new Set(roads.map(({ position: { x, y } }) => `${x},${y}`)).size
-    ).to.equal(roads.length);
+    roads.forEach(({ position: { x, y }, improvements }) => {
+      expect(improvements).to.eql([Road]);
+      expect(terrainAt(x, y), `the road at ${x},${y}`).to.not.equal(Ocean);
+    });
+    expect(road.size).to.equal(roads.length);
+    // Some 35 tiles a power: enough to join five cities, and not a network.
+    expect(roads.length).to.be.within(100, 180);
 
-    scenario.seats.forEach(({ cities }) =>
+    scenario.seats.forEach(({ civilization, start, cities }) => {
+      cities!.forEach(({ name, at }) => {
+        const beside = tiles.filter(
+          ({ letter, x, y }) =>
+            'GP'.includes(letter) &&
+            Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) === 1
+        );
+
+        expect(
+          beside.filter(({ x, y }) => road.has(`${x},${y}`)).length,
+          name
+        ).to.be.at.least(Math.min(ROADS_PER_CITY, beside.length));
+        // No road under a city: founding one lays its own.
+        expect(road.has(`${at.x},${at.y}`), name).to.equal(false);
+      });
+
+      const byRoad = joinedTo(
+        [[start.x, start.y]],
+        (x, y) =>
+          road.has(`${x},${y}`) ||
+          cities!.some(({ at }) => at.x === x && at.y === y)
+      );
+
       cities!.forEach(({ name, at }) =>
         expect(
-          roads.filter(
-            ({ position: { x, y } }) =>
-              Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) === 1 &&
-              ([Grassland, Plains] as unknown[]).includes(terrainAt(x, y))
-          ).length,
-          name
-        ).to.be.at.least(ROADS_PER_CITY)
-      )
-    );
-
-    // Shu's two cities are three tiles apart: every tile between them has a road.
-    const [chengdu, nanzheng] = scenario.seats[2]!.cities!;
-
-    expect(
-      roads.some(
-        ({ position: { x, y } }) =>
-          x > chengdu!.at.x && x < nanzheng!.at.x && y < chengdu!.at.y
-      )
-    ).to.equal(true);
-    expect(WHOLE_MAP_SEEN).to.equal(true);
+          byRoad.has(`${at.x},${at.y}`),
+          `${civilization.name} to ${name}`
+        ).to.equal(true)
+      );
+    });
   });
 
-  it('puts every capital within reach of at least two tiles of river or sea, where trade comes from', (): void => {
-    scenario.seats.forEach(({ civilization, start }) =>
+  it('opens with the map unseen but for each power’s own country, six tiles round each of its cities', (): void => {
+    expect(WHOLE_MAP_SEEN).to.equal(false);
+    expect(HOME_SEEN_WITHIN).to.equal(6);
+  });
+
+  it('puts every capital within reach of at least four tiles of river or sea, where trade comes from, and every other city of two', (): void => {
+    cities.forEach(({ name, at, capital }) =>
       expect(
-        around(start.x, start.y).filter(([x, y]) =>
+        around(at.x, at.y).filter(([x, y]) =>
           ([River, Ocean] as unknown[]).includes(terrainAt(x, y))
         ).length,
-        civilization.name
-      ).to.be.at.least(2)
+        name
+      ).to.be.at.least(capital ? 4 : 2)
     );
   });
 
   it('keeps the cities at least three tiles apart, and no nearer than two to an edge', (): void => {
     cities.forEach(({ name, at }, index) => {
-      expect(at.x, name).to.be.within(2, 37);
-      expect(at.y, name).to.be.within(2, 27);
+      expect(at.x, name).to.be.within(2, map.width - 3);
+      expect(at.y, name).to.be.within(2, map.height - 3);
 
       cities
         .slice(index + 1)
@@ -312,7 +628,7 @@ describe('three-kingdoms: the placeholder map', (): void => {
 });
 
 describe('three-kingdoms: the civilizations', (): void => {
-  it('are the four seated, each with a leader and at least 12 city names, its capital first', (): void => {
+  it('are the four seated, each with a leader and at least 60 city names, enough for a whole game, its capital first', (): void => {
     expect(roster.map(({ civilization }) => civilization)).to.have.members(
       scenario.seats.map(({ civilization }) => civilization)
     );
@@ -326,7 +642,8 @@ describe('three-kingdoms: the civilizations', (): void => {
         leaders.map(([LeaderType]) => LeaderType),
         civilization.name
       ).to.eql(seat.leaders);
-      expect(cityNames.length, civilization.name).to.be.at.least(12);
+      // In my games a power founded up to 27 cities, and opens with five.
+      expect(cityNames.length, civilization.name).to.be.at.least(60);
       expect(cityNames[0], civilization.name).to.equal(seat.cities![0]!.name);
       // The cities it opens with are its own names, so they are taken out of its pool as they are founded.
       seat.cities!.forEach(({ name }) =>

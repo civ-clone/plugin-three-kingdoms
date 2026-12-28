@@ -5,6 +5,7 @@
   "license": "MIT",
   "scripts": {
     "build": "npm run ts:compile && npm run prettier:format",
+    "map": "node tools/make-map.js",
     "prettier:check": "prettier --config .prettierrc --check 'packages/**/*.ts' README.md docs/*.md",
     "prettier:format": "prettier --config .prettierrc --write 'packages/**/*.ts' README.md docs/*.md",
     "pretest": "npm run ts:compile",

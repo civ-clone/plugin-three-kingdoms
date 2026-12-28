@@ -102,7 +102,7 @@ exports.GOVERNMENTS = [Governments_1.Anarchy, Governments_1.Despotism, Governmen
  *  leader is ahead of schedule: both rules are replaced, as a game that opens in 200 would pay both from its first
  *  turn. An advance costs the advances gained in play, plus one, times the rate, times this.
  */
-exports.RESEARCH_RATE_MULTIPLIER = 1.5;
+exports.RESEARCH_RATE_MULTIPLIER = 6;
 /** Civilization's way to build a road on a River, which needs Bridge Building, and the scenario's, which needs nothing. */
 exports.CIV1_ROAD_ON_RIVER = 'civ1-world:tile-improvement/available/bridge/Road', exports.ROAD_ON_RIVER = `${ID}:tile-improvement/available/Road/River`;
 /** The buildings of Civilization's that a city can still build: they need only advances that are kept. */
