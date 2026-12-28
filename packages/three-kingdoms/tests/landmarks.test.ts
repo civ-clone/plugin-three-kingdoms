@@ -52,8 +52,6 @@ const { Hebei, Shu, Wei, Wu } = Civilizations,
   // Whether two tiles share a side.
   beside = (a: LandmarkTile, b: LandmarkTile): boolean =>
     Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1,
-  touches = (a: LandmarkDefinition, b: LandmarkDefinition): boolean =>
-    a.tiles.some((tile) => b.tiles.some((other) => beside(tile, other))),
   shares = (a: LandmarkDefinition, b: LandmarkDefinition): number => {
     const tiles = new Set(a.tiles.map(key));
 
@@ -170,78 +168,74 @@ describe('three-kingdoms: the map’s landmarks', (): void => {
     ]);
   });
 
-  it('has every tile of a river on River, in one piece or, where the map broke it, in two a tile apart', (): void => {
-    // The pieces a river's tiles make, joined across their sides, and how many tiles each has.
-    const pieces = (tiles: LandmarkTile[]): LandmarkTile[][] => {
-        const left = [...tiles],
-          found: LandmarkTile[][] = [];
+  it('has every river in one piece, each tile on River and beside the one before, from its source to its mouth', (): void => {
+    const rivers = ofKind('river');
 
-        while (left.length > 0) {
-          const piece = [left.shift()!];
-
-          for (const tile of piece) {
-            for (let index = left.length - 1; index >= 0; index--) {
-              if (beside(tile, left[index]!)) {
-                piece.push(...left.splice(index, 1));
-              }
-            }
-          }
-
-          found.push(piece);
-        }
-
-        return found;
-      },
-      broken: { [id: string]: number[] } = {};
-
-    ofKind('river').forEach(({ id, tiles }): void => {
+    rivers.forEach(({ id, tiles }): void => {
       tiles.forEach((tile) => expect(letterAt(tile), id).to.equal('R'));
       expect(tiles.length, id).to.be.at.least(10);
 
-      const found = pieces(tiles);
+      // One run of tiles: all of them are reached from the source, going from tile to tile across a side.
+      const left = new Set(tiles.slice(1).map(key)),
+        queue = [tiles[0]!];
 
-      if (found.length > 1) {
-        broken[id.slice(LANDMARK_PREFIX.length)] = found.map(
-          (piece) => piece.length
-        );
+      while (queue.length > 0) {
+        const { x, y } = queue.pop()!;
+
+        [
+          { x: x + 1, y },
+          { x: x - 1, y },
+          { x, y: y + 1 },
+          { x, y: y - 1 },
+        ].forEach((near): void => {
+          if (left.delete(key(near))) {
+            queue.push(near);
+          }
+        });
       }
 
-      // No piece is further from the rest than the one tile that was taken out between them: two steps.
-      found.forEach((piece, index): void => {
-        if (found.length === 1) {
-          return;
-        }
+      expect([...left], id).to.eql([]);
 
-        expect(
-          piece.some((tile) =>
-            found.some(
-              (other, otherIndex) =>
-                otherIndex !== index &&
-                other.some(
-                  (near) =>
-                    Math.abs(tile.x - near.x) + Math.abs(tile.y - near.y) === 2
-                )
+      // And in the order it runs, with no tile off to one side: every tile is beside the one before it.
+      tiles
+        .slice(1)
+        .forEach((tile, before) =>
+          expect(
+            beside(tile, tiles[before]!),
+            `${id} at ${key(tile)}`
+          ).to.equal(true)
+        );
+
+      // It shares no tile with another river but its mouth, and the mouths of those that join it.
+      rivers
+        .filter((other) => other.id !== id)
+        .forEach((other) =>
+          tiles
+            .slice(0, -1)
+            .filter((tile) => other.tiles.some((far) => key(far) === key(tile)))
+            .forEach((tile) =>
+              expect(key(tile), `${id} and ${other.id}`).to.equal(
+                key(other.tiles[other.tiles.length - 1]!)
+              )
             )
-          ),
-          id
-        ).to.equal(true);
-      });
-    });
+        );
 
-    // A landmark is the river as the map draws it, and the map draws nine of the seventeen with a tile missing:
-    //  where a river made a block of four River tiles with itself or another, the generator made one of them land
-    //  again, and where the Yangtze meets Dongting Lake it runs through the lake. The map is not changed here, as a
-    //  map that differs in any tile takes a new id.
-    expect(broken).to.eql({
-      'yellow-river': [108, 34],
-      'jing-river': [13, 2],
-      'zhang-river': [21, 2],
-      'huai-river': [27, 6],
-      'ying-river': [19, 2],
-      'si-river': [7, 12],
-      'yangtze-river': [95, 52],
-      'min-river': [17, 1],
-      'jialing-river': [19, 1],
+      // Its mouth is its last tile: beside the sea or a lake, or a tile of another river, which is the one it
+      //  joins.
+      const mouth = tiles[tiles.length - 1]!,
+        joins = rivers.filter(
+          (other) =>
+            other.id !== id &&
+            other.tiles.some((tile) => key(tile) === key(mouth))
+        ),
+        waters = ofKind('sea', 'gulf', 'lake').filter((water) =>
+          water.tiles.some((tile) => beside(tile, mouth))
+        );
+
+      expect(
+        joins.length + waters.length,
+        `${id} at ${key(mouth)}`
+      ).to.be.at.least(1);
     });
   });
 
@@ -299,7 +293,7 @@ describe('three-kingdoms: the map’s landmarks', (): void => {
       city: keyof typeof sites,
       name: string,
       reach: number = 1
-    ): void =>
+    ): void => {
       expect(
         named(name).tiles.some(
           ({ x, y }) =>
@@ -308,6 +302,7 @@ describe('three-kingdoms: the map’s landmarks', (): void => {
         ),
         `${String(city)} by ${name}`
       ).to.equal(true);
+    };
 
     // What a city stands in, and beside.
     expect(at(sites.Xuchang)).to.eql(['north-china-plain']);
@@ -350,7 +345,7 @@ describe('three-kingdoms: the map’s landmarks', (): void => {
         `${river}`
       ).to.equal(true);
     });
-    // A river that joins another shares the tile they meet on, or ends beside it.
+    // A river that joins another ends on a tile of it.
     [
       ['wei-river', 'yellow-river'],
       ['jing-river', 'wei-river'],
@@ -361,25 +356,15 @@ describe('three-kingdoms: the map’s landmarks', (): void => {
       ['si-river', 'huai-river'],
       ['min-river', 'yangtze-river'],
       ['jialing-river', 'yangtze-river'],
-    ].forEach(([river, into]) =>
+      ['han-river', 'yangtze-river'],
+    ].forEach(([river, into]) => {
+      const [mouth] = named(river!).tiles.slice(-1);
+
       expect(
-        shares(named(river!), named(into!)) > 0 ||
-          touches(named(river!), named(into!)),
+        named(into!).tiles.some((tile) => key(tile) === key(mouth!)),
         `${river}`
-      ).to.equal(true)
-    );
-
-    // The Han stops a tile short of the Yangtze on this map: where the two ran side by side, the generator made
-    //  the tile between them land again, so that no four River tiles make a block. A landmark is the river as it is
-    //  drawn, so the Han's ends there too, one tile of plain from the Yangtze's.
-    const [mouth] = named('han-river').tiles.slice(-1);
-
-    expect(shares(named('han-river'), named('yangtze-river'))).to.equal(0);
-    expect(
-      named('yangtze-river').tiles.some(
-        ({ x, y }) => Math.abs(x - mouth!.x) + Math.abs(y - mouth!.y) === 2
-      )
-    ).to.equal(true);
+      ).to.equal(true);
+    });
 
     // A tile can be in several: the Yellow River crosses the North China Plain and the Loess Plateau, the Wei runs
     //  down the Guanzhong plain, and the Yangtze through the Sichuan Basin and the Jianghan plain.
@@ -423,11 +408,11 @@ describe('three-kingdoms: the map’s landmarks', (): void => {
     it('is what lies in its own country, with only the tiles of it that are', (): void => {
       // Each landmark a power has seen any of, and how many of its tiles.
       expect(knownAtTheStart(Wei)).to.eql({
-        'yellow-river': 28,
-        'luo-river': 10,
+        'yellow-river': 29,
+        'luo-river': 11,
         'fen-river': 2,
         'zhang-river': 2,
-        'huai-river': 16,
+        'huai-river': 17,
         'ying-river': 12,
         'si-river': 19,
         'han-river': 12,
@@ -441,7 +426,7 @@ describe('three-kingdoms: the map’s landmarks', (): void => {
       expect(knownAtTheStart(Hebei)).to.eql({
         'yellow-river': 38,
         'fen-river': 14,
-        'zhang-river': 23,
+        'zhang-river': 22,
         'hutuo-river': 18,
         'si-river': 3,
         'taihang-mountains': 31,

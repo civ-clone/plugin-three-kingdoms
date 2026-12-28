@@ -813,8 +813,12 @@ const regions = [
 
 /**
  * The rivers, each from its source, or where it comes onto the map, to its mouth: the sea, a lake, or a point on a
- *  river listed before it. A river is one tile wide, each tile sharing a side with the next, and the generator
- *  refuses one that doesn't reach the sea.
+ *  river listed before it. A river is one tile wide and one unbroken run of tiles, each sharing a side with another
+ *  of its own, and the generator refuses one that isn't, or that doesn't reach the sea. Its mouth is the last of
+ *  its tiles: beside the sea or a lake, or a tile of the river it joins.
+ *
+ * The Yangtze runs past Dongting Lake, beside it, as a river of its own, and not through it: the lake is the Xiang's
+ *  and the Yuan's mouth, and no part of the Yangtze's course.
  */
 const rivers = [
   {
@@ -1318,8 +1322,7 @@ const seas = [
  *  of what is described above, by its `name` there, and the generator works out its tiles from the finished map:
  *
  * - `rivers`: the tiles each river is drawn on, from source to mouth. Where a river joins another, the tile they
- *    meet on is in both, unless the generator made that tile land again: then it ends beside the other, or a tile
- *    short of it.
+ *    meet on is in both.
  * - `regions`, for a `mountain-range`: the Hills and Mountains tiles those regions painted last. For a `plateau`,
  *    a `plain` or a `basin`: every land tile they painted last, whatever is on it now, so a river that crosses a
  *    plain is in both.

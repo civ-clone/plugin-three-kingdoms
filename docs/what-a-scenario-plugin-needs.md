@@ -137,11 +137,14 @@ them:
 - **A sea needs drawing.** The map knew land and water, and not which water: each sea is an area, and its tiles are
   the open sea inside it. Have the generator refuse a tile in two, and look at where they meet: an edge drawn a
   little off leaves a bay with no name.
-- **A river is what was drawn.** Where River tiles made a block of four the generator made one of them land again,
-  whenever every river still reached the sea some way. That left nine of the seventeen named rivers with a tile
-  missing along them, and the Han a tile short of the Yangtze. The landmark follows the map, and a test says which
-  are broken, so that mending the map shows.
-- **Keep the tiles as text.** Forty-five landmarks are 4,500 tiles, which a formatter writes one to a line. A
+- **A river is what was drawn, so draw it whole.** Where River tiles made a block of four, the generator made one
+  of them land again whenever every river still reached the sea some way, and that way was sometimes another
+  river's source: the first map had the Yellow River cut east of Luoyang and the Han a tile short of the Yangtze,
+  and nothing noticed until each river had a name. Hold each river to its own course (one run of its own tiles,
+  ending at the sea, a lake or a tile of the river it joins), and where two rivers come together side by side,
+  move one onto the other's tile rather than cut either. Then walk each river from its source to its mouth and keep
+  only the tiles on the way, so that its tiles are in the order it runs and none is left off to one side.
+- **Keep the tiles as text.** Forty-five landmarks are some 4,400 tiles, which a formatter writes one to a line. A
   string of `x,y` pairs is a few lines a landmark, and a line of code to read.
 - **Define them after the opening is placed, and again on `game:loaded`**, as the storyline is: core-landmark saves
   nothing. A power's data then has the landmarks of the country it opens having seen, and core-landmark's

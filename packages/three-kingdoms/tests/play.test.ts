@@ -137,7 +137,7 @@ const SAVE_AFTER = 41,
 
     it('makes the world from the map, with its edges and no huts, whatever size was asked for', (): void => {
       expect(played.opening.world).to.eql({
-        generatorId: 'three-kingdoms-china-1',
+        generatorId: 'three-kingdoms-china-2',
         width: 100,
         height: 84,
         wraps: [false, false],

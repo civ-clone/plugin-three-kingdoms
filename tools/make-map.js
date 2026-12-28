@@ -27,7 +27,7 @@ const {
   landmarks,
 } = require('./china');
 
-const ID = 'three-kingdoms-china-1',
+const ID = 'three-kingdoms-china-2',
   TARGET = join(__dirname, '..', 'packages', 'three-kingdoms', 'map.ts'),
   LANDMARKS_TARGET = join(
     __dirname,
@@ -379,8 +379,90 @@ const generate = () => {
     );
   }
 
-  // A river is one tile wide: where four River tiles make a block, one of them goes back to what it was, if every
-  //  river still reaches the sea without it.
+  // Each river's tiles once, in the order it runs: where two stretches of its line meet, the tile was listed twice.
+  riverTiles.forEach((tilesOf, name) => {
+    const listed = new Set();
+
+    riverTiles.set(
+      name,
+      tilesOf.filter(
+        ([x, y]) => !listed.has(key(x, y)) && listed.add(key(x, y))
+      )
+    );
+  });
+
+  // What is wrong with a river's course, or nothing. A river is one run of tiles from its source to its mouth, each
+  //  sharing a side with another of its own, so that it is drawn unbroken and its name can be written along it. Its
+  //  mouth, the last of its tiles, is beside the sea or a lake, or is a tile of a river listed before it, which is
+  //  the river it joins.
+  const names = rivers.map(({ name }) => name),
+    broken = (name, courses = riverTiles, strict = false) => {
+      const tiles = courses.get(name);
+
+      if (tiles.length === 0) {
+        return 'has no tile on the map';
+      }
+
+      const left = new Set(tiles.map(([x, y]) => key(x, y))),
+        queue = [tiles[0]];
+
+      left.delete(key(...tiles[0]));
+
+      while (queue.length > 0) {
+        beside(...queue.pop()).forEach(([nearX, nearY]) => {
+          if (left.delete(key(nearX, nearY))) {
+            queue.push([nearX, nearY]);
+          }
+        });
+      }
+
+      if (left.size > 0) {
+        return `is in pieces: ${[...left][0]} is cut off from its source`;
+      }
+
+      // Once its course has been walked (`strict`), it is a way along them too: each tile beside the one before.
+      const jump = strict
+        ? tiles.findIndex(
+            ([x, y], index) =>
+              index > 0 &&
+              Math.abs(x - tiles[index - 1][0]) +
+                Math.abs(y - tiles[index - 1][1]) !==
+                1
+          )
+        : -1;
+
+      if (jump !== -1) {
+        return `doesn't run from ${tiles[jump - 1]} to ${tiles[jump]}`;
+      }
+
+      const [mouthX, mouthY] = tiles[tiles.length - 1],
+        earlier = names.slice(0, names.indexOf(name));
+
+      return beside(mouthX, mouthY).some(([x, y]) => grid[y][x] === 'O') ||
+        earlier.some((other) =>
+          courses.get(other).some(([x, y]) => x === mouthX && y === mouthY)
+        )
+        ? null
+        : `ends at ${mouthX},${mouthY}, which is beside no sea or lake and on no river listed before it`;
+    },
+    refuseBroken = (strict = false) =>
+      names.forEach((name) => {
+        const problem = broken(name, riverTiles, strict);
+
+        if (problem !== null) {
+          throw new Error(`${name} ${problem}`);
+        }
+      });
+
+  refuseBroken();
+
+  // A river is one tile wide: where four River tiles make a block, one of them goes back to what it was. Which one
+  //  is the first, reading from the north-west, that leaves every river whole (`broken`) and reaching the sea.
+  //
+  // A river that ran through the tile goes through the one across the block from it instead, which is River
+  //  already and beside both of the others: so where two rivers come together side by side, one of them moves over
+  //  onto the other's tile, and that tile is where they join. Failing that the tile is simply dropped from the
+  //  river, which is enough where it was a corner the river had no need to turn.
   const block = () => {
     for (let y = 0; y < HEIGHT - 1; y++) {
       for (let x = 0; x < WIDTH - 1; x++) {
@@ -401,28 +483,133 @@ const generate = () => {
   };
 
   for (let tiles = block(); tiles !== null; tiles = block()) {
-    const spare = tiles.find(([x, y]) => {
-      grid[y][x] = under.get(key(x, y));
+    const [[left, top]] = tiles,
+      without = ([x, y], across) => {
+        const courses = new Map(
+          [...riverTiles].map(([name, tilesOf]) => [
+            name,
+            tilesOf
+              .map((tile) =>
+                tile[0] === x && tile[1] === y ? across ?? null : tile
+              )
+              .filter(
+                (tile, index, all) =>
+                  tile !== null &&
+                  all.findIndex(
+                    (other) =>
+                      other !== null &&
+                      other[0] === tile[0] &&
+                      other[1] === tile[1]
+                  ) === index
+              ),
+          ])
+        );
 
-      if (strandedRivers().length === 0) {
-        return true;
+        grid[y][x] = under.get(key(x, y));
+
+        if (
+          names.every((name) => broken(name, courses) === null) &&
+          strandedRivers().length === 0
+        ) {
+          return courses;
+        }
+
+        grid[y][x] = 'R';
+
+        return null;
+      };
+
+    let courses = null;
+
+    for (const [x, y] of tiles) {
+      // The tile across the block: the other column and the other row.
+      const across = [2 * left + 1 - x, 2 * top + 1 - y];
+
+      courses = without([x, y], across) ?? without([x, y]);
+
+      if (courses !== null) {
+        break;
       }
+    }
 
-      grid[y][x] = 'R';
-
-      return false;
-    });
-
-    if (spare === undefined) {
+    if (courses === null) {
       throw new Error(`The rivers at ${tiles[0]} are four tiles in a block`);
     }
 
-    riverTiles.forEach((tilesOf, name) =>
-      riverTiles.set(
-        name,
-        tilesOf.filter(([x, y]) => x !== spare[0] || y !== spare[1])
-      )
-    );
+    courses.forEach((tilesOf, name) => riverTiles.set(name, tilesOf));
+  }
+
+  refuseBroken();
+
+  // Each river's course, as a way along its own tiles: every tile beside the one before it, from its source to its
+  //  mouth, and no tile off to one side. Moving a river over a tile can leave it a corner it no longer turns, and a
+  //  river that joins another was drawn on along it to the point its line ends at. So each is walked, in the order
+  //  they are listed: the shortest way through its own tiles from its source to its mouth if that is beside the
+  //  sea or a lake, and otherwise to the first tile it comes to of a river already walked, which is where it joins.
+  //  A River tile that is then on no river's way goes back to what it was.
+  names.forEach((name, index) => {
+    const tiles = riverTiles.get(name),
+      own = new Set(tiles.map(([x, y]) => key(x, y))),
+      joined = new Set(
+        names
+          .slice(0, index)
+          .flatMap((other) => riverTiles.get(other).map(([x, y]) => key(x, y)))
+      ),
+      [lastX, lastY] = tiles[tiles.length - 1],
+      toWater = beside(lastX, lastY).some(([x, y]) => grid[y][x] === 'O'),
+      reached = ([x, y]) =>
+        toWater ? x === lastX && y === lastY : joined.has(key(x, y)),
+      from = new Map([[key(...tiles[0]), null]]),
+      queue = [tiles[0]];
+
+    let mouth = null;
+
+    while (queue.length > 0 && mouth === null) {
+      const tile = queue.shift();
+
+      if (reached(tile)) {
+        mouth = tile;
+
+        break;
+      }
+
+      beside(...tile).forEach(([nearX, nearY]) => {
+        if (own.has(key(nearX, nearY)) && !from.has(key(nearX, nearY))) {
+          from.set(key(nearX, nearY), tile);
+          queue.push([nearX, nearY]);
+        }
+      });
+    }
+
+    if (mouth === null) {
+      throw new Error(`${name} has no way along its own tiles to its mouth`);
+    }
+
+    const course = [];
+
+    for (let tile = mouth; tile !== null; tile = from.get(key(...tile))) {
+      course.unshift(tile);
+    }
+
+    riverTiles.set(name, course);
+  });
+
+  const onACourse = new Set(
+    [...riverTiles.values()].flatMap((tiles) =>
+      tiles.map(([x, y]) => key(x, y))
+    )
+  );
+
+  each((x, y) => {
+    if (grid[y][x] === 'R' && !onACourse.has(key(x, y))) {
+      grid[y][x] = under.get(key(x, y));
+    }
+  });
+
+  refuseBroken(true);
+
+  if (strandedRivers().length > 0 || block() !== null) {
+    throw new Error('The rivers were broken as their courses were walked');
   }
 
   // The cities: each on its tile, or beside it where that is a river's, on open land.

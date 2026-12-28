@@ -247,7 +247,7 @@ and core-objective keeps each player's record of it, checks it, saves it and sen
 ## The map
 
 100 by 84 square tiles with an edge on every side, four tiles to a degree: from 98°E to 123°E and from 21°N to
-42°N, so a tile is some 25 km across. Its id is `three-kingdoms-china-1`.
+42°N, so a tile is some 25 km across. Its id is `three-kingdoms-china-2`.
 
 - **It is made, not typed.** `tools/china.js` describes the country in longitudes and latitudes: the coast as
   polygons, each region and mountain range with the mix of terrain it has, the lakes, thirty-one rivers as lines from
@@ -261,13 +261,17 @@ and core-objective keeps each player's record of it, checks it, saves it and sen
   truer than a tile or two, and the smaller rivers and ranges are where I remember them. Expect mistakes, and
   tell me of them.
 - **Rivers are Civilization's River terrain**, which is land, one tile wide: a ship can't sail up one, and an army
-  walks across. Each runs to the sea, by way of another river or a lake if not its own, every tile of it sharing a
-  side with the next, as that is how River is drawn joined: the generator refuses one that doesn't. The great lakes (Dongting, Poyang, Tai, Chao, Qinghai) are Ocean.
+  walks across. Each runs to the sea, by way of another river or a lake if not its own, in one unbroken run of its
+  own tiles, each sharing a side with another, as that is how River is drawn joined: the generator refuses one
+  that doesn't. Where two rivers come together side by side, one moves onto the other's tile, so that no four
+  River tiles make a block and neither is cut, and a river that joins another ends on the first tile of it that
+  it comes to. The Yangtze runs past Dongting Lake, beside it, and not through it. The great lakes (Dongting, Poyang, Tai, Chao, Qinghai) are Ocean.
 - **A city's trade, and so its research, comes from river and sea**: every opening city works at least two such
   tiles, and every capital at least four. The generator refuses a city that ends up out of reach of the river it
   stood on.
 - **A changed map takes a new id.** A world records its map's id and a save keeps it, so a map that differs in any
-  tile is `three-kingdoms-china-2`.
+  tile takes another. This is the second, `three-kingdoms-china-2`: the first cut the Yellow River east of Luoyang, where the Luo joins it,
+  and left the Han a tile short of the Yangtze. A save made on the first map isn't catered for.
 - **Taiwan is on it**, and nobody's: Sun Quan sent a fleet in 230.
 
 ## Landmarks
@@ -298,11 +302,10 @@ and a player's client is sent those the player has seen a tile of, with only the
   are the Hills and Mountains its regions painted last, a plateau's, plain's or basin's every land tile theirs
   did, a lake's its own, and a sea's the open sea inside its area. A tile can be in several: the Yellow River
   crosses the North China Plain, and those tiles are in both. No tile of water is in two seas.
-- **They are the map as drawn**, and the map breaks some rivers. Where River tiles made a block of four, the
-  generator made one of them land again, and nine of the seventeen have a tile missing along them for it (the
-  Yellow River south of Luoyang, the Yangtze where it runs through Dongting Lake, and the Jing, Zhang, Huai, Ying,
-  Si, Min and Jialing). The Han stops a tile short of the Yangtze. Each landmark is in two pieces where its river
-  is. Mending this changes the map, which then takes a new id, so it isn't done here.
+- **A river is one piece**, on the map and so as a landmark: an unbroken run of River tiles from its source to its
+  mouth, each beside the one before, and its mouth is beside the sea or a lake, or is the tile where it joins
+  another river, which is in both. The generator refuses a river that
+  isn't, so a name can be written along any of them.
 - **The names are the ones an English reader knows**, and several are later than 200: the Yellow River was "the
   River", the Nanling the Five Ranges, Poyang Lake a smaller marsh, and "Sichuan", "Ordos" and "Tonkin" came
   centuries afterwards. `tools/china.js` says which, beside the list. What is a power's country and not a place
