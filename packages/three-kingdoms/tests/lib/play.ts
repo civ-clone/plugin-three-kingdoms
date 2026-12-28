@@ -391,7 +391,7 @@ const yieldOf = (city: any, kind: string): number =>
 out.researchByTurn = {} as { [turn: number]: number[] };
 out.citiesByTurn = {} as { [turn: number]: number[] };
 out.goldByTurn = {} as { [turn: number]: number[] };
-out.tradeByTurn = {} as { [turn: number]: number[] };
+out.taxesByTurn = {} as { [turn: number]: number[] };
 out.advancesByTurn = {} as { [turn: number]: number[] };
 out.migrants = { longestIdle: 0, idleOverThree: 0 };
 // How long each turn took, in milliseconds, and the most memory the process held, in megabytes.
@@ -690,15 +690,15 @@ engine.on('turn:start', (): void => {
       .map((player: any) =>
         game.playerTreasuries.getByPlayerAndType(player, Gold).value()
       );
-    // What each player's cities make in trade this turn, which taxes and research share.
-    out.tradeByTurn[game.turn.value()] = game.players
+    // What each player's cities make in taxes this turn, before anything is paid for.
+    out.taxesByTurn[game.turn.value()] = game.players
       .entries()
       .map((player: any) =>
         Math.round(
           game.cities
             .getByPlayer(player)
             .reduce(
-              (total: number, city: any) => total + yieldOf(city, 'Trade'),
+              (total: number, city: any) => total + yieldOf(city, 'GoldYield'),
               0
             )
         )

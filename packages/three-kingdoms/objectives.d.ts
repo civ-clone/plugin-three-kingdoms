@@ -2,13 +2,13 @@ import { ObjectiveDefinition } from '@civ-clone/core-objective';
 import { Seat } from '@civ-clone/core-scenario';
 import Game from '@civ-clone/core-game/Game';
 /** The group Wei's storyline is assigned by, and what each of its ids begins with. */
-export declare const WEI_GROUP = "three-kingdoms-wei";
+export declare const WEI_GROUP = 'three-kingdoms-wei';
 /** The ids of the rules the storyline adds. */
 export declare const OBJECTIVE_RULES: {
-    assign: string;
-    cityCreated: string;
-    cityCaptured: string;
-    cityTransferred: string;
+  assign: string;
+  cityCreated: string;
+  cityCaptured: string;
+  cityTransferred: string;
 };
 /**
  * Wei's storyline, from the history of 200 to 208: five steps, each open once the one before is done. What each
@@ -23,9 +23,9 @@ export declare const OBJECTIVE_RULES: {
  *    Yuan Shao's was Cao Cao's. Here: hold all five of Hebei's opening cities.
  * - South, 208: he marched for the Yangtze. Here: hold any one of Wu's opening cities, which he never did.
  *
- * The rewards are kept small. In the computer's hands a power makes about 8 gold a turn as the game opens and 20 to
- *  25 by turn 60, and keeps 100 to 350 in its treasury: each reward is a few turns' taxes when it is likely to be
- *  earned, and all five together are 500.
+ * The rewards are kept small. In the computer's hands Wei's cities make about 9 gold a turn in taxes as the game
+ *  opens, 23 by turn 60 and 45 to 58 by the end, and a power keeps 100 to 350 in its treasury: each reward is a few
+ *  turns' taxes when it is likely to be earned, and all five together are 500.
  */
 export declare const WEI_OBJECTIVES: ObjectiveDefinition[];
 /** Which civilization's player is set which group of objectives as the game opens. The other powers have none yet. */

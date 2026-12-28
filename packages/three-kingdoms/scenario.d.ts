@@ -1,8 +1,11 @@
 import { Scenario } from '@civ-clone/core-scenario';
 /** The first year, how many turns a year has, and the year the game ends with. */
-export declare const FIRST_YEAR = 200, TURNS_PER_YEAR = 2, LAST_YEAR = 280;
+export declare const FIRST_YEAR = 200,
+  TURNS_PER_YEAR = 2,
+  LAST_YEAR = 280;
 /** How many citizens a capital opens with, and every other city. */
-export declare const CAPITAL_SIZE = 3, CITY_SIZE = 2;
+export declare const CAPITAL_SIZE = 3,
+  CITY_SIZE = 2;
 /** How many of each opening city's tiles have a road as the game opens. */
 export declare const ROADS_PER_CITY = 3;
 /**

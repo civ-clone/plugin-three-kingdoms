@@ -92,7 +92,8 @@ putting Wei's together:
 - **A step that needs only time is done whatever the player does.** "Still hold these cities in 202" is `all-of`
   the cities and a `year-reached`: it waits for the year, and for the cities if one was lost.
 - **Size the rewards against what a power makes.** Measure it in a played game: gold in hand each turn, and what
-  the cities make. Here that was 8 to 70 gold a turn across the game, and the rewards are 50 to 150.
+  the cities make in taxes. Here Wei made 9 gold a turn at the opening and 45 to 58 by the end, and the rewards are
+  50 to 150.
 - **Test it in the test's own process.** A bare `Game` with a rule that registers each new city, the calendar's
   rules and the storyline is enough: seat the players, make the opening cities, `city.capture(player)`, and read
   `playerObjectivesOf(player, game)`. Two such games side by side show that neither reads the other, and `save`
@@ -133,7 +134,7 @@ A scenario can be played in its own repository, which is worth having before it 
    handed back to whoever was taking it.
 
 A game of 81 turns on a map of 40 by 30 took a few seconds this way, and one of 161 turns on 100 by 84, with twenty
-opening cities, takes about a minute.
+opening cities, takes a minute or two.
 
 ## The page
 

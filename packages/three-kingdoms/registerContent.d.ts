@@ -19,9 +19,15 @@ export declare const ADVANCES: (typeof Advance)[];
  *  A set may be declared more than once, and what the registry gives for it then is a sealed sum of them, so each
  *  declaration is changed, and a set left with nothing is taken out.
  */
-export declare const dropFromRuleSets: (ruleSets: Pick<Game["ruleSets"], "entries" | "declarations" | "unregister" | "get">, ids: string[]) => void;
+export declare const dropFromRuleSets: (
+  ruleSets: Pick<
+    Game['ruleSets'],
+    'entries' | 'declarations' | 'unregister' | 'get'
+  >,
+  ids: string[]
+) => void;
 /** What Civilization's rule that stops a city at size 10 without an Aqueduct describes itself as. */
-export declare const SIZE_LIMIT_DESCRIPTION = "size_limit";
+export declare const SIZE_LIMIT_DESCRIPTION = 'size_limit';
 /** The governments kept: the two Civilization opens with, and the one to change to. */
 export declare const GOVERNMENTS: unknown[];
 /**
@@ -31,17 +37,19 @@ export declare const GOVERNMENTS: unknown[];
  */
 export declare const RESEARCH_RATE_MULTIPLIER = 6;
 /** Civilization's way to build a road on a River, which needs Bridge Building, and the scenario's, which needs nothing. */
-export declare const CIV1_ROAD_ON_RIVER = "civ1-world:tile-improvement/available/bridge/Road", ROAD_ON_RIVER = "three-kingdoms:tile-improvement/available/Road/River";
+export declare const CIV1_ROAD_ON_RIVER =
+    'civ1-world:tile-improvement/available/bridge/Road',
+  ROAD_ON_RIVER = 'three-kingdoms:tile-improvement/available/Road/River';
 /** The buildings of Civilization's that a city can still build: they need only advances that are kept. */
 export declare const CIV1_IMPROVEMENTS_KEPT: (typeof CityImprovement)[];
 /** Each unit of the scenario's own: attack, defence, moves, what it costs and the advance a city needs to build it. */
 export declare const UNITS: [
-    typeof Unit,
-    number,
-    number,
-    number,
-    number,
-    typeof Advance | null
+  typeof Unit,
+  number,
+  number,
+  number,
+  number,
+  typeof Advance | null
 ][];
 /** How many land units a Tower Ship carries. */
 export declare const TOWER_SHIP_CAPACITY = 3;
@@ -50,12 +58,12 @@ export declare const TOWER_SHIP_CAPACITY = 3;
  *  content, the advance a city needs to build it, and how much a computer player wants it.
  */
 export declare const IMPROVEMENTS: [
-    typeof CityImprovement,
-    number,
-    number,
-    number,
-    typeof Advance,
-    number
+  typeof CityImprovement,
+  number,
+  number,
+  number,
+  typeof Advance,
+  number
 ][];
 /**
  * Civilization's content replaced by the scenario's: the advances cut to `ADVANCES` and their cost set, the scenario's

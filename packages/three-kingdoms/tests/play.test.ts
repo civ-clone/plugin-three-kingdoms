@@ -495,6 +495,50 @@ const SAVE_AFTER = 41,
   });
 });
 
+describe('three-kingdoms: a save made before the storyline’s first step is done', function (): void {
+  this.timeout(2 * PROCESS_TIMEOUT + 90000);
+
+  let played: any, loaded: any;
+
+  before((): void => {
+    const file = join(
+      mkdtempSync(join(tmpdir(), 'three-kingdoms-')),
+      'save.json'
+    );
+
+    // Saved in 201, and played on past 202 in a fresh process.
+    played = play(1, 'play', file, 2);
+    loaded = play(1, 'load', file, 4);
+  });
+
+  it('has the step done after the load, on the turn 202 opens, with its reward', (): void => {
+    const wei = (snapshot: any): any =>
+        snapshot.players.find(
+          ({ civilization }: any) => civilization === 'Wei'
+        ),
+      [first] = WEI_OBJECTIVES,
+      turn = 1 + 2 * TURNS_PER_YEAR;
+
+    expect(played.last.turn).to.be.lessThan(turn);
+    expect(wei(played.last).objectives[0].status).to.equal('active');
+    expect(loaded.sameAsSaved).to.equal(true);
+    expect(wei(loaded.loaded).objectives[0].status).to.equal('active');
+
+    expect(loaded.last.turn).to.be.greaterThan(turn);
+    expect(wei(loaded.last).objectives[0]).to.deep.include({
+      id: first.id,
+      status: 'complete',
+      completedTurn: turn,
+    });
+    expect(wei(loaded.last).objectives[1].status).to.equal('active');
+    // Paid as that turn starts: the treasury is up by the reward and a turn's taxes, which are about 9.
+    expect(
+      loaded.goldByTurn[turn][0] - loaded.goldByTurn[turn - 1][0]
+    ).to.be.within(first.reward!.gold!, first.reward!.gold! + 20);
+    expect(unexpected(loaded.problems)).to.eql([]);
+  });
+});
+
 describe('three-kingdoms: a save made on the first map', function (): void {
   this.timeout(PROCESS_TIMEOUT + 60000);
 

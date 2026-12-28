@@ -5,7 +5,7 @@ import Rule from '@civ-clone/core-rule/Rule';
  * The map the scenario's first version was played on, 40 tiles by 30, by its id (`World#generatorId()`): a save made
  *  then names it.
  */
-export declare const FIRST_MAP_ID = "three-kingdoms-test-map";
+export declare const FIRST_MAP_ID = 'three-kingdoms-test-map';
 /** The calendar that went with it: a year a turn, so 280 came with turn 81. */
 export declare const FIRST_CALENDAR: Calendar;
 /**

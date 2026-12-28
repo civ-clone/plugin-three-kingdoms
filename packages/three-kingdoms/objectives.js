@@ -48,9 +48,9 @@ const seatFor = (civilization) => scenario_1.default.seats.find((seat) => seat.c
  *    Yuan Shao's was Cao Cao's. Here: hold all five of Hebei's opening cities.
  * - South, 208: he marched for the Yangtze. Here: hold any one of Wu's opening cities, which he never did.
  *
- * The rewards are kept small. In the computer's hands a power makes about 8 gold a turn as the game opens and 20 to
- *  25 by turn 60, and keeps 100 to 350 in its treasury: each reward is a few turns' taxes when it is likely to be
- *  earned, and all five together are 500.
+ * The rewards are kept small. In the computer's hands Wei's cities make about 9 gold a turn in taxes as the game
+ *  opens, 23 by turn 60 and 45 to 58 by the end, and a power keeps 100 to 350 in its treasury: each reward is a few
+ *  turns' taxes when it is likely to be earned, and all five together are 500.
  */
 exports.WEI_OBJECTIVES = [
     {

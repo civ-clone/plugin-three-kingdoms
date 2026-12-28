@@ -214,9 +214,9 @@ and core-objective keeps each player's record of it, checks it, saves it and sen
 - **A step is done on the turn its city is taken.** core-objective checks a player's objectives at the start of
   each of their turns. The plugin also checks at once when a city is founded, captured or handed over, for whoever
   gained it and whoever lost it. A step whose city is already held is done the moment the step before it is.
-- **The rewards are small.** In the computer's hands a power's cities make about 16 trade a turn as the game opens,
-  45 by turn 60 and 140 by the end, of which about half is taxes, and it keeps 100 to 350 gold in hand. Each reward
-  is a few turns' taxes at the time it is likely to be earned, and the five together are 500.
+- **The rewards are small.** In the computer's hands Wei's cities make about 9 gold a turn in taxes as the game
+  opens, 23 by turn 60 and 45 to 58 by the end, and a power keeps 100 to 350 gold in hand. Each reward is a few
+  turns' taxes at the time it is likely to be earned, and the five together are 500.
 - **Whoever plays Wei has it**, a person or the computer, from the rule that runs once everyone is seated. A
   computer player does nothing about its objectives: in my test games it holds the river line, and never takes Ye.
 - **The text is the page's.** `ui-three-kingdoms/translations/en.ts` has, for each id, `Objectives.<id>.title`,
@@ -275,9 +275,9 @@ the cities they had.
   no last-seen copy of a tile. With `WHOLE_MAP_SEEN` on, every power's units can be seen wherever the page draws
   the tile again.
 - **Late turns are slow when the powers are at war.** With four computer players, in Node, a turn takes a tenth of
-  a second at the start and a quarter in the middle of the game. Over the last twenty turns, with 470 to 570 units
-  on the map, it averaged half a second to a second in my latest test games, and the slowest turn I have measured
-  took 2.9 seconds. A whole game of 161 turns takes about a minute. Most of that is computer players' units looking for a way to an enemy city: the path search has no
+  a second at the start and a quarter to a half in the middle of the game. Over the last twenty turns, with 470 to
+  570 units on the map, it averaged half a second to a second and three quarters in my test games, and the slowest
+  took 2.9 seconds. A whole game of 161 turns takes a minute or two. Most of that is computer players' units looking for a way to an enemy city: the path search has no
   sense of direction, and covers much of the country each time. A map of 75 by 63 was no quicker.
 - **Computer players' plans are kept in base-strategy-ai's one `memoryRegistry`**, which is the process's and not
   the game's. The rule that asks whether a site is left for Migrants reads it, so it is right for one game in a
