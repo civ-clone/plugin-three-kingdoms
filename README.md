@@ -1,14 +1,15 @@
 # plugin-three-kingdoms
 
 A historical scenario for [civ-clone](https://github.com/civ-clone): China as the Han dynasty falls apart, from 200 to
-280 (civ-clone/web-renderer#2124). Four powers open the game already standing, on a fixed map, with units, buildings
-and a short list of advances of the period in place of Civilization's.
+280 (civ-clone/web-renderer#2124). Four powers open the game already standing, each with five cities where they
+stood, on a map of the country, with units, buildings and a short list of advances of the period in place of
+Civilization's.
 
 It is my own work, drawn from history: its names, its numbers and, when there is some, its art. It recreates no
 existing game.
 
-**This is a first, thin version.** It exists to get a person into the scenario in the browser on a small test map and
-find out what breaks. The map, the art and the balance are placeholders, listed [below](#whats-placeholder).
+**This is an early version.** The map is the real country, [drawn from geography](#the-map). The art and the balance
+are placeholders, listed [below](#whats-placeholder).
 
 | Package             | What it is                                                                                                                                                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -55,21 +56,34 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
 
 **Four powers**, each a civilization of its own that a person may play:
 
-| Power | Leader    | Capital | Second city | Colours (fill, edge) | Also knows        |
-| ----- | --------- | ------- | ----------- | -------------------- | ----------------- |
-| Wei   | Cao Cao   | Xuchang | Luoyang     | `#2B4C9B`, `#F2F2F2` | Ceremonial Burial |
-| Hebei | Yuan Shao | Ye      | Nanpi       | `#E0A800`, `#202020` | Horseback Riding  |
-| Shu   | Liu Bei   | Chengdu | Nanzheng    | `#2E8B3D`, `#F2F2F2` | Masonry           |
-| Wu    | Sun Quan  | Jianye  | Chaisang    | `#B3261E`, `#F2C200` | Map Making        |
+| Power | Leader    | Capital | Its other cities                      | Colours (fill, edge) | Also knows        |
+| ----- | --------- | ------- | ------------------------------------- | -------------------- | ----------------- |
+| Wei   | Cao Cao   | Xuchang | Luoyang, Chenliu, Xiapi, Wancheng     | `#2B4C9B`, `#F2F2F2` | Ceremonial Burial |
+| Hebei | Yuan Shao | Ye      | Nanpi, Jinyang, Ji, Linzi             | `#E0A800`, `#202020` | Horseback Riding  |
+| Shu   | Liu Bei   | Chengdu | Nanzheng, Jiangzhou, Langzhong, Baidi | `#2E8B3D`, `#F2F2F2` | Masonry           |
+| Wu    | Sun Quan  | Jianye  | Wuxian, Shanyin, Chaisang, Nanchang   | `#B3261E`, `#F2C200` | Map Making        |
 
-- **The opening.** Each has its capital at size 3 with a Palace, a second city, four Halberdiers, Migrants to found a
-  third city, 150 gold, and the Alphabet, Bronze Working and one advance more. Every opening city has roads on three of its tiles, and Shu's and Wei's two cities are joined by one. Everyone has met and has seen the whole
-  map. Wei and Hebei start at war across the Yellow River, and every other pair starts at peace: what they make of it
-  is up to them.
-- **The calendar.** A year a turn from 200, the year Cao Cao and Yuan Shao fought at Guandu and Sun Quan succeeded his
-  brother. The game ends with the turn in 280, the year Wu fell, with no winner.
+- **The opening.** Each has its capital at size 3 with a Palace, four more cities at size 2, three Halberdiers in
+  the capital and one in every other city, Migrants to found a sixth city, 150 gold, and the Alphabet, Bronze Working
+  and one advance more. Every city is on the tile its longitude and latitude fall in, or the next where a river
+  runs through that one. Every opening city has roads on three of its tiles, and each power's cities are joined to
+  its capital by road, some 35 tiles of it a power, laid the cheapest way over the land. Everyone has met. Wei and
+  Hebei start at war across the Yellow River, and every other pair starts at peace: what they make of it is up to
+  them.
+- **The map is unseen**, but for each power's own country: every tile within six of one of its opening cities
+  (`HOME_SEEN_WITHIN` in `scenario.ts`). `WHOLE_MAP_SEEN`, beside it, shows everyone everything. A computer player
+  looks for city sites only on land it has seen: with its own country seen it founds its sixth city on turn 5 to 15
+  and has eleven to thirteen by turn 40, as it does with the whole map seen, and with nothing seen it has seven to
+  ten.
+- **The calendar.** Two turns a year from 200, the year Cao Cao and Yuan Shao fought at Guandu and Sun Quan
+  succeeded his brother. The game ends with the turn in 280, the year Wu fell, with no winner: 161 turns.
 - **History is telescoped.** The powers carry the names of the states their founders' successors proclaimed between
-  220 and 229, Liu Bei holds the west fourteen years early, and Yuan Shao's power was gone by 207.
+  220 and 229. Cao Cao's cities and Yuan Shao's are what each held in 200: the middle of the plain for one, and the
+  four provinces north of the Yellow River for the other, whose power was gone by 207. Sun Quan has what he
+  inherited in 200, with his capital at Jianye, where he moved it in 211. Liu Bei has the west as he held it from
+  214 to 219: in 200 he was a guest in Yuan Shao's camp, and the west was Liu Zhang's and Zhang Lu's. The lands
+  between the four were other warlords' (Liu Biao's on the middle Yangtze, Ma Teng's and Han Sui's in the
+  north-west, Gongsun Du's in Liaodong, Shi Xie's in the far south) and stand empty for now.
 - **Colours.** The renderer puts a player in other colours when its fill is nearer than 20 (CIEDE2000) to one already
   playing. These fills are at least 38 apart from each other and 26 from the barbarians' grey, and the tests measure
   them.
@@ -98,13 +112,13 @@ They are Civilization's own classes under their own names: an advance can't be g
 Monarchy is the one government to change to from Despotism: Civilization's Republic, Communism and Democracy are
 taken out.
 
-An advance costs the advances gained in play, plus one, times the player's rate, times 1.5
+An advance costs the advances gained in play, plus one, times the player's rate, times 6
 (`RESEARCH_RATE_MULTIPLIER`). Civilization doubles the rate from AD and raises it again when the leader is ahead of
 schedule. Both of those rules are replaced, as a game that opens in 200 would pay both from its first turn. The
-multiplier is set for a person with four cities, who makes eight or so research a turn by the middle of the game, to
-learn all eleven around turn 60. In my test games the computer players made two to six a turn at turn 20 and three
-to eight at turn 40, and knew nine to eleven by 280: much of what they know they have from each other, so when the
-first knows them all swings from turn 32 to turn 78.
+multiplier is set by the computer players' pace, so that the eleven last most of the 161 turns: in my test games
+each made seven to eleven research a turn at turn 20, ten to sixteen at turn 40 and twelve to thirty-seven at turn
+80, the first of them knew all eleven between turns 80 and 100, and all four did by the last turn in most games.
+Much of what they know they have from each other. I haven't measured a person's pace.
 
 **Units**, all the scenario's own. None of Civilization's can be built.
 
@@ -160,7 +174,8 @@ In `packages/three-kingdoms`:
 
 | File                                          | What it holds                                                                                                                    |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `scenario.ts`, `map.ts`                       | The description, as data: the map, the seats, the opening position, the calendar                                                 |
+| `scenario.ts`                                 | The description, as data: the seats, the opening position, its roads, the calendar, and what is seen                             |
+| `map.ts`                                      | The map, and the tile each opening city is on. Made by `tools/make-map.js`: not edited by hand                                   |
 | `Civilizations.ts`, `Leaders.ts`, `roster.ts` | The four powers: their classes, and their colours, city names and leaders' traits                                                |
 | `Units.ts`, `CityImprovements.ts`             | The classes of the scenario's own                                                                                                |
 | `registerCivilizations.ts`                    | Its civilizations in, Civilization's out                                                                                         |
@@ -171,24 +186,50 @@ In `packages/three-kingdoms`:
 If the opening can't be placed (a seat nobody was given, say), the game is ended before its first turn for the reason
 `scenario-refused`, which `ui-three-kingdoms` words. The engine doesn't stop a game that is over: its host does.
 
+## The map
+
+100 by 84 square tiles with an edge on every side, four tiles to a degree: from 98°E to 123°E and from 21°N to
+42°N, so a tile is some 25 km across. Its id is `three-kingdoms-china-1`.
+
+- **It is made, not typed.** `tools/china.js` describes the country in longitudes and latitudes: the coast as
+  polygons, each region and mountain range with the mix of terrain it has, the lakes, thirty rivers as lines from
+  source to mouth, and the twenty opening cities. `tools/make-map.js` turns that into `map.ts`, which is committed:
+  the game never runs the generator, and a test makes the map again and compares. `npm run map` writes it, and
+  `node tools/make-map.js --print 2` shows it as text.
+- **It is drawn from geography, by hand and from memory, and it is approximate.** I traced no map, and no game's.
+  The coast is the modern one, simplified, though the Han coast lay further inland round the Bohai and north of
+  the Yangtze. The Yellow River follows its Eastern Han course to the sea north of the Shandong hills. Nothing is
+  truer than a tile or two, and the smaller rivers and ranges are where I remember them. Expect mistakes, and
+  tell me of them.
+- **Rivers are Civilization's River terrain**, which is land, one tile wide: a ship can't sail up one, and an army
+  walks across. Each runs to the sea, by way of another river or a lake if not its own, every tile of it sharing a
+  side with the next, as that is how River is drawn joined: the generator refuses one that doesn't. The great lakes (Dongting, Poyang, Tai, Chao, Qinghai) are Ocean.
+- **A city's trade, and so its research, comes from river and sea**: every opening city works at least two such
+  tiles, and every capital at least four. The generator refuses a city that ends up out of reach of the river it
+  stood on.
+- **A changed map takes a new id.** A world records its map's id and a save keeps it, so a map that differs in any
+  tile is `three-kingdoms-china-2`.
+- **Taiwan is on it**, and nobody's: Sun Quan sent a fleet in 230.
+
 ## What's placeholder
 
-- **The map.** 40 by 30 square tiles with an edge on every side, made up and only loosely China-shaped: sea to the
-  east and south-east with a bay between the rivers, mountains in the west round a wide basin, open plain in the
-  north, and two great rivers running west to east. Shorter rivers pass the capitals the great ones miss, as a city's
-  trade, and so its research, comes from river and sea: every capital opens making some. Rivers are Civilization's River terrain, which is land: a ship can't
-  sail up one. Its id is `three-kingdoms-test-map`, and the proper map takes another.
-- **Navies.** A Tower Ship is built on the coast. Wu opens there, Hebei's Nanpi is on it, and Wei has the bay to
-  settle. Shu has no coast and no navy, which is as it was.
+- **Navies.** A Tower Ship is built on the coast. Wu opens there, Hebei has the Bohai and Wei the coast north of the
+  Huai to settle. Shu has no coast and no navy, which is as it was.
 - **Art.** None of its own yet. On the 2D maps each unit and building borrows one of Civilization's pictures
   (`ui-three-kingdoms/sprites.ts`, registered as `spriteAliases`), and on a pack with none of those a unit is a disc
   in its player's colours with its initial. On the 3D map each is drawn from built-in parts
   (`ui-three-kingdoms/looks.ts`), and the cities are built in the `eastern` tradition.
-- **The whole map is seen from the first turn** (`WHOLE_MAP_SEEN` in `scenario.ts`, the one place to turn it off).
-  The lie of the land was no secret, and a computer player looks for city sites only on land it has seen: without
-  it their Migrants wandered for twenty turns.
-  A tile once seen shows the units on it as they are now, not as they were when it was seen: the engine keeps no
-  last-seen copy of a tile, so with this on every power's units can be seen wherever the page draws the tile again.
+- **Half years.** The engine counts them without complaint: the year of the second turn is 200.5, and a save made
+  then loads as it was. The page writes the year as it is given, so every other turn reads "200.5 CE" until it
+  learns to say something better (a season, or the year alone).
+- **A tile once seen shows the units on it as they are now**, not as they were when it was seen: the engine keeps
+  no last-seen copy of a tile. With `WHOLE_MAP_SEEN` on, every power's units can be seen wherever the page draws
+  the tile again.
+- **Late turns are slow when the powers are at war.** With four computer players, in Node, a turn takes a tenth of
+  a second at the start and a quarter to a third in the middle of the game. Over the last twenty turns, with 420 to
+  580 units on the map, it averaged half a second to a second and a half in my test games, and the slowest took 2.9
+  seconds. Most of that is computer players' units looking for a way to an enemy city: the path search has no
+  sense of direction, and covers much of the country each time. A map of 75 by 63 was no quicker.
 - **Computer players' plans are kept in base-strategy-ai's one `memoryRegistry`**, which is the process's and not
   the game's. The rule that asks whether a site is left for Migrants reads it, so it is right for one game in a
   process at a time.
@@ -213,8 +254,9 @@ npm test
   packages from GitHub. `npm run build` compiles and formats them.
 - **`npm test` plays the scenario**, with no renderer: Civilization's whole rule set is installed for the tests, and
   `packages/three-kingdoms/tests/lib/play.ts` loads the set's plugins in the order a host does, seats four computer
-  players, plays 40 turns, saves, loads the save in a fresh process and plays on to 280. It also checks the
-  description, the map, the colours, the names and the translations.
+  players, plays 41 turns, saves, loads the save in a fresh process and plays on to 280. It also checks the
+  description, the map (and that the generator still makes it), the colours, the names and the translations. The
+  two games take three or four minutes.
 - **`pnpm-workspace.yaml` isn't committed**: `npm run workspace` writes it, as CI does, before the first install. It
   holds pnpm's one-day wait for new releases, and the pins below.
 - **Civilization's packages come from GitHub, each pinned to a commit** in `package.json`. They name each other with

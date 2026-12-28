@@ -35,6 +35,11 @@ rest, and this assumes it.
 - **Trade comes from rivers, sea and roads, and research from trade.** A capital on open plain makes one trade and
   no research, whatever an advance costs. Put the opening cities beside River or Ocean, and lay roads on their Grassland and Plains with the description's
   `tileImprovements` (core-scenario 0.1.1).
+- **Make a map of a real place from a description, not by typing rows.** A hundred columns can't be typed straight,
+  and can't be reviewed. `tools/china.js` holds the coast, the regions, the rivers and the cities as longitudes and
+  latitudes, and `tools/make-map.js` makes the rows from it and refuses what a test would otherwise have to catch: a
+  river that doesn't reach the sea, a city on water or out of reach of its river. Commit the output, and have a test
+  make it again.
 - **The page shows what `game.requirements` says**, cut content included. Remove the entries whose subject or
   targets are gone, or Currency "leads to" Trade.
 - **A destroyed computer player comes back** (`civ1-game-end:player/defeated/respawn`) and a computer player's city
@@ -44,8 +49,18 @@ rest, and this assumes it.
 - **A person's new city has nothing to build first**: `civ1-unit:city/created/first-build-defender` looks for Militia,
   Musketeers and Riflemen. Give it the scenario's own.
 - **A computer player finds city sites only on land it has seen**, and a scenario's powers open with a garrison and no
-  explorers. Until everyone had seen the map, their Migrants wandered for twenty turns. Here the opening shows
-  everyone the whole map.
+  explorers. With nothing seen but what its cities and units see, it does expand, slowly: on this map a power's sixth
+  city came on turn 11 to 30, and it had seven to ten cities by turn 40. Show each power its own country as the
+  game opens (here every tile within six of one of its cities, some 550 to 670 of the map's 8,400) and the sixth
+  comes on turn 5 to 15 and it has eleven to thirteen by turn 40, which is what it does with the whole map seen.
+  The rest of the map stays dark.
+- **A calendar can count in half years.** core-scenario takes `yearsPerTurn: 0.5`, `game.year.value(2)` is 200.5,
+  and nothing in Civilization's rules minds: they only compare a year with another. The page prints the number.
+- **A computer player's turn costs what its units' path searches cost**, and those grow with the land a unit can
+  reach and with how far off its enemy is. Twenty cities and four powers on 8,400 tiles are quick until two powers
+  far apart go to war late in the game.
+- **Lay the roads by a path search, not a straight line.** On real terrain a straight line between two cities
+  crosses mountains and sea. The cheapest way over the land, with mountains dear, finds the passes.
 - **Nothing looks again at what a city is building.** A `Build` rule that stops allowing something doesn't stop a
   city already building it: `CityBuild#revalidate()` does, and only a finished Wonder calls it.
 - **Computer players build what they know.** They build Halberdiers and both buildings (by `BuildPriority`), and
@@ -76,7 +91,8 @@ A scenario can be played in its own repository, which is worth having before it 
 6. **Load in a fresh process**: the plugins, the same classes, `hydrate`, a client for each player, then the turn
    handed back to whoever was taking it.
 
-A whole game of 81 turns takes a few seconds this way.
+A game of 81 turns on a map of 40 by 30 took a few seconds this way, and one of 161 turns on 100 by 84, with twenty
+opening cities, takes a minute or two.
 
 ## The page
 

@@ -126,14 +126,19 @@ const registerGlue = (game) => {
     rules.register(new Seated_1.default(exports.OPENING_RULE, new Effect_1.default((world, players) => {
         try {
             (0, core_scenario_1.placeOpening)(scenario_1.default, game, world, players, glue);
-            // Everyone opens having seen the whole map, as a unit's sight would show it (`WHOLE_MAP_SEEN`).
-            const tiles = scenario_1.WHOLE_MAP_SEEN ? world.entries() : [];
+            // What everyone opens having seen, as a unit's sight would show it: the whole map (`WHOLE_MAP_SEEN`), or
+            //  the country round each power's own cities (`HOME_SEEN_WITHIN`).
             players.forEach((player) => {
-                const [playerWorld] = game.playerWorlds.getBy('player', player);
+                var _a, _b;
+                const [playerWorld] = game.playerWorlds.getBy('player', player), cities = (_b = (_a = (0, core_scenario_1.seatOf)(scenario_1.default, player)) === null || _a === void 0 ? void 0 : _a.cities) !== null && _b !== void 0 ? _b : [];
                 if (playerWorld === undefined) {
                     return;
                 }
-                const unseen = tiles.filter((tile) => !playerWorld.includes(tile));
+                const unseen = world
+                    .entries()
+                    .filter((tile) => !playerWorld.includes(tile) &&
+                    (scenario_1.WHOLE_MAP_SEEN ||
+                        cities.some(({ at }) => Math.max(Math.abs(at.x - tile.x()), Math.abs(at.y - tile.y())) <= scenario_1.HOME_SEEN_WITHIN)));
                 unseen.forEach((tile) => tile.clearYieldCache(player));
                 playerWorld.register(...unseen);
             });
