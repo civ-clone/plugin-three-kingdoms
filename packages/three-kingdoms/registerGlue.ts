@@ -4,6 +4,7 @@ import {
   Treaty,
   endRefused,
   placeOpening,
+  scenarioRuleIds,
   scenarioRules,
   seatOf,
 } from '@civ-clone/core-scenario';
@@ -33,6 +34,7 @@ import Seated from '@civ-clone/civ1-player/Rules/Seated';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
 import makeContact from '@civ-clone/base-diplomacy-interaction-contact/makeContact';
+import calendarRules from './calendar';
 import scenario, { HOME_SEEN_WITHIN, WHOLE_MAP_SEEN } from './scenario';
 
 /**
@@ -96,7 +98,15 @@ export const OPENING_RULE = 'three-kingdoms:players/seated/opening';
 export const registerGlue = (game: Game): void => {
   const rules = game.rules;
 
-  rules.register(...scenarioRules(scenario, game));
+  // core-scenario's map and start tiles, and the calendar from here: a game saved on the first map keeps its own.
+  const { year, lastYear } = scenarioRuleIds(scenario.id);
+
+  rules.register(
+    ...scenarioRules(scenario, game).filter(
+      (rule) => ![year, lastYear].includes(rule.id() ?? '')
+    ),
+    ...calendarRules(game)
+  );
 
   SWITCHED_OFF.forEach((id) => rules.disableById(id));
 

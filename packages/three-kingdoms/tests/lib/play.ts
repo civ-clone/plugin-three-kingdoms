@@ -196,6 +196,7 @@ const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
     require('@civ-clone/base-civilization-barbarian/Barbarian').default,
   { Attila } = require('@civ-clone/base-civilization-barbarian/Leaders'),
   { Gold } = require('@civ-clone/civ1-treasury/Yields'),
+  { playerObjectivesOf } = require('@civ-clone/core-objective'),
   { diplomacyDependencies } = require('../../registerGlue'),
   { scenario } = require('../../scenario'),
   Units = require('../../Units'),
@@ -307,6 +308,15 @@ const snapshot = (): any => {
       leader: named(player.civilization().leader()),
       barbarian: isBarbarian(player),
       gold: game.playerTreasuries.getByPlayerAndType(player, Gold).value(),
+      // What the player's client is sent of their objectives: each step, how it stands and when it was done.
+      objectives: playerObjectivesOf(player, game).map(
+        ({ id, status, completedTurn, progress }: any) => ({
+          id,
+          status,
+          completedTurn,
+          progress,
+        })
+      ),
       government: named(game.playerGovernments.getByPlayer(player).current()),
       advances: game.playerResearch
         .getByPlayer(player)
@@ -380,6 +390,8 @@ const yieldOf = (city: any, kind: string): number =>
 
 out.researchByTurn = {} as { [turn: number]: number[] };
 out.citiesByTurn = {} as { [turn: number]: number[] };
+out.goldByTurn = {} as { [turn: number]: number[] };
+out.tradeByTurn = {} as { [turn: number]: number[] };
 out.advancesByTurn = {} as { [turn: number]: number[] };
 out.migrants = { longestIdle: 0, idleOverThree: 0 };
 // How long each turn took, in milliseconds, and the most memory the process held, in megabytes.
@@ -673,6 +685,24 @@ engine.on('turn:start', (): void => {
     out.citiesByTurn[game.turn.value()] = game.players
       .entries()
       .map((player: any) => game.cities.getByPlayer(player).length);
+    out.goldByTurn[game.turn.value()] = game.players
+      .entries()
+      .map((player: any) =>
+        game.playerTreasuries.getByPlayerAndType(player, Gold).value()
+      );
+    // What each player's cities make in trade this turn, which taxes and research share.
+    out.tradeByTurn[game.turn.value()] = game.players
+      .entries()
+      .map((player: any) =>
+        Math.round(
+          game.cities
+            .getByPlayer(player)
+            .reduce(
+              (total: number, city: any) => total + yieldOf(city, 'Trade'),
+              0
+            )
+        )
+      );
 
     if (turnsPlayed === TURNS) {
       if (mode === 'play') {

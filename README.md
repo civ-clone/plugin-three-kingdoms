@@ -73,11 +73,13 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
   them.
 - **The map is unseen**, but for every tile within six of one of a power's opening cities (`HOME_SEEN_WITHIN` in
   `scenario.ts`): its own country, and a neighbour's city where it stands that near, as Chenliu and Ye do. `WHOLE_MAP_SEEN`, beside it, shows everyone everything. A computer player
-  looks for city sites only on land it has seen: with its own country seen it founds its sixth city on turn 5 to 15
-  and has eleven to thirteen by turn 40, as it does with the whole map seen, and with nothing seen it has seven to
-  ten.
+  looks for city sites only on land it has seen: with its own country seen it founds its sixth city on turn 5 to 16
+  and has eleven to fourteen by turn 40, much as it does with the whole map seen (ten to thirteen), and with nothing
+  seen its sixth comes on turn 11 to 31 and it has eight to eleven.
 - **The calendar.** Two turns a year from 200, the year Cao Cao and Yuan Shao fought at Guandu and Sun Quan
   succeeded his brother. The game ends with the turn in 280, the year Wu fell, with no winner: 161 turns.
+- **Wei has a storyline**, five steps from the history of 200 to 208, each open once the one before is done and each
+  worth a little gold: see [Wei's storyline](#weis-storyline). The other three powers have none yet.
 - **History is telescoped.** The powers carry the names of the states their founders' successors proclaimed between
   220 and 229. Cao Cao's cities and Yuan Shao's are what each held in 200: the middle of the plain for one, and the
   four provinces north of the Yellow River for the other, whose power was gone by 207. Sun Quan has what he
@@ -183,10 +185,55 @@ In `packages/three-kingdoms`:
 | `registerCivilizations.ts`                    | Its civilizations in, Civilization's out                                                                                         |
 | `registerContent.ts`                          | The advances kept, the units and buildings with their rules and numbers, and a strategy that has computer players build Migrants |
 | `registerGlue.ts`                             | core-scenario's rules, what is switched off, and the opening placed once everyone is seated                                      |
+| `calendar.ts`                                 | The year of a turn and the game's last turn, by the map the game is on: a save made on the first map keeps the first calendar    |
+| `objectives.ts`                               | Wei's storyline, as data, and the rules that set it to Wei's player and check it when a city changes hands                       |
 | `register.ts`, `index.ts`                     | All of it, into the default game, as the plugin is loaded                                                                        |
 
 If the opening can't be placed (a seat nobody was given, say), the game is ended before its first turn for the reason
 `scenario-refused`, which `ui-three-kingdoms` words. The engine doesn't stop a game that is over: its host does.
+
+## Wei's storyline
+
+The storyline is built on [core-objective](https://github.com/civ-clone/core-objective): each step is plain data in
+`objectives.ts` (an id, a condition the engine reads from the game, what must be done first, and a reward in gold),
+and core-objective keeps each player's record of it, checks it, saves it and sends it to the player's client.
+
+| Id                                   | Done when Wei…                                                                      | Gold |
+| ------------------------------------ | ----------------------------------------------------------------------------------- | ---- |
+| `three-kingdoms-wei-hold-the-river`  | still holds Xuchang, Luoyang and Chenliu in 202 (turn 5), or holds them again later | 50   |
+| `three-kingdoms-wei-take-ye`         | holds Ye, Hebei's capital                                                           | 75   |
+| `three-kingdoms-wei-take-nanpi`      | holds Nanpi                                                                         | 75   |
+| `three-kingdoms-wei-unite-the-north` | holds all five cities Hebei opens with: Ye, Nanpi, Jinyang, Ji and Linzi            | 150  |
+| `three-kingdoms-wei-march-south`     | holds any one of the five cities Wu opens with                                      | 150  |
+
+- **The history.** Cao Cao held Yuan Shao at Guandu in 200, and Yuan Shao died in 202. Cao Cao took Ye from Yuan
+  Shang in 204 and Nanpi from Yuan Tan in 205, had the whole north by 207, and marched south in 208, where his fleet
+  was burned at the Red Cliffs. The last step asks for what he never managed.
+- **A city is named by its tile**, read from the scenario's own description, and never by its name: whoever holds a
+  city can rename it. A city founded on the tile of one that was destroyed counts.
+- **A step is done on the turn its city is taken.** core-objective checks a player's objectives at the start of
+  each of their turns. The plugin also checks at once when a city is founded, captured or handed over, for whoever
+  gained it and whoever lost it. A step whose city is already held is done the moment the step before it is.
+- **The rewards are small.** In the computer's hands a power's cities make about 16 trade a turn as the game opens,
+  45 by turn 60 and 140 by the end, of which about half is taxes, and it keeps 100 to 350 gold in hand. Each reward
+  is a few turns' taxes at the time it is likely to be earned, and the five together are 500.
+- **Whoever plays Wei has it**, a person or the computer, from the rule that runs once everyone is seated. A
+  computer player does nothing about its objectives: in my test games it holds the river line, and never takes Ye.
+- **The text is the page's.** `ui-three-kingdoms/translations/en.ts` has, for each id, `Objectives.<id>.title`,
+  `Objectives.<id>.story` (shown while it is the step in hand) and `Objectives.<id>.completed`.
+- **A save holds the records** and nothing of what a step asks, so the definitions go into the game as the plugin
+  loads, for a new game and for a load alike, and a save made in the middle of the chain loads as it was. Nothing
+  here keeps hold of a game: the rules ask core-objective which game a player is in, so two games in one process
+  each have their own.
+- **A save made before the storyline** loads with none.
+
+## Saves from the first map
+
+The scenario was first played on a map of 40 tiles by 30 (`three-kingdoms-test-map`), a year a turn, ending with
+turn 81. A save made then still loads, and is played out on that calendar: `calendar.ts` reads the map's id from the
+loaded world (`World#generatorId()`) and answers with the year, and the last turn, that go with it. Without that it
+would load into the present calendar, decades back, with 80 turns added. It has no storyline, and its powers keep
+the cities they had.
 
 ## The map
 
@@ -228,9 +275,9 @@ If the opening can't be placed (a seat nobody was given, say), the game is ended
   no last-seen copy of a tile. With `WHOLE_MAP_SEEN` on, every power's units can be seen wherever the page draws
   the tile again.
 - **Late turns are slow when the powers are at war.** With four computer players, in Node, a turn takes a tenth of
-  a second at the start and a quarter to a third in the middle of the game. Over the last twenty turns, with 420 to
-  580 units on the map, it averaged half a second to a second and a half in my test games, and the slowest took 2.9
-  seconds. Most of that is computer players' units looking for a way to an enemy city: the path search has no
+  a second at the start and a quarter in the middle of the game. Over the last twenty turns, with 470 to 570 units
+  on the map, it averaged half a second to a second in my latest test games, and the slowest turn I have measured
+  took 2.9 seconds. A whole game of 161 turns takes about a minute. Most of that is computer players' units looking for a way to an enemy city: the path search has no
   sense of direction, and covers much of the country each time. A map of 75 by 63 was no quicker.
 - **Computer players' plans are kept in base-strategy-ai's one `memoryRegistry`**, which is the process's and not
   the game's. The rule that asks whether a site is left for Migrants reads it, so it is right for one game in a
@@ -256,9 +303,10 @@ npm test
   packages from GitHub. `npm run build` compiles and formats them.
 - **`npm test` plays the scenario**, with no renderer: Civilization's whole rule set is installed for the tests, and
   `packages/three-kingdoms/tests/lib/play.ts` loads the set's plugins in the order a host does, seats four computer
-  players, plays 41 turns, saves, loads the save in a fresh process and plays on to 280. It also checks the
-  description, the map (and that the generator still makes it), the colours, the names and the translations. The
-  two games take three or four minutes.
+  players, plays 41 turns, saves, loads the save in a fresh process and plays on to 280. It loads a save made on
+  the first map and plays that to its own end. It also checks the description, the map (and that the generator
+  still makes it), the storyline (in small games made in the test's own process, where Wei is handed the cities),
+  the colours, the names and the translations. The games take three or four minutes.
 - **`pnpm-workspace.yaml` isn't committed**: `npm run workspace` writes it, as CI does, before the first install. It
   holds pnpm's one-day wait for new releases, and the pins below.
 - **Civilization's packages come from GitHub, each pinned to a commit** in `package.json`. They name each other with

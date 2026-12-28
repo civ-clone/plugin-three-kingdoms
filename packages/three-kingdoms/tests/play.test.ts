@@ -6,7 +6,9 @@ import {
   TOWER_SHIP_CAPACITY,
   UNITS,
 } from '../registerContent';
+import { FIRST_MAP_ID } from '../calendar';
 import { SWITCHED_OFF } from '../registerGlue';
+import { WEI_OBJECTIVES } from '../objectives';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import {
   FIRST_YEAR,
@@ -18,8 +20,9 @@ import {
 import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
 import { execFileSync } from 'child_process';
 import { expect } from 'chai';
+import { gunzipSync } from 'zlib';
 import { join } from 'path';
-import { mkdtempSync } from 'fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import roster from '../roster';
 import { tmpdir } from 'os';
 
@@ -211,6 +214,54 @@ const SAVE_AFTER = 41,
         ['Hebei', 'Wu', PEACE],
         ['Shu', 'Wu', PEACE],
       ]);
+    });
+
+    it('sets Wei its storyline as the game opens and nobody else any, has the line held in 202, and keeps every step as it stood through the save and to the end', (): void => {
+      const objectivesOf = (snapshot: any, who: string): any[] =>
+          snapshot.players.find(({ civilization }: any) => civilization === who)
+            .objectives,
+        ids = WEI_OBJECTIVES.map(({ id }) => id);
+
+      expect(
+        objectivesOf(played.opening, 'Wei').map(({ id, status }: any) => [
+          id,
+          status,
+        ])
+      ).to.eql(ids.map((id, index) => [id, index === 0 ? 'active' : 'locked']));
+      ['Hebei', 'Shu', 'Wu'].forEach((who): void =>
+        [played.opening, played.last, loaded.loaded, loaded.last].forEach(
+          (snapshot) => expect(objectivesOf(snapshot, who), who).to.eql([])
+        )
+      );
+
+      // The first step: Wei's three border cities still its own in 202, which is turn 5.
+      expect(objectivesOf(played.last, 'Wei')[0]).to.deep.include({
+        status: 'complete',
+        completedTurn: 1 + 2 * TURNS_PER_YEAR,
+      });
+      expect(objectivesOf(loaded.loaded, 'Wei')).to.eql(
+        objectivesOf(played.last, 'Wei')
+      );
+
+      // To the end: what was done stays done, on the turn it was done, and no step is done before the one it needs.
+      const before = objectivesOf(played.last, 'Wei'),
+        after = objectivesOf(loaded.last, 'Wei');
+
+      expect(after.map(({ id }: any) => id)).to.eql(ids);
+      after.forEach(({ status, completedTurn }: any, index: number): void => {
+        expect(status).to.be.oneOf(['locked', 'active', 'complete']);
+
+        if (before[index].status === 'complete') {
+          expect([status, completedTurn]).to.eql([
+            'complete',
+            before[index].completedTurn,
+          ]);
+        }
+
+        if (index > 0 && after[index - 1].status !== 'complete') {
+          expect(status).to.equal('locked');
+        }
+      });
     });
 
     it(`plays ${SAVE_AFTER} turns with nothing going wrong, and nothing of Civilization's entering play`, (): void => {
@@ -441,6 +492,63 @@ const SAVE_AFTER = 41,
       expect(loaded.over[0].year).to.equal(LAST_YEAR);
       expect(loaded.over[0].winner).to.equal(null);
     });
+  });
+});
+
+describe('three-kingdoms: a save made on the first map', function (): void {
+  this.timeout(PROCESS_TIMEOUT + 60000);
+
+  // Made by the scenario as it first was (40 tiles by 30, a year a turn), after 60 turns: turn 61, in 260.
+  const FIXTURE = join(__dirname, 'fixtures', 'first-map-turn-61.json.gz');
+
+  let loaded: any, saved: any;
+
+  before((): void => {
+    const file = join(
+        mkdtempSync(join(tmpdir(), 'three-kingdoms-')),
+        'save.json'
+      ),
+      written = gunzipSync(readFileSync(FIXTURE)).toString('utf8');
+
+    ({ saved } = JSON.parse(written));
+    writeFileSync(file, written);
+
+    loaded = play(1, 'load', file, 40);
+  });
+
+  it('loads as the game it was, in the year it was saved in', (): void => {
+    expect(loaded.loadFailures).to.eql([]);
+    expect([saved.turn, saved.year]).to.eql([61, 260]);
+    expect([loaded.loaded.turn, loaded.loaded.year]).to.eql([61, 260]);
+    expect(loaded.loaded.world).to.deep.include({
+      generatorId: FIRST_MAP_ID,
+      width: 40,
+      height: 30,
+    });
+    expect(
+      loaded.loaded.players.map(({ civilization, gold, cities }: any) => ({
+        civilization,
+        gold,
+        cities: cities.map(({ name }: any) => name),
+      }))
+    ).to.eql(saved.players);
+    expect(loaded.loaded.ruleSetProblems).to.eql([]);
+  });
+
+  it('has no storyline, as it was begun before there was one', (): void => {
+    [loaded.loaded, loaded.last].forEach((snapshot) =>
+      snapshot.players.forEach(({ civilization, objectives }: any) =>
+        expect(objectives, civilization).to.eql([])
+      )
+    );
+  });
+
+  it('plays on a year a turn, and ends in 280 with its 81st turn', (): void => {
+    expect(loaded.timedOut).to.equal(undefined);
+    expect(unexpected(loaded.problems)).to.eql([]);
+    expect(loaded.over).to.eql([
+      { reason: LAST_YEAR_REASON, winner: null, turn: 81, year: LAST_YEAR },
+    ]);
   });
 });
 

@@ -3,6 +3,7 @@ import * as Improvements from '@civ-clone/three-kingdoms/CityImprovements';
 import * as Leaders from '@civ-clone/three-kingdoms/Leaders';
 import * as Units from '@civ-clone/three-kingdoms/Units';
 import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
+import { WEI_OBJECTIVES } from '@civ-clone/three-kingdoms/objectives';
 import { expect } from 'chai';
 import i18next from 'i18next';
 import { readFileSync } from 'fs';
@@ -96,6 +97,43 @@ describe('ui-three-kingdoms translations', (): void => {
         true
       )
     );
+  });
+
+  it('give every step of a storyline a title, its story and what is said when it is done', (): void => {
+    const sentences = (text: string): number =>
+      text.split(/[.!?](?:\s|$)/).filter((part) => part.trim() !== '').length;
+
+    expect(WEI_OBJECTIVES).to.have.lengthOf(5);
+
+    WEI_OBJECTIVES.forEach(({ id }): void => {
+      ['title', 'story', 'completed'].forEach((key): void =>
+        expect(
+          i18next.exists(`Objectives.${id}.${key}`),
+          `Objectives.${id}.${key}`
+        ).to.equal(true)
+      );
+
+      // A few words, two or three sentences, and one or two.
+      expect(
+        i18next.t(`Objectives.${id}.title`).split(' ').length,
+        id
+      ).to.be.within(2, 7);
+      expect(sentences(i18next.t(`Objectives.${id}.story`)), id).to.be.within(
+        2,
+        3
+      );
+      expect(
+        sentences(i18next.t(`Objectives.${id}.completed`)),
+        id
+      ).to.be.within(1, 2);
+    });
+
+    // And none for an id nothing defines: i18next keeps the keys nested, by id.
+    expect(
+      Object.keys(
+        (i18next.getResourceBundle('en', 'default') as any).Objectives
+      )
+    ).to.have.members(WEI_OBJECTIVES.map(({ id }) => id));
   });
 
   it('say “tile”, never “square”, and use no American spelling the page would have to correct', (): void => {

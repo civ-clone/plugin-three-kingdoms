@@ -50,9 +50,9 @@ rest, and this assumes it.
   Musketeers and Riflemen. Give it the scenario's own.
 - **A computer player finds city sites only on land it has seen**, and a scenario's powers open with a garrison and no
   explorers. With nothing seen but what its cities and units see, it does expand, slowly: on this map a power's sixth
-  city came on turn 11 to 30, and it had seven to ten cities by turn 40. Show each power its own country as the
+  city came on turn 11 to 31, and it had eight to eleven cities by turn 40. Show each power its own country as the
   game opens (here every tile within six of one of its cities, some 550 to 670 of the map's 8,400) and the sixth
-  comes on turn 5 to 15 and it has eleven to thirteen by turn 40, which is what it does with the whole map seen.
+  comes on turn 5 to 16 and it has eleven to fourteen by turn 40, which is what it does with the whole map seen.
   The rest of the map stays dark.
 - **A calendar can count in half years.** core-scenario takes `yearsPerTurn: 0.5`, `game.year.value(2)` is 200.5,
   and nothing in Civilization's rules minds: they only compare a year with another. The page prints the number.
@@ -68,6 +68,47 @@ rest, and this assumes it.
   needs more than a `Build` rule before they want it (civ-clone/web-renderer#2365).
 - **A game that reaches its last year ends for the reason `scenario-ended`** (core-scenario 0.1.1). The scenario's
   UI package words it: `GameOver.scenario-ended.title` and `.body`, and `HallOfFame.reason.scenario-ended`.
+
+## Objectives
+
+A storyline is a chain of [core-objective](https://github.com/civ-clone/core-objective)'s objectives. What I found
+putting Wei's together:
+
+- **Register, define, and only then assign.** `registerObjectives(game, { gold })` and `defineObjectives(game, ...)`
+  run as the plugin loads, on a new game and on a load alike: a save holds each player's records and none of the
+  definitions. `assignObjectives(player, { group })` goes in a `Seated` rule, which only a new game processes.
+- **Find the seat with core-scenario's `seatOf(scenario, player)`**, so whoever plays the power is set its story,
+  a person or the computer. A computer player's objectives complete like anyone's, and it does nothing about them.
+- **Name a city by its tile, from the description.** `{ type: 'city-held', at }` takes the tile, as a city can be
+  renamed. Read `at` from the seat's own `cities` and nothing has to be typed twice, or kept in step with the map.
+- **Check when the thing happens.** Objectives are otherwise checked at the start of a player's turn, so a city
+  taken this turn would complete its step next turn. `evaluateObjectives(player)` in a `Created`, `Captured` and
+  `Transferred` rule of core-city's does it at once. By the time `Captured` is processed the city is the captor's.
+- **Keep no game in a rule.** `assignObjectives` and `evaluateObjectives` find the game a player is in themselves.
+  A rule that kept the game the plugin loaded into would read the wrong one where two games share their rules
+  (core-save-game's `gameForLoad`). For that case too, register your rules only if their ids aren't there already.
+- **Ids are what the page words a step by**, and what a save names it by, so they can't change afterwards. Keep
+  them to lower-case words joined by hyphens if they are to be translation keys: i18next splits a key at each dot.
+- **A step that needs only time is done whatever the player does.** "Still hold these cities in 202" is `all-of`
+  the cities and a `year-reached`: it waits for the year, and for the cities if one was lost.
+- **Size the rewards against what a power makes.** Measure it in a played game: gold in hand each turn, and what
+  the cities make. Here that was 8 to 70 gold a turn across the game, and the rewards are 50 to 150.
+- **Test it in the test's own process.** A bare `Game` with a rule that registers each new city, the calendar's
+  rules and the storyline is enough: seat the players, make the opening cities, `city.capture(player)`, and read
+  `playerObjectivesOf(player, game)`. Two such games side by side show that neither reads the other, and `save`
+  and `hydrate` into a third show the chain picking up where it was.
+
+## When the scenario changes under a save
+
+- **A save names its map** (`World#generatorId()`, the fixed map's `id`), so give a new map a new id. A save from
+  the old one then says so, and whatever went with that map can be kept for it: here the calendar, which went
+  from a year a turn to two turns a year.
+- **core-scenario's calendar rules read the scenario's one calendar.** To run an old save on the old one, leave
+  those two rules out (`scenarioRuleIds(id).year` and `.lastYear`) and register your own under the same ids, which
+  pick the calendar by the map of the game's world. A `Year` rule is given only the turn, so it has to keep the game
+  it was registered in, as core-scenario's own last-year rule does.
+- **Keep a real old save as a fixture.** Make it from the commit that had the old map, and have a test load it with
+  today's code, and play it to its end.
 
 ## Testing without the renderer
 
@@ -92,12 +133,13 @@ A scenario can be played in its own repository, which is worth having before it 
    handed back to whoever was taking it.
 
 A game of 81 turns on a map of 40 by 30 took a few seconds this way, and one of 161 turns on 100 by 84, with twenty
-opening cities, takes a minute or two.
+opening cities, takes about a minute.
 
 ## The page
 
 - **Translations**: `PluginSet.<id>` names the rule set, in the `default` namespace beside
-  `GameOver.<reason>.title` and `.body`.
+  `GameOver.<reason>.title` and `.body`. An objective's words are there too, by its id: `Objectives.<id>.title`,
+  `.story` and `.completed`.
 - **Art.** A plugin says "draw this unit as that one" on the 2D maps by registering `spriteAliases`
   (`@civ-clone/ui-assets/lib/pluginArt`): its sprite's name, the class in lower case, with Civilization's to draw
   in its place. Where a pack has none of them, a unit is a disc in its player's colours with its initial. The 3D

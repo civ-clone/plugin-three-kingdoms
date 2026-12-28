@@ -48,6 +48,7 @@ const RuleIds_4 = require("@civ-clone/civ1-goody-hut/RuleIds");
 const RuleIds_5 = require("@civ-clone/civ1-player/RuleIds");
 const Seated_1 = __importDefault(require("@civ-clone/civ1-player/Rules/Seated"));
 const makeContact_1 = __importDefault(require("@civ-clone/base-diplomacy-interaction-contact/makeContact"));
+const calendar_1 = __importDefault(require("./calendar"));
 const scenario_1 = __importStar(require("./scenario"));
 /**
  * The rules of Civilization's that the scenario switches off, by id. `disableById` throws for an id that isn't
@@ -107,7 +108,9 @@ exports.OPENING_RULE = 'three-kingdoms:players/seated/opening';
  */
 const registerGlue = (game) => {
     const rules = game.rules;
-    rules.register(...(0, core_scenario_1.scenarioRules)(scenario_1.default, game));
+    // core-scenario's map and start tiles, and the calendar from here: a game saved on the first map keeps its own.
+    const { year, lastYear } = (0, core_scenario_1.scenarioRuleIds)(scenario_1.default.id);
+    rules.register(...(0, core_scenario_1.scenarioRules)(scenario_1.default, game).filter((rule) => { var _a; return ![year, lastYear].includes((_a = rule.id()) !== null && _a !== void 0 ? _a : ''); }), ...(0, calendar_1.default)(game));
     exports.SWITCHED_OFF.forEach((id) => rules.disableById(id));
     const diplomacy = () => (0, exports.diplomacyDependencies)(game), glue = {
         makeContact: (player, other) => {
