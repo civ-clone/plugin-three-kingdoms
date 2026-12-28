@@ -186,10 +186,8 @@ const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
   { typeNameOf } = require('@civ-clone/core-data-object/DataObject'),
   { treatyLevel } = require('@civ-clone/base-diplomacy/lib/treatyLevel'),
   Player = require('@civ-clone/core-player/Player').default,
-  // The class every client extends, found from a package that has it: this repository names no client of its own.
-  Client = require(require.resolve('@civ-clone/core-client/Client', {
-    paths: [require.resolve('@civ-clone/simple-ai-client/SimpleAIClient')],
-  })).default,
+  City = require('@civ-clone/core-city/City').default,
+  Client = require('@civ-clone/core-client/Client').default,
   SimpleAIClient =
     require('@civ-clone/simple-ai-client/SimpleAIClient').default,
   BarbarianClient =
@@ -347,11 +345,13 @@ const snapshot = (): any => {
       gold: game.playerTreasuries.getByPlayerAndType(player, Gold).value(),
       // What the player's client is sent of their objectives: each step, how it stands and when it was done.
       objectives: playerObjectivesOf(player, game).map(
-        ({ id, status, completedTurn, progress }: any) => ({
+        ({ id, status, completedTurn, progress, condition }: any) => ({
           id,
           status,
           completedTurn,
           progress,
+          // Which cities it is about, by id, and what the page is told each is called.
+          condition,
         })
       ),
       government: named(game.playerGovernments.getByPlayer(player).current()),
@@ -598,6 +598,9 @@ let started = false,
 //  at the start of its turn, in the order given.
 // - `{ turn, take: 'Ye', by: 'Wei' }`: the city on the tile where the scenario opens `take` is captured by `by`, as
 //    `City#capture` has it, with everything Civilization's rules do to a captured city.
+// - `{ turn, destroy: 'Ye', by: 'Shu' }`: that city is destroyed, as `City#destroy` has it.
+// - `{ turn, found: 'Ye', by: 'Hebei', name: 'Ye' }`: `by` founds a city called `name` on that tile, where none
+//    stands.
 // - `{ turn, defeat: 'Wei', by: 'Hebei' }`: every city of the power is captured by `by`, and its units are destroyed.
 // What each did is told in `script`: the city's size before and after, whether it still stands, the person's gold
 //  before and after, and how each of their objectives stands.
@@ -605,6 +608,9 @@ type Step = {
   turn: number;
   by: string;
   take?: string;
+  destroy?: string;
+  found?: string;
+  name?: string;
   defeat?: string;
 };
 
@@ -645,11 +651,39 @@ const runScript = (): void =>
       if (step.take !== undefined) {
         const city = cityOn(step.take);
 
+        told.city = city.id();
         told.from = civilizationOf(city.player());
         told.size = [sizeOf(city)];
         city.capture(by);
         told.size.push(sizeOf(city));
         told.destroyed = city.destroyed();
+        told.holder = civilizationOf(city.player());
+      }
+
+      if (step.destroy !== undefined) {
+        const city = cityOn(step.destroy);
+
+        told.city = city.id();
+        city.destroy(by);
+        told.destroyed = city.destroyed();
+        told.standing = cityOn(step.destroy) !== undefined;
+      }
+
+      if (step.found !== undefined) {
+        const { at } = scenario.seats
+            .flatMap((seat: any) => seat.cities)
+            .find((city: any) => city.name === step.found),
+          [anyCity] = game.cities.entries(),
+          city = new City(
+            by,
+            anyCity.tile().map().get(at.x, at.y),
+            step.name ?? step.found,
+            game.rules,
+            game.workedTiles
+          );
+
+        told.city = city.id();
+        told.registered = game.cities.entries().includes(city);
         told.holder = civilizationOf(city.player());
       }
 

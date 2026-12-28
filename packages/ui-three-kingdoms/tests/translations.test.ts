@@ -3,7 +3,7 @@ import * as Improvements from '@civ-clone/three-kingdoms/CityImprovements';
 import * as Leaders from '@civ-clone/three-kingdoms/Leaders';
 import * as Units from '@civ-clone/three-kingdoms/Units';
 import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
-import { WEI_OBJECTIVES } from '@civ-clone/three-kingdoms/objectives';
+import { WEI_STEPS } from '@civ-clone/three-kingdoms/objectives';
 import { expect } from 'chai';
 import i18next from 'i18next';
 import { readFileSync } from 'fs';
@@ -103,9 +103,9 @@ describe('ui-three-kingdoms translations', (): void => {
     const sentences = (text: string): number =>
       text.split(/[.!?](?:\s|$)/).filter((part) => part.trim() !== '').length;
 
-    expect(WEI_OBJECTIVES).to.have.lengthOf(5);
+    expect(WEI_STEPS).to.have.lengthOf(5);
 
-    WEI_OBJECTIVES.forEach(({ id }): void => {
+    WEI_STEPS.forEach(({ id }): void => {
       ['title', 'story', 'completed'].forEach((key): void =>
         expect(
           i18next.exists(`Objectives.${id}.${key}`),
@@ -133,7 +133,7 @@ describe('ui-three-kingdoms translations', (): void => {
       Object.keys(
         (i18next.getResourceBundle('en', 'default') as any).Objectives
       )
-    ).to.have.members(WEI_OBJECTIVES.map(({ id }) => id));
+    ).to.have.members(WEI_STEPS.map(({ id }) => id));
   });
 
   it('say “tile”, never “square”, and use no American spelling the page would have to correct', (): void => {

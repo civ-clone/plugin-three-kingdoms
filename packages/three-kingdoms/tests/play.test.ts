@@ -7,7 +7,7 @@ import {
   UNITS,
 } from '../registerContent';
 import { SWITCHED_OFF } from '../registerGlue';
-import { WEI_OBJECTIVES } from '../objectives';
+import { WEI_STEPS } from '../objectives';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import {
   FIRST_YEAR,
@@ -446,7 +446,7 @@ describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function
   this.timeout(2 * PROCESS_TIMEOUT + 90000);
 
   const PERSON = { THREE_KINGDOMS_PERSON: 'Wei' },
-    [HOLD, YE, NANPI, NORTH, SOUTH] = WEI_OBJECTIVES,
+    [HOLD, YE, NANPI, NORTH, SOUTH] = WEI_STEPS,
     wei = (snapshot: any): any =>
       snapshot.players.find(({ civilization }: any) => civilization === 'Wei'),
     statuses = (objectives: any[]): string[] =>
@@ -497,10 +497,7 @@ describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function
     expect(
       wei(played.opening).objectives.map(({ id, status }: any) => [id, status])
     ).to.eql(
-      WEI_OBJECTIVES.map(({ id }, index) => [
-        id,
-        index === 0 ? 'active' : 'locked',
-      ])
+      WEI_STEPS.map(({ id }, index) => [id, index === 0 ? 'active' : 'locked'])
     );
     played.opening.players
       .filter(({ civilization }: any) => civilization !== 'Wei')
@@ -529,9 +526,7 @@ describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function
 
     expect([retaken.size, retaken.holder]).to.eql([[2, 1], 'Wei']);
     expect(retaken.objectives[0]).to.eql(['complete', 6]);
-    expect(retaken.gold[1] - retaken.gold[0]).to.be.at.least(
-      HOLD.reward!.gold!
-    );
+    expect(retaken.gold[1] - retaken.gold[0]).to.be.at.least(HOLD.gold);
   });
 
   it('has Ye taken on the turn Wei captures it, the city a citizen smaller, with the reward', (): void => {
@@ -546,7 +541,7 @@ describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function
       ['complete', 7],
       ['active', null],
     ]);
-    expect(taken.gold[1] - taken.gold[0]).to.be.at.least(YE.reward!.gold!);
+    expect(taken.gold[1] - taken.gold[0]).to.be.at.least(YE.gold);
   });
 
   it('pays nothing for a city taken while its step is locked, and moves on when a city of one citizen is destroyed in the taking', (): void => {
@@ -561,7 +556,7 @@ describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function
       'locked',
     ]);
     // What a captured city yields in plunder, and no reward.
-    expect(early.gold[1] - early.gold[0]).to.be.lessThan(NANPI.reward!.gold!);
+    expect(early.gold[1] - early.gold[0]).to.be.lessThan(NANPI.gold);
 
     expect([razed.size, razed.destroyed]).to.eql([[1, 0], true]);
     expect(razed.objectives.slice(0, 4)).to.eql([
@@ -570,7 +565,7 @@ describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function
       ['complete', 8],
       ['active', null],
     ]);
-    expect(razed.gold[1] - razed.gold[0]).to.be.at.least(NANPI.reward!.gold!);
+    expect(razed.gold[1] - razed.gold[0]).to.be.at.least(NANPI.gold);
     // Nothing stands at Nanpi afterwards.
     played.last.players.forEach(({ cities }: any) =>
       expect(cities.map(({ name }: any) => name)).to.not.include('Nanpi')
@@ -594,17 +589,15 @@ describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function
       chaisang = step(loaded, 13, 'Chaisang', 'Wei');
 
     expect(ji.objectives[3]).to.eql(['active', null]);
-    expect(ji.gold[1] - ji.gold[0]).to.be.lessThan(NORTH.reward!.gold!);
+    expect(ji.gold[1] - ji.gold[0]).to.be.lessThan(NORTH.gold);
     expect(linzi.objectives.slice(3)).to.eql([
       ['complete', 12],
       ['active', null],
     ]);
-    expect(linzi.gold[1] - linzi.gold[0]).to.be.at.least(NORTH.reward!.gold!);
+    expect(linzi.gold[1] - linzi.gold[0]).to.be.at.least(NORTH.gold);
     expect(chaisang.from).to.equal('Wu');
     expect(chaisang.objectives[4]).to.eql(['complete', 13]);
-    expect(chaisang.gold[1] - chaisang.gold[0]).to.be.at.least(
-      SOUTH.reward!.gold!
-    );
+    expect(chaisang.gold[1] - chaisang.gold[0]).to.be.at.least(SOUTH.gold);
 
     // At the end every step is done, on the turn it was done, and there is one record of each.
     expect(loaded.last.turn).to.be.greaterThan(13);
@@ -615,14 +608,100 @@ describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function
         completedTurn,
       ])
     ).to.eql(
-      WEI_OBJECTIVES.map(({ id }, index) => [
+      WEI_STEPS.map(({ id }, index) => [
         id,
         'complete',
         [6, 7, 8, 12, 13][index],
       ])
     );
     expect(loaded.last.objectiveRecords).to.eql(
-      WEI_OBJECTIVES.map(({ id }) => [id, 'complete'])
+      WEI_STEPS.map(({ id }) => [id, 'complete'])
+    );
+  });
+});
+
+describe('three-kingdoms: a city of the storyline destroyed, and another founded where it stood', function (): void {
+  this.timeout(2 * PROCESS_TIMEOUT + 90000);
+
+  const PERSON = { THREE_KINGDOMS_PERSON: 'Wei' },
+    wei = (snapshot: any): any =>
+      snapshot.players.find(({ civilization }: any) => civilization === 'Wei');
+
+  let played: any, loaded: any;
+
+  before((): void => {
+    const file = join(
+      mkdtempSync(join(tmpdir(), 'three-kingdoms-')),
+      'save.json'
+    );
+
+    played = play(1, 'play', file, 7, {
+      ...PERSON,
+      THREE_KINGDOMS_SCRIPT: JSON.stringify([
+        // Ye is destroyed while its step is still locked, and Hebei founds a city on its tile and calls it Ye.
+        { turn: 3, destroy: 'Ye', by: 'Hebei' },
+        { turn: 3, found: 'Ye', by: 'Hebei', name: 'Ye' },
+        // After 202 has opened (turn 5), Wei takes the new city.
+        { turn: 6, take: 'Ye', by: 'Wei' },
+      ]),
+    });
+    loaded = play(1, 'load', file, 2, PERSON);
+  });
+
+  it('has the step done for the Ye that is gone, as soon as it opens, and the new city is not Ye', (): void => {
+    const [destroyed, founded, taken] = played.script,
+      [, ye] = wei(played.last).objectives;
+
+    expect([destroyed.destroyed, destroyed.standing]).to.eql([true, false]);
+    expect([founded.registered, founded.holder]).to.eql([true, 'Hebei']);
+    expect(founded.city).to.not.equal(destroyed.city);
+    // Locked still, with the line not yet held.
+    expect(founded.objectives.slice(0, 2)).to.eql([
+      ['active', null],
+      ['locked', null],
+    ]);
+
+    // The step names the city that was placed, which is gone, and is told its name.
+    expect(ye.condition).to.eql({
+      type: 'city-held',
+      city: destroyed.city,
+      orDestroyed: true,
+      name: 'Ye',
+    });
+    // Done with the first step, on turn 5, while Hebei held the city called Ye that stands there.
+    expect([ye.status, ye.completedTurn]).to.eql(['complete', 5]);
+
+    // Taking the new city is taking another city: nothing is done by it, and nothing paid but its plunder.
+    expect([taken.city, taken.from, taken.holder]).to.eql([
+      founded.city,
+      'Hebei',
+      'Wei',
+    ]);
+    expect(taken.objectives.slice(0, 3)).to.eql([
+      ['complete', 5],
+      ['complete', 5],
+      ['active', null],
+    ]);
+    expect(taken.gold[1] - taken.gold[0]).to.be.lessThan(WEI_STEPS[1]!.gold);
+    expect(unexpected(played.problems)).to.eql([]);
+  });
+
+  it('names the same cities after a save and a load', (): void => {
+    expect(loaded.loadFailures).to.eql([]);
+    expect(unexpected(loaded.problems)).to.eql([]);
+    expect(
+      loaded.sameAsSaved,
+      JSON.stringify(loaded.savedWas ?? null)
+    ).to.equal(true);
+    [loaded.loaded, loaded.last].forEach((snapshot) =>
+      expect(
+        wei(snapshot).objectives.map(({ condition }: any) => condition)
+      ).to.eql(
+        wei(played.last).objectives.map(({ condition }: any) => condition)
+      )
+    );
+    expect(wei(loaded.last).objectives[1].condition.city).to.equal(
+      played.script[0].city
     );
   });
 });
@@ -672,11 +751,11 @@ describe('three-kingdoms: a person’s Wei destroyed in the middle of its storyl
     ).to.not.include('Wei');
     // The records outlive their player.
     expect(played.last.objectiveRecords).to.eql([
-      [WEI_OBJECTIVES[0].id, 'complete'],
-      [WEI_OBJECTIVES[1].id, 'complete'],
-      [WEI_OBJECTIVES[2].id, 'active'],
-      [WEI_OBJECTIVES[3].id, 'locked'],
-      [WEI_OBJECTIVES[4].id, 'locked'],
+      [WEI_STEPS[0].id, 'complete'],
+      [WEI_STEPS[1].id, 'complete'],
+      [WEI_STEPS[2].id, 'active'],
+      [WEI_STEPS[3].id, 'locked'],
+      [WEI_STEPS[4].id, 'locked'],
     ]);
   });
 

@@ -179,17 +179,17 @@ core-scenario's `keepOnlyContent` and `removeContent`, so a save still knows the
 
 In `packages/three-kingdoms`:
 
-| File                                          | What it holds                                                                                                                                 |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scenario.ts`                                 | The description, as data: the seats, the opening position, its roads, the calendar, and what is seen                                          |
-| `map.ts`                                      | The map, and the tile each opening city is on. Made by `tools/make-map.js`: not edited by hand                                                |
-| `Civilizations.ts`, `Leaders.ts`, `roster.ts` | The four powers: their classes, and their colours, city names and leaders' traits                                                             |
-| `Units.ts`, `CityImprovements.ts`             | The classes of the scenario's own                                                                                                             |
-| `registerCivilizations.ts`                    | Its civilizations in, Civilization's out                                                                                                      |
-| `registerContent.ts`                          | The advances kept, the units and buildings with their rules and numbers, and a strategy that has computer players build Migrants              |
-| `registerGlue.ts`                             | core-scenario's rules, what is switched off, and the opening placed once everyone is seated                                                   |
-| `objectives.ts`                               | Wei's storyline, as data, its own kind of condition, and the rules that set it to a person playing Wei and check it when a city changes hands |
-| `register.ts`, `index.ts`                     | All of it, into the default game, as the plugin is loaded                                                                                     |
+| File                                          | What it holds                                                                                                                                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scenario.ts`                                 | The description, as data: the seats, the opening position, its roads, the calendar, and what is seen                                                   |
+| `map.ts`                                      | The map, and the tile each opening city is on. Made by `tools/make-map.js`: not edited by hand                                                         |
+| `Civilizations.ts`, `Leaders.ts`, `roster.ts` | The four powers: their classes, and their colours, city names and leaders' traits                                                                      |
+| `Units.ts`, `CityImprovements.ts`             | The classes of the scenario's own                                                                                                                      |
+| `registerCivilizations.ts`                    | Its civilizations in, Civilization's out                                                                                                               |
+| `registerContent.ts`                          | The advances kept, the units and buildings with their rules and numbers, and a strategy that has computer players build Migrants                       |
+| `registerGlue.ts`                             | core-scenario's rules, what is switched off, and the opening placed once everyone is seated                                                            |
+| `objectives.ts`                               | Wei's storyline, as data, and the rules that define it from a game's own cities, set it to a person playing Wei and check it when a city changes hands |
+| `register.ts`, `index.ts`                     | All of it, into the default game, as the plugin is loaded                                                                                              |
 
 If the opening can't be placed (a seat nobody was given, say), the game is ended before its first turn for the reason
 `scenario-refused`, which `ui-three-kingdoms` words. The engine doesn't stop a game that is over: its host does.
@@ -212,13 +212,16 @@ and core-objective keeps each player's record of it, checks it, saves it and sen
   Shang in 204 and Nanpi from Yuan Tan in 205, had the whole north by 207, and marched south in 208, where his fleet
   was burned at the Red Cliffs. The last step asks for what he never managed.
 - **A city is taken when it is Wei's, or is no more.** Under Civilization's rules a captured city loses a citizen,
-  and one with a single citizen is destroyed, so a step that waited for a city to be held could wait for ever. The
-  scenario has a kind of condition of its own, `three-kingdoms:held-or-gone`, met when Wei has the city on the tile
-  or no city stands there, and not while another power has one there. The opening cities are also larger than they
-  were (four citizens in a capital, three elsewhere), so a city can change hands twice and still stand.
-- **A city is named by its tile**, read from the scenario's own description, and never by its name: whoever holds a
-  city can rename it. This will change to the city itself, by its id, with core-objective 0.1.1: a city founded
-  where one was destroyed is another city.
+  and one with a single citizen is destroyed, so a step that waited for a city to be held could wait for ever. Every
+  city in the storyline is core-objective's `city-held` with `orDestroyed: true`: met when Wei holds the city, or
+  when it has been destroyed, by anyone. The opening cities are also larger than they were (four citizens in a
+  capital, three elsewhere), so a city can change hands twice and still stand.
+- **A city is named by its id**, which is the city itself: not its name, which whoever holds it can change, and not
+  its tile, where another city can be founded once it is destroyed. A city raised where Ye stood, even one called
+  Ye, is not Ye. The id is read from the game (`cityIdAt`, on the tile the scenario's own description puts the city
+  on), so the storyline is defined in each game once its opening is placed, and again once a save is loaded
+  (`defineStory`, on the engine's `game:loaded`): a city's id differs from one new game to the next, and is the
+  same after a save and a load. The page is sent each city's name with the condition.
 - **A step is done on the turn its city is taken.** core-objective checks a player's objectives at the start of
   each of their turns. The plugin also checks at once when a city is founded, captured, handed over or destroyed. A step whose city is already held is done the moment the step before it is.
 - **The rewards are small.** In the computer's hands Wei's cities make about 10 gold a turn in taxes as the game
@@ -230,10 +233,11 @@ and core-objective keeps each player's record of it, checks it, saves it and sen
   nothing: the records are in the save and stay with the player, whoever plays it afterwards.
 - **The text is the page's.** `ui-three-kingdoms/translations/en.ts` has, for each id, `Objectives.<id>.title`,
   `Objectives.<id>.story` (shown while it is the step in hand) and `Objectives.<id>.completed`.
-- **A save holds the records** and nothing of what a step asks, so the definitions go into the game as the plugin
-  loads, for a new game and for a load alike, and a save made in the middle of the chain loads as it was. Nothing
-  here keeps hold of a game: the rules ask core-objective which game a player is in, so two games in one process
-  each have their own.
+- **A save holds the records** and nothing of what a step asks. Until the storyline is defined again in a loaded
+  game its records are kept as they are and not checked, and web-renderer says a save is loaded before any turn is
+  taken. A host that loads into a game other than the one the plugin loaded into calls `defineStory` with it. No
+  rule here keeps hold of a game: the rules ask core-objective which game a player is in, so two games in one
+  process each have their own.
 - **A save made before the storyline** loads with none.
 
 ## The map

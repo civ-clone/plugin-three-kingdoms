@@ -1,21 +1,22 @@
 import * as Civilizations from '../Civilizations';
 import { Seat, fixedMap, scenarioRules } from '@civ-clone/core-scenario';
 import {
-  HELD_OR_GONE,
   OBJECTIVE_RULES,
   STORYLINES,
   WEI_GROUP,
-  WEI_OBJECTIVES,
-  heldOrGone,
+  WEI_STEPS,
+  defineStory,
   registerStory,
+  weiObjectives,
 } from '../objectives';
 import {
-  CONDITION_TYPES,
   ObjectiveCompleted,
   PlayerObjective,
   PlayerObjectiveData,
   checkDefinitions,
-  evaluateCondition,
+  cityById,
+  cityIdAt,
+  objectiveDefinition,
   objectiveDefinitions,
   playerObjectives,
   playerObjectivesOf,
@@ -41,9 +42,9 @@ import { save } from '@civ-clone/core-save-game/save';
 import { sites } from '../map';
 
 const { Hebei, Shu, Wei, Wu } = Civilizations,
-  [HOLD, YE, NANPI, NORTH, SOUTH] = WEI_OBJECTIVES.map(({ id }) => id),
+  [HOLD, YE, NANPI, NORTH, SOUTH] = WEI_STEPS.map(({ id }) => id),
   rewardOf = (id: string): number =>
-    WEI_OBJECTIVES.find((definition) => definition.id === id)!.reward!.gold!,
+    WEI_STEPS.find((step) => step.id === id)!.gold,
   seatFor = (civilization: Seat['civilization']): Seat =>
     scenario.seats.find((seat) => seat.civilization === civilization)!,
   // The turn a year opens on: 202 is turn 5 at two turns a year.
@@ -195,8 +196,11 @@ const setUp = async (
   return { ...handles(game), world };
 };
 
-/** `game` saved, and the save loaded into a new game the plugin's storyline was added to, as a host loads one. */
-const reload = (game: Game) => {
+/**
+ * `game` saved, and the save loaded into a new game the plugin's storyline was added to, as a host loads one: it
+ *  hydrates, and then says so on the game's engine (`game:loaded`).
+ */
+const reload = (game: Game, told: boolean = true) => {
   const loaded = newGame();
 
   hydrate(
@@ -204,39 +208,51 @@ const reload = (game: Game) => {
     loaded
   );
 
+  if (told) {
+    loaded.engine.emit('game:loaded', {});
+  }
+
   return handles(loaded);
 };
 
 describe('three-kingdoms: Wei’s storyline', (): void => {
-  it('is five steps in a chain, each named for Wei, with nothing wrong in any', (): void => {
-    expect(
-      checkDefinitions(WEI_OBJECTIVES, [...CONDITION_TYPES, heldOrGone])
-    ).to.eql([]);
-    // The scenario's own kind of condition, named after it.
-    expect(HELD_OR_GONE).to.equal('three-kingdoms:held-or-gone');
-    expect(heldOrGone.name).to.equal(HELD_OR_GONE);
-    expect(WEI_OBJECTIVES).to.have.lengthOf(5);
+  it('is five steps in a chain, each named for Wei, with nothing wrong in any', async (): Promise<void> => {
+    const { game } = await setUp(),
+      definitions = weiObjectives(game)!;
+
+    expect(checkDefinitions(definitions)).to.eql([]);
+    expect(definitions).to.have.lengthOf(5);
+    expect(objectiveDefinitions(game)).to.eql(definitions);
     expect(STORYLINES).to.eql([[Wei, WEI_GROUP]]);
 
-    WEI_OBJECTIVES.forEach(({ id, group, requires, reward }, index): void => {
+    definitions.forEach(({ id, group, requires, reward }, index): void => {
       // Lower-case words joined by hyphens: no dots or colons, as the page keys its text by the id.
       expect(id).to.match(/^three-kingdoms-wei-[a-z]+(-[a-z]+)*$/);
+      expect(id).to.equal(WEI_STEPS[index]!.id);
       expect(group).to.equal(WEI_GROUP);
       expect(requires ?? []).to.eql(
-        index === 0 ? [] : [WEI_OBJECTIVES[index - 1].id]
+        index === 0 ? [] : [definitions[index - 1]!.id]
       );
+      expect(reward).to.eql({ gold: WEI_STEPS[index]!.gold });
       expect(reward!.gold).to.be.within(25, 150);
     });
 
-    expect(
-      WEI_OBJECTIVES.reduce((total, { reward }) => total + reward!.gold!, 0)
-    ).to.equal(500);
+    expect(WEI_STEPS.reduce((total, { gold }) => total + gold, 0)).to.equal(
+      500
+    );
   });
 
-  it('names each city by the tile the scenario opens it on', (): void => {
-    const at = (name: string) => ({ x: sites[name].x, y: sites[name].y }),
-      held = (name: string) => ({ type: HELD_OR_GONE, at: at(name) }),
-      [hold, ye, nanpi, north, south] = WEI_OBJECTIVES.map(
+  it('names each city by its id, read from the game on the tile the scenario opens it on, and counts it taken once destroyed', async (): Promise<void> => {
+    const { game, cityAt } = await setUp(),
+      held = (name: string) => {
+        const city = cityIdAt(game, { x: sites[name].x, y: sites[name].y })!;
+
+        // The city the scenario placed there, by that name.
+        expect(cityById(game, city)!.name()).to.equal(name);
+
+        return { type: 'city-held', city, orDestroyed: true };
+      },
+      [hold, ye, nanpi, north, south] = weiObjectives(game)!.map(
         ({ condition }) => condition
       );
 
@@ -250,6 +266,7 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
       ],
     });
     expect(ye).to.eql(held('Ye'));
+    expect(ye!.city).to.equal(cityAt(Hebei, 'Ye').id());
     expect(nanpi).to.eql(held('Nanpi'));
     // Every city Hebei opens with, its capital among them, and any one of Wu's.
     expect(north).to.eql({
@@ -264,6 +281,35 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     });
     expect(seatFor(Hebei).cities).to.have.lengthOf(5);
     expect(seatFor(Wu).cities).to.have.lengthOf(5);
+
+    // What the page is sent says what each city is called.
+    const [, sent] = playerObjectivesOf(
+      game.players
+        .entries()
+        .find((player: Player) => player.civilization() instanceof Wei)!,
+      game
+    );
+
+    expect(sent!.condition).to.deep.include({ type: 'city-held', name: 'Ye' });
+  });
+
+  it('is not defined, and nobody is set it, before the cities are in the game', (): void => {
+    const game = newGame();
+
+    expect(weiObjectives(game)).to.equal(null);
+    expect(defineStory(game)).to.equal(false);
+    expect(objectiveDefinitions(game)).to.eql([]);
+
+    // Everyone seated with no opening placed, as when the scenario is refused.
+    const player = new Player(game.rules);
+
+    player.setCivilization(new Wei(game.attributes, game.cityNames));
+    game.clients.register(new Client(player));
+    game.players.register(player);
+    game.rules.process(Seated, null as unknown as World, [player]);
+
+    expect(objectiveDefinitions(game)).to.eql([]);
+    expect(playerObjectivesOf(player, game)).to.eql([]);
   });
 
   it('is set to a person who plays Wei as the game opens, and to nobody else', async (): Promise<void> => {
@@ -402,50 +448,75 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     }
   });
 
-  it('counts a city as taken when it is Wei’s or is no more, and not while another power has it', async (): Promise<void> => {
-    const { cityAt, completed, game, playTo, shu, wei, world } = await setUp(),
+  it('counts a city as taken when it is Wei’s or is no more, and never another city founded where it stood', async (): Promise<void> => {
+    const { cityAt, completed, game, playTo, shu, statuses, wei, world } =
+        await setUp(),
       ye = cityAt(Hebei, 'Ye'),
-      tile = ye.tile(),
-      met = (): boolean => {
-        const { current, target } = evaluateCondition(
-          { type: HELD_OR_GONE, at: { x: tile.x(), y: tile.y() } },
-          wei,
-          game
+      nanpi = cityAt(Hebei, 'Nanpi'),
+      at = (city: City) => ({ x: city.tile().x(), y: city.tile().y() }),
+      raise = (where: City, name: string, player: Player): City =>
+        new City(
+          player,
+          world.get(where.tile().x(), where.tile().y()),
+          name,
+          game.rules,
+          game.workedTiles
         );
-
-        return current >= target;
-      };
 
     playTo(turnOf(202));
     expect(completed).to.eql([HOLD]);
-    expect(met()).to.equal(false);
 
     // In a third power's hands it is nobody's prize but theirs.
     ye.capture(shu);
-    expect(met()).to.equal(false);
     expect(completed).to.eql([HOLD]);
 
-    // Destroyed, it stays in the game's registry, marked, and is passed over: the step is done at once.
+    // Destroyed, it stays in the game's registry, marked: the step is done at once.
     ye.destroy(shu);
     expect(game.cities.entries()).to.include(ye);
     expect(ye.destroyed()).to.equal(true);
-    expect(met()).to.equal(true);
     expect(completed).to.eql([HOLD, YE]);
 
-    // A city raised where it stood counts for whoever has it.
-    const raised = new City(
-      shu,
+    // Nanpi destroyed in its turn, and a city raised where it stood under its very name: that city is not Nanpi.
+    //  The step is done, for the Nanpi that is gone, and what becomes of the new one changes nothing.
+    nanpi.destroy(shu);
+    expect(completed).to.eql([HOLD, YE, NANPI]);
+
+    const raised = raise(nanpi, 'Nanpi', shu);
+
+    expect(raised.id()).to.not.equal(nanpi.id());
+    expect(cityIdAt(game, at(nanpi))).to.equal(nanpi.id());
+    expect(objectiveDefinition(game, NANPI)!.condition.city).to.equal(
+      nanpi.id()
+    );
+    expect(statuses(wei).slice(0, 4)).to.eql([
+      'complete',
+      'complete',
+      'complete',
+      'active',
+    ]);
+    raised.capture(wei);
+    expect(completed).to.eql([HOLD, YE, NANPI]);
+  });
+
+  it('does not count another power’s city standing where one of Wei’s was destroyed as that city lost', async (): Promise<void> => {
+    const { cityAt, completed, game, hebei, playTo, world } = await setUp(),
+      chenliu = cityAt(Wei, 'Chenliu'),
+      tile = chenliu.tile();
+
+    // Chenliu taken and destroyed before 202, and Hebei's own city built on the tile, called Chenliu.
+    chenliu.capture(hebei);
+    chenliu.destroy(hebei);
+    new City(
+      hebei,
       world.get(tile.x(), tile.y()),
-      'Yecheng',
+      'Chenliu',
       game.rules,
       game.workedTiles
     );
 
-    expect(met()).to.equal(false);
-    raised.capture(wei);
-    expect(met()).to.equal(true);
-    // Done once all the same.
-    expect(completed).to.eql([HOLD, YE]);
+    // The line is what is left of it: Xuchang and Luoyang, held. By its tile, Chenliu would be in Hebei's hands.
+    playTo(turnOf(202));
+    expect(completed).to.eql([HOLD]);
   });
 
   it('has the line held when a border city of Wei’s own is destroyed, as no rival holds it', async (): Promise<void> => {
@@ -457,15 +528,6 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
 
     cityAt(Wei, 'Chenliu').destroy();
     expect(completed).to.eql([HOLD]);
-  });
-
-  it('refuses a condition with no tile', (): void => {
-    expect(
-      checkDefinitions(
-        [{ id: 'x', condition: { type: HELD_OR_GONE, at: 'Ye' } }],
-        [...CONDITION_TYPES, heldOrGone]
-      )
-    ).to.have.lengthOf(1);
   });
 
   it('survives a save and a reload in the middle, in a game of its own', async (): Promise<void> => {
@@ -493,8 +555,15 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     ]);
     expect(loaded.gold(loaded.wei)).to.equal(held);
     expect(playerObjectivesOf(loaded.shu, loaded.game)).to.eql([]);
-    expect(objectiveDefinitions(loaded.game).map(({ id }) => id)).to.eql(
-      WEI_OBJECTIVES.map(({ id }) => id)
+    // Defined again from the loaded game's own cities, which have the ids they were saved with.
+    expect(objectiveDefinitions(loaded.game)).to.eql(
+      objectiveDefinitions(first.game)
+    );
+    expect(objectiveDefinition(loaded.game, NANPI)!.condition.city).to.equal(
+      loaded.cityAt(Hebei, 'Nanpi').id()
+    );
+    expect(loaded.cityAt(Hebei, 'Nanpi')).to.not.equal(
+      first.cityAt(Hebei, 'Nanpi')
     );
 
     // Loading completed nothing again, and the turns after don't either.
@@ -517,9 +586,45 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     expect(loaded.completed).to.eql([NANPI]);
   });
 
-  it('keeps two games in one process apart', async (): Promise<void> => {
+  it('leaves a loaded game’s records as they are until the storyline is defined in it', async (): Promise<void> => {
+    const first = await setUp();
+
+    first.playTo(turnOf(202));
+
+    // Hydrated, and nothing said yet: no definitions, so nothing is checked or sent, and nothing is lost.
+    const loaded = reload(first.game, false);
+
+    expect(objectiveDefinitions(loaded.game)).to.eql([]);
+    expect(loaded.game.extension(playerObjectives).entries()).to.have.lengthOf(
+      5
+    );
+    loaded.cityAt(Hebei, 'Ye').capture(loaded.wei);
+    expect(loaded.completed).to.eql([]);
+
+    // Told, as a host tells it: the step whose city is already held is done at the next check.
+    loaded.game.engine.emit('game:loaded', {});
+    expect(objectiveDefinitions(loaded.game)).to.have.lengthOf(5);
+    loaded.playTo(turnOf(202) + 1);
+    expect(loaded.completed).to.eql([YE]);
+  });
+
+  it('keeps two games in one process apart, each with its own cities’ ids', async (): Promise<void> => {
     const one = await setUp(),
       other = await setUp();
+
+    // One after the other in the same process: each storyline names the cities of its own game.
+    [one, other].forEach(({ game, cityAt }) =>
+      expect(objectiveDefinition(game, YE)!.condition.city).to.equal(
+        cityAt(Hebei, 'Ye').id()
+      )
+    );
+    expect(one.cityAt(Hebei, 'Ye').id()).to.not.equal(
+      other.cityAt(Hebei, 'Ye').id()
+    );
+    expect(objectiveDefinition(one.game, YE)!.condition.city).to.not.equal(
+      objectiveDefinition(other.game, YE)!.condition.city
+    );
+    expect(cityById(one.game, other.cityAt(Hebei, 'Ye').id())).to.equal(null);
 
     expect(one.game.extension(playerObjectives).entries()).to.have.lengthOf(5);
     expect(other.game.extension(playerObjectives).entries()).to.have.lengthOf(
@@ -548,6 +653,8 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
 
     registerStory(loaded);
     hydrate(JSON.parse(JSON.stringify(file)), loaded);
+    // The host's to do for a game that isn't the one the plugin loaded into.
+    expect(defineStory(loaded)).to.equal(true);
 
     expect(loaded.rules).to.equal(first.game.rules);
     expect(loaded.rules.entries()).to.have.lengthOf(rules);

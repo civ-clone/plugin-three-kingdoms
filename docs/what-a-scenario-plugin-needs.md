@@ -79,23 +79,28 @@ rest, and this assumes it.
 A storyline is a chain of [core-objective](https://github.com/civ-clone/core-objective)'s objectives. What I found
 putting Wei's together:
 
-- **Register, define, and only then assign.** `registerObjectives(game, { gold })` and `defineObjectives(game, ...)`
-  run as the plugin loads, on a new game and on a load alike: a save holds each player's records and none of the
-  definitions. `assignObjectives(player, { group })` goes in a `Seated` rule, which only a new game processes.
+- **Register as the plugin loads; define once the cities are there.** `registerObjectives(game, { gold })` runs
+  as the plugin loads. A step that names a city names it by its id (`{ type: 'city-held', city }`), which exists
+  only once the city does, differs from one new game to the next and is the same after a save and a load. So
+  `defineObjectives` runs in a `Seated` rule that comes after the one placing the opening (give it `Low`), just
+  before `assignObjectives`, and again when a save has been loaded: a save holds each player's records and none of
+  the definitions. The engine's `game:loaded` event is the place, which web-renderer emits after hydrating and
+  before any turn.
 - **Find the seat with core-scenario's `seatOf(scenario, player)`**, and ask whether a person plays it
   (`isHuman(player, game.clients)` from civ1-difficulty: a host registers the client before the player). A computer
   player's objectives complete like anyone's and it does nothing about them, so one that completes by itself is
   gold the other computer players don't get.
-- **Name a city by its tile, from the description.** `{ type: 'city-held', at }` takes the tile, as a city can be
-  renamed. Read `at` from the seat's own `cities` and nothing has to be typed twice, or kept in step with the map.
+- **Name a city by its id, found by its tile.** `cityIdAt(game, at)` gives the id of the first city ever founded
+  on a tile, which is the one the scenario placed. Read `at` from the seat's own `cities` and nothing is typed
+  twice. A name can be changed by whoever holds the city, and a tile can have another city founded on it once the
+  first is destroyed: neither is the city.
 - **A city can go for good.** Civilization takes a citizen from a captured city and destroys one that has only
   one, and a destroyed city stays in `game.cities`, marked (`City#destroyed()`). A step that waits for a city to be
-  held then never completes. Count a destroyed city as taken (here a condition type of the scenario's own,
-  registered with `registerConditionType` before the definitions), check again when a city is destroyed, and open
+  held then never completes. Count a destroyed city as taken (`orDestroyed: true`), check again when a city is destroyed, and open
   with cities large enough to change hands.
 - **Test on the real rules as well.** A bare `Game` has none of that: no citizen is lost, nothing is destroyed and
   nobody is defeated. The play harness takes a script of captures (`THREE_KINGDOMS_SCRIPT`) that it makes with
-  `City#capture` at set turns in a real game, and a person's seat (`THREE_KINGDOMS_PERSON`).
+  `City#capture` and `City#destroy` at set turns in a real game, and a person's seat (`THREE_KINGDOMS_PERSON`).
 - **Check when the thing happens.** Objectives are otherwise checked at the start of a player's turn, so a city
   taken this turn would complete its step next turn. `evaluateObjectives(player)` in a `Created`, `Captured`,
   `Transferred` and `Destroyed` rule of core-city's does it at once. By the time `Captured` is processed the city is the captor's.
