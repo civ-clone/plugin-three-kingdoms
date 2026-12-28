@@ -119,6 +119,46 @@ putting Wei's together:
   `playerObjectivesOf(player, game)`. Two such games side by side show that neither reads the other, and `save`
   and `hydrate` into a third show the chain picking up where it was.
 
+## Landmarks
+
+The map's rivers, ranges, plains and seas are named with
+[core-landmark](https://github.com/civ-clone/core-landmark): each is an id, a kind and its tiles. What I found adding
+them:
+
+- **Make them with the map, from the same description.** The generator already knows where each river runs and
+  which region painted each tile, so it writes the landmarks' tiles as it writes the map
+  (`packages/three-kingdoms/landmarkData.ts`), and a test makes both again and compares. No tile is typed.
+- **Read them from the finished map, not from the description.** A region is painted over by the next, a lake and a
+  river replace what was there, and a city's tile is cleared. Note which region painted each tile last, and keep of
+  it only what suits the kind: Hills and Mountains for a range, everything but water for a plain.
+- **A description's own names aren't landmark names.** "The Daba mountains, and on to the Gorges and the Wuling" is
+  one line to the generator and three ranges to a reader. Say what each landmark is made of in a list of its own,
+  with an area to keep it to where one region is more than one thing.
+- **A sea needs drawing.** The map knew land and water, and not which water: each sea is an area, and its tiles are
+  the open sea inside it. Have the generator refuse a tile in two, and look at where they meet: an edge drawn a
+  little off leaves a bay with no name.
+- **A river is what was drawn, so draw it whole.** Where River tiles made a block of four, the generator made one
+  of them land again whenever every river still reached the sea some way, and that way was sometimes another
+  river's source: the first map had the Yellow River cut east of Luoyang and the Han a tile short of the Yangtze,
+  and nothing noticed until each river had a name. Hold each river to its own course (one run of its own tiles,
+  ending at the sea, a lake or a tile of the river it joins), and where two rivers come together side by side,
+  move one onto the other's tile rather than cut either. Then walk each river from its source to its mouth and keep
+  only the tiles on the way, so that its tiles are in the order it runs and none is left off to one side.
+- **Keep the tiles as text.** Forty-five landmarks are some 4,400 tiles, which a formatter writes one to a line. A
+  string of `x,y` pairs is a few lines a landmark, and a line of code to read.
+- **Define them after the opening is placed, and again on `game:loaded`**, as the storyline is: core-landmark saves
+  nothing. A power's data then has the landmarks of the country it opens having seen, and core-landmark's
+  `LandmarkDiscovered` is processed only for what it comes upon afterwards. Defined before the opening, every power
+  would "discover" a dozen at once.
+- **Give the size of the map** to `defineLandmarks`, so that a tile outside it is refused as the plugin's tests run
+  and not left unseen for ever.
+- **Names are the page's**, by id: `Landmarks.<id>.name`. Write each so that it reads after "the" ("Yellow River",
+  "Qinling Mountains"), and have a test hold the ids and the names to each other.
+- **Use the names a reader knows, and say which are later than the period.** The Yellow River was "the River" to
+  the people in the scenario.
+- **What the harness prints grew past 64 KB**, and a process that exits straight after writing to a pipe loses the
+  rest on macOS. Write it with `writeSync`, a piece at a time, and then exit.
+
 ## Testing without the renderer
 
 A scenario can be played in its own repository, which is worth having before it is ever installed in web-renderer.
@@ -148,7 +188,7 @@ opening cities, takes a minute or two.
 
 - **Translations**: `PluginSet.<id>` names the rule set, in the `default` namespace beside
   `GameOver.<reason>.title` and `.body`. An objective's words are there too, by its id: `Objectives.<id>.title`,
-  `.story` and `.completed`.
+  `.story` and `.completed`, and a landmark's name, `Landmarks.<id>.name`.
 - **Art.** A plugin says "draw this unit as that one" on the 2D maps by registering `spriteAliases`
   (`@civ-clone/ui-assets/lib/pluginArt`): its sprite's name, the class in lower case, with Civilization's to draw
   in its place. Where a pack has none of them, a unit is a disc in its player's colours with its initial. The 3D

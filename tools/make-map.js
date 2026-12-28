@@ -1,9 +1,12 @@
 #!/usr/bin/env node
-// Makes the scenario's map, `packages/three-kingdoms/map.ts`, from the description in `china.js`. The game never
-//  runs this: its output is committed, and a test makes it again and compares.
+// Makes the scenario's map, `packages/three-kingdoms/map.ts`, and its landmarks, `landmarkData.ts` beside it, from
+//  the description in `china.js`. The game never runs this: its output is committed, and a test makes both again and
+//  compares.
 //
-//   node tools/make-map.js            writes map.ts
-//   node tools/make-map.js --stdout   prints what it would write
+//   node tools/make-map.js            writes map.ts and landmarkData.ts
+//   node tools/make-map.js --stdout   prints what it would write as map.ts
+//   node tools/make-map.js --stdout landmarks   prints what it would write as landmarkData.ts
+//   node tools/make-map.js --landmarks   lists the landmarks: each one's id, its kind and how many tiles it has
 //   node tools/make-map.js --print [step] [names]   prints the map as text, every tile or every `step`th, with
 //                                                   the cities on it as *, and those named (a,b,c) as @
 //
@@ -20,10 +23,33 @@ const {
   regions,
   rivers,
   cities,
+  seas,
+  landmarks,
 } = require('./china');
 
-const ID = 'three-kingdoms-china-1',
+const ID = 'three-kingdoms-china-2',
   TARGET = join(__dirname, '..', 'packages', 'three-kingdoms', 'map.ts'),
+  LANDMARKS_TARGET = join(
+    __dirname,
+    '..',
+    'packages',
+    'three-kingdoms',
+    'landmarkData.ts'
+  ),
+  // What every landmark's id begins with, and what one must look like (core-landmark's `LANDMARK_ID`).
+  LANDMARK_PREFIX = 'three-kingdoms-',
+  LANDMARK_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/,
+  // What a landmark of each kind is made of, and which of its tiles are kept: see `landmarks` in china.js.
+  LANDMARK_KINDS = {
+    river: { from: 'rivers' },
+    'mountain-range': { from: 'regions', terrains: ['H', 'M'] },
+    plateau: { from: 'regions' },
+    plain: { from: 'regions' },
+    basin: { from: 'regions' },
+    lake: { from: 'lakes' },
+    sea: { from: 'seas' },
+    gulf: { from: 'seas' },
+  },
   { west, east, north, south, tilesPerDegree } = bounds,
   WIDTH = Math.round((east - west) * tilesPerDegree),
   HEIGHT = Math.round((north - south) * tilesPerDegree),
@@ -147,6 +173,8 @@ const inTiles = ([longitude, latitude]) => [
 
 const generate = () => {
   const grid = Array.from({ length: HEIGHT }, () => Array(WIDTH).fill('O')),
+    // The region that painted each tile last, by its name, for the landmarks: nothing of the map is read from it.
+    paintedBy = Array.from({ length: HEIGHT }, () => Array(WIDTH).fill(null)),
     get = (x, y) => (onMap(x, y) ? grid[y][x] : undefined),
     // Each tile's place in the order of roughness, from 0 to 1: every part of the range is as common as every other,
     //  so a mix's shares come out as written.
@@ -200,7 +228,7 @@ const generate = () => {
   });
 
   // The regions, each over the last.
-  regions.forEach(({ area, line, width, mix }) => {
+  regions.forEach(({ name, area, line, width, mix }) => {
     const path = line?.map(inTiles);
 
     each((x, y) => {
@@ -214,6 +242,7 @@ const generate = () => {
           : distanceToPath([x + 0.5, y + 0.5], path) <= width / 2
       ) {
         grid[y][x] = pick(mix, x, y);
+        paintedBy[y][x] = name;
       }
     });
   });
@@ -350,8 +379,90 @@ const generate = () => {
     );
   }
 
-  // A river is one tile wide: where four River tiles make a block, one of them goes back to what it was, if every
-  //  river still reaches the sea without it.
+  // Each river's tiles once, in the order it runs: where two stretches of its line meet, the tile was listed twice.
+  riverTiles.forEach((tilesOf, name) => {
+    const listed = new Set();
+
+    riverTiles.set(
+      name,
+      tilesOf.filter(
+        ([x, y]) => !listed.has(key(x, y)) && listed.add(key(x, y))
+      )
+    );
+  });
+
+  // What is wrong with a river's course, or nothing. A river is one run of tiles from its source to its mouth, each
+  //  sharing a side with another of its own, so that it is drawn unbroken and its name can be written along it. Its
+  //  mouth, the last of its tiles, is beside the sea or a lake, or is a tile of a river listed before it, which is
+  //  the river it joins.
+  const names = rivers.map(({ name }) => name),
+    broken = (name, courses = riverTiles, strict = false) => {
+      const tiles = courses.get(name);
+
+      if (tiles.length === 0) {
+        return 'has no tile on the map';
+      }
+
+      const left = new Set(tiles.map(([x, y]) => key(x, y))),
+        queue = [tiles[0]];
+
+      left.delete(key(...tiles[0]));
+
+      while (queue.length > 0) {
+        beside(...queue.pop()).forEach(([nearX, nearY]) => {
+          if (left.delete(key(nearX, nearY))) {
+            queue.push([nearX, nearY]);
+          }
+        });
+      }
+
+      if (left.size > 0) {
+        return `is in pieces: ${[...left][0]} is cut off from its source`;
+      }
+
+      // Once its course has been walked (`strict`), it is a way along them too: each tile beside the one before.
+      const jump = strict
+        ? tiles.findIndex(
+            ([x, y], index) =>
+              index > 0 &&
+              Math.abs(x - tiles[index - 1][0]) +
+                Math.abs(y - tiles[index - 1][1]) !==
+                1
+          )
+        : -1;
+
+      if (jump !== -1) {
+        return `doesn't run from ${tiles[jump - 1]} to ${tiles[jump]}`;
+      }
+
+      const [mouthX, mouthY] = tiles[tiles.length - 1],
+        earlier = names.slice(0, names.indexOf(name));
+
+      return beside(mouthX, mouthY).some(([x, y]) => grid[y][x] === 'O') ||
+        earlier.some((other) =>
+          courses.get(other).some(([x, y]) => x === mouthX && y === mouthY)
+        )
+        ? null
+        : `ends at ${mouthX},${mouthY}, which is beside no sea or lake and on no river listed before it`;
+    },
+    refuseBroken = (strict = false) =>
+      names.forEach((name) => {
+        const problem = broken(name, riverTiles, strict);
+
+        if (problem !== null) {
+          throw new Error(`${name} ${problem}`);
+        }
+      });
+
+  refuseBroken();
+
+  // A river is one tile wide: where four River tiles make a block, one of them goes back to what it was. Which one
+  //  is the first, reading from the north-west, that leaves every river whole (`broken`) and reaching the sea.
+  //
+  // A river that ran through the tile goes through the one across the block from it instead, which is River
+  //  already and beside both of the others: so where two rivers come together side by side, one of them moves over
+  //  onto the other's tile, and that tile is where they join. Failing that the tile is simply dropped from the
+  //  river, which is enough where it was a corner the river had no need to turn.
   const block = () => {
     for (let y = 0; y < HEIGHT - 1; y++) {
       for (let x = 0; x < WIDTH - 1; x++) {
@@ -372,28 +483,133 @@ const generate = () => {
   };
 
   for (let tiles = block(); tiles !== null; tiles = block()) {
-    const spare = tiles.find(([x, y]) => {
-      grid[y][x] = under.get(key(x, y));
+    const [[left, top]] = tiles,
+      without = ([x, y], across) => {
+        const courses = new Map(
+          [...riverTiles].map(([name, tilesOf]) => [
+            name,
+            tilesOf
+              .map((tile) =>
+                tile[0] === x && tile[1] === y ? across ?? null : tile
+              )
+              .filter(
+                (tile, index, all) =>
+                  tile !== null &&
+                  all.findIndex(
+                    (other) =>
+                      other !== null &&
+                      other[0] === tile[0] &&
+                      other[1] === tile[1]
+                  ) === index
+              ),
+          ])
+        );
 
-      if (strandedRivers().length === 0) {
-        return true;
+        grid[y][x] = under.get(key(x, y));
+
+        if (
+          names.every((name) => broken(name, courses) === null) &&
+          strandedRivers().length === 0
+        ) {
+          return courses;
+        }
+
+        grid[y][x] = 'R';
+
+        return null;
+      };
+
+    let courses = null;
+
+    for (const [x, y] of tiles) {
+      // The tile across the block: the other column and the other row.
+      const across = [2 * left + 1 - x, 2 * top + 1 - y];
+
+      courses = without([x, y], across) ?? without([x, y]);
+
+      if (courses !== null) {
+        break;
       }
+    }
 
-      grid[y][x] = 'R';
-
-      return false;
-    });
-
-    if (spare === undefined) {
+    if (courses === null) {
       throw new Error(`The rivers at ${tiles[0]} are four tiles in a block`);
     }
 
-    riverTiles.forEach((tilesOf, name) =>
-      riverTiles.set(
-        name,
-        tilesOf.filter(([x, y]) => x !== spare[0] || y !== spare[1])
-      )
-    );
+    courses.forEach((tilesOf, name) => riverTiles.set(name, tilesOf));
+  }
+
+  refuseBroken();
+
+  // Each river's course, as a way along its own tiles: every tile beside the one before it, from its source to its
+  //  mouth, and no tile off to one side. Moving a river over a tile can leave it a corner it no longer turns, and a
+  //  river that joins another was drawn on along it to the point its line ends at. So each is walked, in the order
+  //  they are listed: the shortest way through its own tiles from its source to its mouth if that is beside the
+  //  sea or a lake, and otherwise to the first tile it comes to of a river already walked, which is where it joins.
+  //  A River tile that is then on no river's way goes back to what it was.
+  names.forEach((name, index) => {
+    const tiles = riverTiles.get(name),
+      own = new Set(tiles.map(([x, y]) => key(x, y))),
+      joined = new Set(
+        names
+          .slice(0, index)
+          .flatMap((other) => riverTiles.get(other).map(([x, y]) => key(x, y)))
+      ),
+      [lastX, lastY] = tiles[tiles.length - 1],
+      toWater = beside(lastX, lastY).some(([x, y]) => grid[y][x] === 'O'),
+      reached = ([x, y]) =>
+        toWater ? x === lastX && y === lastY : joined.has(key(x, y)),
+      from = new Map([[key(...tiles[0]), null]]),
+      queue = [tiles[0]];
+
+    let mouth = null;
+
+    while (queue.length > 0 && mouth === null) {
+      const tile = queue.shift();
+
+      if (reached(tile)) {
+        mouth = tile;
+
+        break;
+      }
+
+      beside(...tile).forEach(([nearX, nearY]) => {
+        if (own.has(key(nearX, nearY)) && !from.has(key(nearX, nearY))) {
+          from.set(key(nearX, nearY), tile);
+          queue.push([nearX, nearY]);
+        }
+      });
+    }
+
+    if (mouth === null) {
+      throw new Error(`${name} has no way along its own tiles to its mouth`);
+    }
+
+    const course = [];
+
+    for (let tile = mouth; tile !== null; tile = from.get(key(...tile))) {
+      course.unshift(tile);
+    }
+
+    riverTiles.set(name, course);
+  });
+
+  const onACourse = new Set(
+    [...riverTiles.values()].flatMap((tiles) =>
+      tiles.map(([x, y]) => key(x, y))
+    )
+  );
+
+  each((x, y) => {
+    if (grid[y][x] === 'R' && !onACourse.has(key(x, y))) {
+      grid[y][x] = under.get(key(x, y));
+    }
+  });
+
+  refuseBroken(true);
+
+  if (strandedRivers().length > 0 || block() !== null) {
+    throw new Error('The rivers were broken as their courses were walked');
   }
 
   // The cities: each on its tile, or beside it where that is a river's, on open land.
@@ -450,7 +666,125 @@ const generate = () => {
     sites.push({ name, longitude: at[0], latitude: at[1], x, y });
   });
 
-  return { rows: grid.map((row) => row.join('')), sites };
+  // The landmarks, read from the map as it now is: nothing above is changed by them.
+  const tilesOfRegions = (names) => {
+      const tiles = [];
+
+      each((x, y) => {
+        if (names.includes(paintedBy[y][x]) && grid[y][x] !== 'O') {
+          tiles.push([x, y]);
+        }
+      });
+
+      return tiles;
+    },
+    tilesOfSea = (area) =>
+      [...sea]
+        .map((tile) => tile.split(',').map(Number))
+        .filter(([x, y]) => inside(placeOf(x, y), area))
+        .sort(([ax, ay], [bx, by]) => ay - by || ax - bx),
+    sources = {
+      rivers: {
+        names: rivers.map(({ name }) => name),
+        tiles: (names) => names.flatMap((name) => riverTiles.get(name)),
+      },
+      regions: {
+        names: regions.map(({ name }) => name),
+        tiles: tilesOfRegions,
+      },
+      lakes: {
+        names: lakes.map(({ name }) => name),
+        tiles: (names) => names.flatMap((name) => lakeTiles.get(name)),
+      },
+      seas: {
+        names: seas.map(({ name }) => name),
+        tiles: (names) =>
+          names.flatMap((name) =>
+            tilesOfSea(seas.find((entry) => entry.name === name).area)
+          ),
+      },
+    },
+    made = landmarks.map(({ id, kind, within, ...of }) => {
+      const how = LANDMARK_KINDS[kind];
+
+      if (!LANDMARK_ID.test(id)) {
+        throw new Error(
+          `The landmark ${id} needs an id of lower-case words joined by hyphens`
+        );
+      }
+
+      if (how === undefined) {
+        throw new Error(`The landmark ${id} is a ${kind}, which is no kind`);
+      }
+
+      const names = of[how.from];
+
+      if (
+        Object.keys(of).join() !== how.from ||
+        !Array.isArray(names) ||
+        names.length === 0
+      ) {
+        throw new Error(
+          `The landmark ${id} is a ${kind}, so it is made of \`${how.from}\` and nothing else`
+        );
+      }
+
+      const unknown = names.filter(
+        (name) => !sources[how.from].names.includes(name)
+      );
+
+      if (unknown.length > 0) {
+        throw new Error(
+          `The landmark ${id} is made of ${unknown.join(
+            ', '
+          )}, which is none of the ${how.from} here`
+        );
+      }
+
+      // Each tile once, in the order it is come to: a river from its source to its mouth, and the rest row by row.
+      const seen = new Set(),
+        tiles = sources[how.from]
+          .tiles(names)
+          .filter(
+            ([x, y]) =>
+              (how.terrains === undefined ||
+                how.terrains.includes(grid[y][x])) &&
+              (within === undefined || inside(placeOf(x, y), within)) &&
+              !seen.has(key(x, y)) &&
+              seen.add(key(x, y))
+          );
+
+      if (tiles.length === 0) {
+        throw new Error(`The landmark ${id} has no tile on the map`);
+      }
+
+      return { id: `${LANDMARK_PREFIX}${id}`, kind, tiles };
+    }),
+    twice = made
+      .map(({ id }) => id)
+      .filter((id, index, ids) => ids.indexOf(id) !== index),
+    // A tile of water is in one sea or one lake. Land is otherwise: a river crosses a plain, and joins another.
+    waters = new Map();
+
+  if (twice.length > 0) {
+    throw new Error(`These landmarks are listed twice: ${twice.join(', ')}`);
+  }
+
+  made
+    .filter(({ kind }) => ['sea', 'gulf', 'lake'].includes(kind))
+    .forEach(({ id, tiles }) =>
+      tiles.forEach(([x, y]) => {
+        if (waters.has(key(x, y))) {
+          throw new Error(
+            `The tile ${x},${y} is in both ${waters.get(key(x, y))} and ${id}`
+          );
+        }
+
+        waters.set(key(x, y), id);
+      })
+    );
+
+  return { rows: grid.map((row) => row.join('')), sites, landmarks: made };
 };
 
 const source = ({ rows, sites }) => {
@@ -542,6 +876,47 @@ export default map;
 `;
 };
 
+// What is written as landmarkData.ts: each landmark's tiles as text, a tile as `x,y`, so that a landmark is a few
+//  lines to read and not a thousand.
+const landmarkSource = ({
+  landmarks: made,
+}) => `// Made by tools/make-map.js from tools/china.js: change those and run \`npm run map\`, not this.
+
+/**
+ * The map's landmarks (\`map.ts\`), as the generator found them on it: each one's id, its kind, and its tiles as
+ *  text, each tile its column and its row from nought (\`x,y\`). \`landmarks.ts\` reads them. A river's tiles run
+ *  from its source to its mouth, and everything else's row by row from the north-west.
+ *
+ * tools/china.js says what each is made of, and why these and by these names.
+ */
+export const LANDMARK_DATA: { id: string; kind: string; tiles: string }[] = [
+${made
+  .map(({ id, kind, tiles }) => {
+    const lines = [];
+
+    for (let from = 0; from < tiles.length; from += 16) {
+      lines.push(
+        tiles
+          .slice(from, from + 16)
+          .map(([x, y]) => `${x},${y}`)
+          .join(' ')
+      );
+    }
+
+    return `  {
+    id: '${id}',
+    kind: '${kind}',
+    tiles: \`
+${lines.map((line) => `      ${line}`).join('\n')}
+    \`,
+  },`;
+  })
+  .join('\n')}
+];
+
+export default LANDMARK_DATA;
+`;
+
 // The map as text, every tile or every `step`th, with the cities marked.
 const print = ({ rows, sites }, step = 1, capitals = []) =>
   rows
@@ -566,7 +941,14 @@ const print = ({ rows, sites }, step = 1, capitals = []) =>
     )
     .join('\n');
 
-module.exports = { generate, source, print, TARGET };
+module.exports = {
+  generate,
+  source,
+  landmarkSource,
+  print,
+  TARGET,
+  LANDMARKS_TARGET,
+};
 
 if (require.main === module) {
   const made = generate(),
@@ -576,9 +958,18 @@ if (require.main === module) {
     process.stdout.write(
       `${print(made, Number(value ?? 1), (capitals ?? '').split(','))}\n`
     );
+  } else if (flag === '--landmarks') {
+    process.stdout.write(
+      `${made.landmarks
+        .map(({ id, kind, tiles }) => `${id}\t${kind}\t${tiles.length}`)
+        .join('\n')}\n`
+    );
   } else if (flag === '--stdout') {
-    process.stdout.write(source(made));
+    process.stdout.write(
+      value === 'landmarks' ? landmarkSource(made) : source(made)
+    );
   } else {
     writeFileSync(TARGET, source(made));
+    writeFileSync(LANDMARKS_TARGET, landmarkSource(made));
   }
 }

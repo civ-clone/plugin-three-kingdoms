@@ -813,8 +813,12 @@ const regions = [
 
 /**
  * The rivers, each from its source, or where it comes onto the map, to its mouth: the sea, a lake, or a point on a
- *  river listed before it. A river is one tile wide, each tile sharing a side with the next, and the generator
- *  refuses one that doesn't reach the sea.
+ *  river listed before it. A river is one tile wide and one unbroken run of tiles, each sharing a side with another
+ *  of its own, and the generator refuses one that isn't, or that doesn't reach the sea. Its mouth is the last of
+ *  its tiles: beside the sea or a lake, or a tile of the river it joins.
+ *
+ * The Yangtze runs past Dongting Lake, beside it, as a river of its own, and not through it: the lake is the Xiang's
+ *  and the Yuan's mouth, and no part of the Yangtze's course.
  */
 const rivers = [
   {
@@ -1246,4 +1250,241 @@ const cities = [
   { name: 'Nanchang', at: [115.9, 28.68], on: 'the Gan' },
 ];
 
-module.exports = { bounds, land, lakes, climate, regions, rivers, cities };
+/**
+ * The seas, each as an area: the generator names every tile of the open sea inside one, and refuses a tile in two.
+ *  The lines between them are those drawn in China. The Bohai ends at the strait between Liaodong's tip and the Shandong
+ *  peninsula, the Yellow Sea at the Yangtze's mouth, and the East China Sea, which takes in the strait between
+ *  Fujian and Taiwan, at a line from where Fujian meets Guangdong to Taiwan's south cape. The Gulf of Tonkin is what
+ *  lies west of the Leizhou peninsula. The water east and south of Taiwan is the open ocean, and has no name here.
+ */
+const seas = [
+  {
+    name: 'the Bohai',
+    area: [
+      [117, 41.5],
+      [122.6, 41.5],
+      [122.6, 40.2],
+      [121.2, 38.9],
+      [120.8, 37.7],
+      [120.8, 36.9],
+      [117, 36.9],
+    ],
+  },
+  {
+    name: 'the Yellow Sea',
+    area: [
+      [121.2, 38.9],
+      [122.6, 40.2],
+      [124.5, 40.5],
+      [124.5, 31.7],
+      [118, 31.7],
+      [118, 36.9],
+      [120.8, 36.9],
+      [120.8, 37.7],
+    ],
+  },
+  {
+    name: 'the East China Sea',
+    area: [
+      [117.1, 31.7],
+      [124.5, 31.7],
+      [124.5, 25.0],
+      [122.0, 25.0],
+      [121.4, 23.5],
+      [120.85, 21.9],
+      [117.1, 23.4],
+    ],
+  },
+  {
+    name: 'the South China Sea',
+    area: [
+      [117.1, 23.4],
+      [120.85, 21.9],
+      [120.85, 20.5],
+      [110.45, 20.5],
+      [110.45, 22.5],
+      [114, 23.6],
+    ],
+  },
+  {
+    name: 'the Gulf of Tonkin',
+    area: [
+      [105, 22.5],
+      [110.45, 22.5],
+      [110.45, 20.5],
+      [105, 20.5],
+    ],
+  },
+];
+
+/**
+ * The landmarks: the parts of the map that have a name a player is shown (@civ-clone/core-landmark). Each is made
+ *  of what is described above, by its `name` there, and the generator works out its tiles from the finished map:
+ *
+ * - `rivers`: the tiles each river is drawn on, from source to mouth. Where a river joins another, the tile they
+ *    meet on is in both.
+ * - `regions`, for a `mountain-range`: the Hills and Mountains tiles those regions painted last. For a `plateau`,
+ *    a `plain` or a `basin`: every land tile they painted last, whatever is on it now, so a river that crosses a
+ *    plain is in both.
+ * - `within` keeps only the tiles inside an area, where one region here is more than one thing on the ground.
+ * - `lakes` and `seas`: their tiles.
+ *
+ * An `id` is lower-case words joined by hyphens: the generator puts `three-kingdoms-` before it, and
+ *  ui-three-kingdoms words its name by it (`Landmarks.<id>.name`). The names above are notes for whoever draws the
+ *  map, and no player sees them.
+ *
+ * These are the ones a general of the year 200 would have known, and a reader now can find in an atlas. They carry
+ *  the names an English reader knows them by, though several are later than the period: the Yellow River was
+ *  simply He, "the River", and the Yangtze Jiang; the Pearl River's main stream, the Xi, was the Yu; the Nanling
+ *  were the Five Ranges; Poyang Lake was the smaller Pengli Marsh, Qinghai Lake the Western Sea, and the East and
+ *  South China Seas the Eastern and Southern Seas, the Yellow Sea being part of the Eastern; "Sichuan" is a Song name for what was Ba and Shu, "Ordos" a
+ *  Mongol one for the land inside the Yellow River's bend, "Tibetan" one for the Qiang's high country, and "Tonkin"
+ *  is fifteenth-century, for the gulf off Jiaozhi. The Bohai, the Qinling, the Taihang, the Qilian, Guanzhong,
+ *  Hanzhong, Hexi and most of the rivers are called what they were then. "Loess Plateau", "North China Plain" and
+ *  "Jianghan Plain" are a geographer's names, of no period.
+ *
+ * The country between the ranges that is a power's and not a place (Hebei, Jiangdong, Lingnan) is left out, as are
+ *  the smaller rivers and hills: a map with every name on it can't be read.
+ */
+const landmarks = [
+  // The rivers of the north.
+  { id: 'yellow-river', kind: 'river', rivers: ['the Yellow River'] },
+  { id: 'wei-river', kind: 'river', rivers: ['the Wei'] },
+  { id: 'jing-river', kind: 'river', rivers: ['the Jing'] },
+  { id: 'luo-river', kind: 'river', rivers: ['the Luo, past Luoyang'] },
+  { id: 'fen-river', kind: 'river', rivers: ['the Fen'] },
+  { id: 'zhang-river', kind: 'river', rivers: ['the Zhang, past Ye'] },
+  { id: 'hutuo-river', kind: 'river', rivers: ['the Hutuo'] },
+  // Between the Yellow River and the Yangtze.
+  { id: 'huai-river', kind: 'river', rivers: ['the Huai'] },
+  { id: 'ying-river', kind: 'river', rivers: ['the Ying, past Xuchang'] },
+  {
+    id: 'si-river',
+    kind: 'river',
+    rivers: ['the Si, past Pengcheng and Xiapi'],
+  },
+  // The Yangtze and what runs into it, and the south.
+  { id: 'yangtze-river', kind: 'river', rivers: ['the Yangtze'] },
+  { id: 'min-river', kind: 'river', rivers: ['the Min, past Chengdu'] },
+  { id: 'jialing-river', kind: 'river', rivers: ['the Jialing'] },
+  { id: 'han-river', kind: 'river', rivers: ['the Han'] },
+  { id: 'xiang-river', kind: 'river', rivers: ['the Xiang'] },
+  { id: 'gan-river', kind: 'river', rivers: ['the Gan'] },
+  {
+    id: 'pearl-river',
+    kind: 'river',
+    rivers: ['the Pearl River’s western branch, the Xi'],
+  },
+
+  // The ranges.
+  {
+    id: 'qilian-mountains',
+    kind: 'mountain-range',
+    regions: ['the Qilian mountains'],
+  },
+  { id: 'qinling-mountains', kind: 'mountain-range', regions: ['the Qinling'] },
+  {
+    // The Daba alone: the same line runs on east and south through the Gorges and the Wuling.
+    id: 'daba-mountains',
+    kind: 'mountain-range',
+    regions: ['the Daba mountains, and on to the Gorges and the Wuling'],
+    within: [
+      [104, 34],
+      [110.2, 34],
+      [110.2, 31.3],
+      [104, 31.3],
+    ],
+  },
+  {
+    id: 'taihang-mountains',
+    kind: 'mountain-range',
+    regions: ['the Taihang mountains'],
+  },
+  {
+    id: 'yan-mountains',
+    kind: 'mountain-range',
+    regions: ['the Yan mountains'],
+  },
+  {
+    // With the Tongbai, which are its western end.
+    id: 'dabie-mountains',
+    kind: 'mountain-range',
+    regions: ['the Tongbai and Dabie mountains'],
+  },
+  {
+    id: 'wuyi-mountains',
+    kind: 'mountain-range',
+    regions: ['the Wuyi mountains'],
+  },
+  { id: 'nanling-mountains', kind: 'mountain-range', regions: ['the Nanling'] },
+
+  // The high country.
+  {
+    // North of the Yangtze's great bend: the region runs on south as the ranges of western Yunnan.
+    id: 'tibetan-plateau',
+    kind: 'plateau',
+    regions: [
+      'the Tibetan plateau',
+      'Qinghai Lake’s grasslands and the Huangshui valley',
+    ],
+    within: [
+      [96, 40],
+      [106, 40],
+      [106, 27.5],
+      [96, 27.5],
+    ],
+  },
+  { id: 'loess-plateau', kind: 'plateau', regions: ['the Loess Plateau'] },
+  {
+    id: 'ordos-plateau',
+    kind: 'plateau',
+    regions: ['the Ordos, inside the Yellow River’s bend'],
+  },
+
+  // The plains and basins.
+  { id: 'hexi-corridor', kind: 'plain', regions: ['the Hexi Corridor'] },
+  {
+    id: 'guanzhong-plain',
+    kind: 'plain',
+    regions: ['Guanzhong, the Wei’s valley'],
+  },
+  {
+    id: 'north-china-plain',
+    kind: 'plain',
+    regions: ['the North China plain'],
+  },
+  { id: 'hanzhong-basin', kind: 'basin', regions: ['the Hanzhong basin'] },
+  {
+    id: 'sichuan-basin',
+    kind: 'basin',
+    regions: ['the Sichuan basin', 'the Chengdu plain'],
+  },
+  { id: 'nanyang-basin', kind: 'basin', regions: ['the Nanyang basin'] },
+  { id: 'jianghan-plain', kind: 'plain', regions: ['the Jianghan plain'] },
+
+  // The lakes.
+  { id: 'qinghai-lake', kind: 'lake', lakes: ['Qinghai'] },
+  { id: 'dongting-lake', kind: 'lake', lakes: ['Dongting'] },
+  { id: 'poyang-lake', kind: 'lake', lakes: ['Poyang'] },
+  { id: 'chao-lake', kind: 'lake', lakes: ['Chao'] },
+  { id: 'tai-lake', kind: 'lake', lakes: ['Tai'] },
+
+  // The seas.
+  { id: 'bohai-sea', kind: 'sea', seas: ['the Bohai'] },
+  { id: 'yellow-sea', kind: 'sea', seas: ['the Yellow Sea'] },
+  { id: 'east-china-sea', kind: 'sea', seas: ['the East China Sea'] },
+  { id: 'south-china-sea', kind: 'sea', seas: ['the South China Sea'] },
+  { id: 'gulf-of-tonkin', kind: 'gulf', seas: ['the Gulf of Tonkin'] },
+];
+
+module.exports = {
+  bounds,
+  land,
+  lakes,
+  climate,
+  regions,
+  rivers,
+  cities,
+  seas,
+  landmarks,
+};

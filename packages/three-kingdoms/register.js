@@ -8,11 +8,12 @@ const defaultGame_1 = require("@civ-clone/core-game/defaultGame");
 const registerCivilizations_1 = __importDefault(require("./registerCivilizations"));
 const registerContent_1 = __importDefault(require("./registerContent"));
 const registerGlue_1 = __importDefault(require("./registerGlue"));
+const landmarks_1 = __importDefault(require("./landmarks"));
 const objectives_1 = __importDefault(require("./objectives"));
 const registered = new WeakSet();
 /**
  * Everything the scenario puts into `game`, once: its civilizations in place of Civilization's, its content in place
- *  of Civilization's, the glue that puts its map and opening position in place, and its storylines. Civilization's rules must be
+ *  of Civilization's, the glue that puts its map and opening position in place, its storylines, and the map's landmarks. Civilization's rules must be
  *  loaded first, as the set `three-kingdoms` has them.
  */
 const register = (game = defaultGame_1.defaultGame) => {
@@ -24,6 +25,7 @@ const register = (game = defaultGame_1.defaultGame) => {
     (0, registerContent_1.default)(game);
     (0, registerGlue_1.default)(game);
     (0, objectives_1.default)(game);
+    (0, landmarks_1.default)(game);
 };
 exports.register = register;
 exports.default = exports.register;

@@ -222,7 +222,7 @@ const joinedTo = (
 describe('three-kingdoms: the map', (): void => {
   it('is 100 by 84 square tiles with an edge on every side, under an id of its own', (): void => {
     expect(checkMap(map)).to.eql([]);
-    expect(map.id).to.equal('three-kingdoms-china-1');
+    expect(map.id).to.equal('three-kingdoms-china-2');
     expect([map.topologyId, map.width, map.height]).to.eql(['square', 100, 84]);
     expect(map.wrap).to.eql({ x: false, y: false });
     expect(rows).to.have.lengthOf(84);

@@ -6,6 +6,7 @@ import {
   TOWER_SHIP_CAPACITY,
   UNITS,
 } from '../registerContent';
+import { LANDMARKS } from '../landmarks';
 import { SWITCHED_OFF } from '../registerGlue';
 import { WEI_STEPS } from '../objectives';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
@@ -136,7 +137,7 @@ const SAVE_AFTER = 41,
 
     it('makes the world from the map, with its edges and no huts, whatever size was asked for', (): void => {
       expect(played.opening.world).to.eql({
-        generatorId: 'three-kingdoms-china-1',
+        generatorId: 'three-kingdoms-china-2',
         width: 100,
         height: 84,
         wraps: [false, false],
@@ -391,6 +392,118 @@ const SAVE_AFTER = 41,
         expect(tiles).to.be.within(HOME[index]! + 1, TILES / 2)
       );
       expect(loaded.loaded.seen).to.eql(played.last.seen);
+    });
+
+    it('opens with the map’s landmarks defined, and each power sent those of its own country with only the tiles it has seen', (): void => {
+      expect(LANDMARKS).to.have.lengthOf(45);
+      expect(played.opening.landmarks).to.equal(LANDMARKS.length);
+      // One key of a player's data is `landmarks`, which is how a host sends them.
+      expect(played.opening.landmarkKeys).to.equal(1);
+
+      scenario.seats.forEach(({ civilization }, index): void => {
+        const home = new Set(
+            HOME_REGIONS.get(civilization)!.map(({ x, y }) => `${x},${y}`)
+          ),
+          sent = played.opening.players[index];
+
+        expect(sent.civilization).to.equal(civilization.name);
+        // Every landmark with a tile in the power's own country, in the order they are defined, each with those
+        //  tiles and no others: nothing of what lies beyond.
+        expect(sent.landmarks).to.eql(
+          LANDMARKS.map(({ id, kind, tiles }) => [
+            id,
+            kind,
+            tiles
+              .map(({ x, y }) => `${x},${y}`)
+              .filter((tile) => home.has(tile))
+              .join(' '),
+          ]).filter(([, , tiles]) => tiles !== '')
+        );
+        expect(sent.landmarks.length, sent.civilization).to.be.within(8, 16);
+      });
+
+      const known = (civilization: string): string[] =>
+        played.opening.players
+          .find((player: any) => player.civilization === civilization)
+          .landmarks.map(([id]: [string]) => id);
+
+      // Wei and Hebei, at war across it, both know the Yellow River, and neither of the others does.
+      expect(known('Wei')).to.include('three-kingdoms-yellow-river');
+      expect(known('Hebei')).to.include('three-kingdoms-yellow-river');
+      expect(known('Shu')).to.not.include('three-kingdoms-yellow-river');
+      expect(known('Wu')).to.not.include('three-kingdoms-yellow-river');
+      expect(known('Shu')).to.include('three-kingdoms-sichuan-basin');
+      expect(known('Wu')).to.include('three-kingdoms-yangtze-river');
+    });
+
+    it('has each power come upon more landmarks as it explores, each once and none it opened knowing, and keeps what each knows through a save', (): void => {
+      const idsOf = (snapshot: any, civilization: string): string[] =>
+          snapshot.players
+            .find((player: any) => player.civilization === civilization)
+            .landmarks.map(([id]: [string]) => id),
+        tilesOf = (snapshot: any, civilization: string): number =>
+          snapshot.players
+            .find((player: any) => player.civilization === civilization)
+            .landmarks.reduce(
+              (sum: number, [, , tiles]: [string, string, string]) =>
+                sum + tiles.split(' ').length,
+              0
+            ),
+        found = (game: any, civilization: string): string[] =>
+          game.discovered
+            .filter(([by]: [string]) => by === civilization)
+            .map(([, id]: [string, string]) => id);
+
+      scenario.seats.forEach(({ civilization: { name } }): void => {
+        // In the new game: what it opened knowing was never "discovered", and what it knows at the save is that
+        //  and what it came upon since.
+        expect(new Set(found(played, name)).size, name).to.equal(
+          found(played, name).length
+        );
+        expect(
+          found(played, name).filter((id) =>
+            idsOf(played.opening, name).includes(id)
+          ),
+          name
+        ).to.eql([]);
+        expect(idsOf(played.last, name), name).to.have.members([
+          ...idsOf(played.opening, name),
+          ...found(played, name),
+        ]);
+        expect(tilesOf(played.last, name), name).to.be.above(
+          tilesOf(played.opening, name)
+        );
+
+        // Loaded: the same landmarks and the same tiles of each, with nothing come upon again.
+        expect(
+          loaded.loaded.players.find(
+            (player: any) => player.civilization === name
+          ).landmarks,
+          name
+        ).to.eql(
+          played.last.players.find(
+            (player: any) => player.civilization === name
+          ).landmarks
+        );
+        expect(new Set(found(loaded, name)).size, name).to.equal(
+          found(loaded, name).length
+        );
+        expect(
+          found(loaded, name).filter((id) =>
+            idsOf(loaded.loaded, name).includes(id)
+          ),
+          name
+        ).to.eql([]);
+        expect(idsOf(loaded.last, name), name).to.have.members([
+          ...idsOf(loaded.loaded, name),
+          ...found(loaded, name),
+        ]);
+      });
+
+      expect(played.discovered.length).to.be.above(0);
+      expect(loaded.loaded.landmarks).to.equal(LANDMARKS.length);
+      expect(loaded.loaded.landmarkKeys).to.equal(1);
+      expect(loaded.last.landmarks).to.equal(LANDMARKS.length);
     });
 
     it('opens with every capital on a river or the sea, making trade and some research from its first turn', (): void => {
