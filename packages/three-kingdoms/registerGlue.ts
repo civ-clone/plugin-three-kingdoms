@@ -4,7 +4,6 @@ import {
   Treaty,
   endRefused,
   placeOpening,
-  scenarioRuleIds,
   scenarioRules,
   seatOf,
 } from '@civ-clone/core-scenario';
@@ -34,8 +33,7 @@ import Seated from '@civ-clone/civ1-player/Rules/Seated';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
 import makeContact from '@civ-clone/base-diplomacy-interaction-contact/makeContact';
-import calendarRules from './calendar';
-import scenario, { HOME_SEEN_WITHIN, WHOLE_MAP_SEEN } from './scenario';
+import scenario, { HOME_REGIONS, WHOLE_MAP_SEEN } from './scenario';
 
 /**
  * The rules of Civilization's that the scenario switches off, by id. `disableById` throws for an id that isn't
@@ -98,15 +96,7 @@ export const OPENING_RULE = 'three-kingdoms:players/seated/opening';
 export const registerGlue = (game: Game): void => {
   const rules = game.rules;
 
-  // core-scenario's map and start tiles, and the calendar from here: a game saved on the first map keeps its own.
-  const { year, lastYear } = scenarioRuleIds(scenario.id);
-
-  rules.register(
-    ...scenarioRules(scenario, game).filter(
-      (rule) => ![year, lastYear].includes(rule.id() ?? '')
-    ),
-    ...calendarRules(game)
-  );
+  rules.register(...scenarioRules(scenario, game));
 
   SWITCHED_OFF.forEach((id) => rules.disableById(id));
 
@@ -135,30 +125,22 @@ export const registerGlue = (game: Game): void => {
           placeOpening(scenario, game, world, players, glue);
 
           // What everyone opens having seen, as a unit's sight would show it: the whole map (`WHOLE_MAP_SEEN`), or
-          //  the country round each power's own cities (`HOME_SEEN_WITHIN`), a neighbour's city included where it
-          //  stands that near.
+          //  each power's own country (`HOME_REGIONS`), a neighbour's city included where it stands near enough.
           players.forEach((player: Player): void => {
             const [playerWorld] = game.playerWorlds.getBy('player', player),
-              cities = seatOf(scenario, player)?.cities ?? [];
+              seat = seatOf(scenario, player);
 
-            if (playerWorld === undefined) {
+            if (playerWorld === undefined || seat === undefined) {
               return;
             }
 
-            const unseen = world
-              .entries()
-              .filter(
-                (tile: Tile): boolean =>
-                  !playerWorld.includes(tile) &&
-                  (WHOLE_MAP_SEEN ||
-                    cities.some(
-                      ({ at }) =>
-                        Math.max(
-                          Math.abs(at.x - tile.x()),
-                          Math.abs(at.y - tile.y())
-                        ) <= HOME_SEEN_WITHIN
-                    ))
-              );
+            const unseen = (
+              WHOLE_MAP_SEEN
+                ? world.entries()
+                : (HOME_REGIONS.get(seat.civilization) ?? []).map(
+                    ({ x, y }): Tile => world.get(x, y)
+                  )
+            ).filter((tile: Tile): boolean => !playerWorld.includes(tile));
 
             unseen.forEach((tile: Tile): void => tile.clearYieldCache(player));
             playerWorld.register(...unseen);

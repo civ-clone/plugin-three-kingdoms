@@ -6,13 +6,12 @@ import {
   TOWER_SHIP_CAPACITY,
   UNITS,
 } from '../registerContent';
-import { FIRST_MAP_ID } from '../calendar';
 import { SWITCHED_OFF } from '../registerGlue';
 import { WEI_OBJECTIVES } from '../objectives';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import {
   FIRST_YEAR,
-  HOME_SEEN_WITHIN,
+  HOME_REGIONS,
   LAST_YEAR,
   TURNS_PER_YEAR,
   scenario,
@@ -20,9 +19,8 @@ import {
 import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
 import { execFileSync } from 'child_process';
 import { expect } from 'chai';
-import { gunzipSync } from 'zlib';
 import { join } from 'path';
-import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
+import { mkdtempSync } from 'fs';
 import roster from '../roster';
 import { tmpdir } from 'os';
 
@@ -36,27 +34,10 @@ const SAVE_AFTER = 41,
   PROCESS_TIMEOUT = 300000,
   LAST_TURN = (LAST_YEAR - FIRST_YEAR) * TURNS_PER_YEAR + 1,
   TILES = scenario.map.width * scenario.map.height,
-  // How many tiles each seat opens having seen: those within `HOME_SEEN_WITHIN` of one of its cities, which is
-  //  further than its cities and units see.
-  HOME = scenario.seats.map(({ cities }) => {
-    let tiles = 0;
-
-    for (let y = 0; y < scenario.map.height; y++) {
-      for (let x = 0; x < scenario.map.width; x++) {
-        if (
-          cities!.some(
-            ({ at }) =>
-              Math.max(Math.abs(at.x - x), Math.abs(at.y - y)) <=
-              HOME_SEEN_WITHIN
-          )
-        ) {
-          tiles++;
-        }
-      }
-    }
-
-    return tiles;
-  }),
+  // How many tiles each seat opens having seen: its own country, which is further than its cities and units see.
+  HOME = scenario.seats.map(
+    ({ civilization }) => HOME_REGIONS.get(civilization)!.length
+  ),
   OWN_UNITS = ['Crossbowman', 'Halberdier', 'Lancer', 'Migrants', 'TowerShip'],
   OWN_IMPROVEMENTS = ['AncestralShrine', 'BeaconTower'],
   // base-diplomacy's `TreatyLevel`.
@@ -216,52 +197,15 @@ const SAVE_AFTER = 41,
       ]);
     });
 
-    it('sets Wei its storyline as the game opens and nobody else any, has the line held in 202, and keeps every step as it stood through the save and to the end', (): void => {
-      const objectivesOf = (snapshot: any, who: string): any[] =>
-          snapshot.players.find(({ civilization }: any) => civilization === who)
-            .objectives,
-        ids = WEI_OBJECTIVES.map(({ id }) => id);
-
-      expect(
-        objectivesOf(played.opening, 'Wei').map(({ id, status }: any) => [
-          id,
-          status,
-        ])
-      ).to.eql(ids.map((id, index) => [id, index === 0 ? 'active' : 'locked']));
-      ['Hebei', 'Shu', 'Wu'].forEach((who): void =>
-        [played.opening, played.last, loaded.loaded, loaded.last].forEach(
-          (snapshot) => expect(objectivesOf(snapshot, who), who).to.eql([])
-        )
-      );
-
-      // The first step: Wei's three border cities still its own in 202, which is turn 5.
-      expect(objectivesOf(played.last, 'Wei')[0]).to.deep.include({
-        status: 'complete',
-        completedTurn: 1 + 2 * TURNS_PER_YEAR,
-      });
-      expect(objectivesOf(loaded.loaded, 'Wei')).to.eql(
-        objectivesOf(played.last, 'Wei')
-      );
-
-      // To the end: what was done stays done, on the turn it was done, and no step is done before the one it needs.
-      const before = objectivesOf(played.last, 'Wei'),
-        after = objectivesOf(loaded.last, 'Wei');
-
-      expect(after.map(({ id }: any) => id)).to.eql(ids);
-      after.forEach(({ status, completedTurn }: any, index: number): void => {
-        expect(status).to.be.oneOf(['locked', 'active', 'complete']);
-
-        if (before[index].status === 'complete') {
-          expect([status, completedTurn]).to.eql([
-            'complete',
-            before[index].completedTurn,
-          ]);
+    it('sets the computer no storyline, Wei included, and pays it nothing for one', (): void => {
+      [played.opening, played.last, loaded.loaded, loaded.last].forEach(
+        (snapshot) => {
+          snapshot.players.forEach(({ civilization, objectives }: any) =>
+            expect(objectives, civilization).to.eql([])
+          );
+          expect(snapshot.objectiveRecords).to.eql([]);
         }
-
-        if (index > 0 && after[index - 1].status !== 'complete') {
-          expect(status).to.equal('locked');
-        }
-      });
+      );
     });
 
     it(`plays ${SAVE_AFTER} turns with nothing going wrong, and nothing of Civilization's entering play`, (): void => {
@@ -495,8 +439,23 @@ const SAVE_AFTER = 41,
   });
 });
 
-describe('three-kingdoms: a save made before the storyline’s first step is done', function (): void {
+// Wei played by a person, as the rules that ask see it (`THREE_KINGDOMS_PERSON`: its turns are still taken by a
+//  computer player), with cities changing hands by `City#capture` at the start of the turns named, under every rule
+//  Civilization has for a captured city: it loses a citizen, and one with a single citizen is destroyed.
+describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function (): void {
   this.timeout(2 * PROCESS_TIMEOUT + 90000);
+
+  const PERSON = { THREE_KINGDOMS_PERSON: 'Wei' },
+    [HOLD, YE, NANPI, NORTH, SOUTH] = WEI_OBJECTIVES,
+    wei = (snapshot: any): any =>
+      snapshot.players.find(({ civilization }: any) => civilization === 'Wei'),
+    statuses = (objectives: any[]): string[] =>
+      objectives.map(([status]: [string]) => status),
+    step = (game: any, turn: number, take: string, by: string): any =>
+      game.script.find(
+        (told: any) =>
+          told.turn === turn && told.take === take && told.by === by
+      );
 
   let played: any, loaded: any;
 
@@ -506,93 +465,233 @@ describe('three-kingdoms: a save made before the storyline’s first step is don
       'save.json'
     );
 
-    // Saved in 201, and played on past 202 in a fresh process.
-    played = play(1, 'play', file, 2);
-    loaded = play(1, 'load', file, 4);
+    played = play(1, 'play', file, 9, {
+      ...PERSON,
+      THREE_KINGDOMS_SCRIPT: JSON.stringify([
+        // Hebei takes Chenliu before 202, so the line isn't held when 202 comes (turn 5).
+        { turn: 3, take: 'Chenliu', by: 'Hebei' },
+        // Nanpi changes hands twice while its step is still locked, which leaves it with one citizen.
+        { turn: 4, take: 'Nanpi', by: 'Wei' },
+        { turn: 4, take: 'Nanpi', by: 'Hebei' },
+        // Chenliu retaken: the first step.
+        { turn: 6, take: 'Chenliu', by: 'Wei' },
+        // Ye: the second.
+        { turn: 7, take: 'Ye', by: 'Wei' },
+        // Nanpi, with its one citizen, is destroyed in the taking: the third.
+        { turn: 8, take: 'Nanpi', by: 'Wei' },
+      ]),
+    });
+    // Saved in the middle of the chain, and played on in a fresh process.
+    loaded = play(1, 'load', file, 6, {
+      ...PERSON,
+      THREE_KINGDOMS_SCRIPT: JSON.stringify([
+        { turn: 11, take: 'Jinyang', by: 'Wei' },
+        { turn: 11, take: 'Ji', by: 'Wei' },
+        { turn: 12, take: 'Linzi', by: 'Wei' },
+        { turn: 13, take: 'Chaisang', by: 'Wei' },
+      ]),
+    });
   });
 
-  it('has the step done after the load, on the turn 202 opens, with its reward', (): void => {
-    const wei = (snapshot: any): any =>
-        snapshot.players.find(
-          ({ civilization }: any) => civilization === 'Wei'
-        ),
-      [first] = WEI_OBJECTIVES,
-      turn = 1 + 2 * TURNS_PER_YEAR;
-
-    expect(played.last.turn).to.be.lessThan(turn);
-    expect(wei(played.last).objectives[0].status).to.equal('active');
-    expect(loaded.sameAsSaved).to.equal(true);
-    expect(wei(loaded.loaded).objectives[0].status).to.equal('active');
-
-    expect(loaded.last.turn).to.be.greaterThan(turn);
-    expect(wei(loaded.last).objectives[0]).to.deep.include({
-      id: first.id,
-      status: 'complete',
-      completedTurn: turn,
-    });
-    expect(wei(loaded.last).objectives[1].status).to.equal('active');
-    // Paid as that turn starts: the treasury is up by the reward and a turn's taxes, which are about 9.
+  it('is set to the person playing Wei as the game opens, and to nobody else', (): void => {
     expect(
-      loaded.goldByTurn[turn][0] - loaded.goldByTurn[turn - 1][0]
-    ).to.be.within(first.reward!.gold!, first.reward!.gold! + 20);
+      wei(played.opening).objectives.map(({ id, status }: any) => [id, status])
+    ).to.eql(
+      WEI_OBJECTIVES.map(({ id }, index) => [
+        id,
+        index === 0 ? 'active' : 'locked',
+      ])
+    );
+    played.opening.players
+      .filter(({ civilization }: any) => civilization !== 'Wei')
+      .forEach(({ civilization, objectives }: any) =>
+        expect(objectives, civilization).to.eql([])
+      );
+    expect(unexpected(played.problems)).to.eql([]);
     expect(unexpected(loaded.problems)).to.eql([]);
   });
-});
 
-describe('three-kingdoms: a save made on the first map', function (): void {
-  this.timeout(PROCESS_TIMEOUT + 60000);
+  it('does not have the line held in 202 with Chenliu lost, and has it held on the turn Chenliu is retaken', (): void => {
+    const lost = step(played, 3, 'Chenliu', 'Hebei'),
+      retaken = step(played, 6, 'Chenliu', 'Wei');
 
-  // Made by the scenario as it first was (40 tiles by 30, a year a turn), after 60 turns: turn 61, in 260.
-  const FIXTURE = join(__dirname, 'fixtures', 'first-map-turn-61.json.gz');
+    // A capture takes a citizen each time.
+    expect([lost.from, lost.size, lost.destroyed]).to.eql([
+      'Wei',
+      [3, 2],
+      false,
+    ]);
+    expect(statuses(lost.objectives)[0]).to.equal('active');
+    // 202 came and went (turn 5) with the step still open.
+    expect(statuses(step(played, 4, 'Nanpi', 'Hebei').objectives)[0]).to.equal(
+      'active'
+    );
 
-  let loaded: any, saved: any;
-
-  before((): void => {
-    const file = join(
-        mkdtempSync(join(tmpdir(), 'three-kingdoms-')),
-        'save.json'
-      ),
-      written = gunzipSync(readFileSync(FIXTURE)).toString('utf8');
-
-    ({ saved } = JSON.parse(written));
-    writeFileSync(file, written);
-
-    loaded = play(1, 'load', file, 40);
-  });
-
-  it('loads as the game it was, in the year it was saved in', (): void => {
-    expect(loaded.loadFailures).to.eql([]);
-    expect([saved.turn, saved.year]).to.eql([61, 260]);
-    expect([loaded.loaded.turn, loaded.loaded.year]).to.eql([61, 260]);
-    expect(loaded.loaded.world).to.deep.include({
-      generatorId: FIRST_MAP_ID,
-      width: 40,
-      height: 30,
-    });
-    expect(
-      loaded.loaded.players.map(({ civilization, gold, cities }: any) => ({
-        civilization,
-        gold,
-        cities: cities.map(({ name }: any) => name),
-      }))
-    ).to.eql(saved.players);
-    expect(loaded.loaded.ruleSetProblems).to.eql([]);
-  });
-
-  it('has no storyline, as it was begun before there was one', (): void => {
-    [loaded.loaded, loaded.last].forEach((snapshot) =>
-      snapshot.players.forEach(({ civilization, objectives }: any) =>
-        expect(objectives, civilization).to.eql([])
-      )
+    expect([retaken.size, retaken.holder]).to.eql([[2, 1], 'Wei']);
+    expect(retaken.objectives[0]).to.eql(['complete', 6]);
+    expect(retaken.gold[1] - retaken.gold[0]).to.be.at.least(
+      HOLD.reward!.gold!
     );
   });
 
-  it('plays on a year a turn, and ends in 280 with its 81st turn', (): void => {
-    expect(loaded.timedOut).to.equal(undefined);
-    expect(unexpected(loaded.problems)).to.eql([]);
-    expect(loaded.over).to.eql([
-      { reason: LAST_YEAR_REASON, winner: null, turn: 81, year: LAST_YEAR },
+  it('has Ye taken on the turn Wei captures it, the city a citizen smaller, with the reward', (): void => {
+    const taken = step(played, 7, 'Ye', 'Wei');
+
+    expect(taken.from).to.equal('Hebei');
+    expect(taken.size[1]).to.equal(taken.size[0] - 1);
+    expect(taken.size[1]).to.be.at.least(1);
+    expect([taken.destroyed, taken.holder]).to.eql([false, 'Wei']);
+    expect(taken.objectives.slice(0, 3)).to.eql([
+      ['complete', 6],
+      ['complete', 7],
+      ['active', null],
     ]);
+    expect(taken.gold[1] - taken.gold[0]).to.be.at.least(YE.reward!.gold!);
+  });
+
+  it('pays nothing for a city taken while its step is locked, and moves on when a city of one citizen is destroyed in the taking', (): void => {
+    const early = step(played, 4, 'Nanpi', 'Wei'),
+      razed = step(played, 8, 'Nanpi', 'Wei');
+
+    expect(statuses(early.objectives)).to.eql([
+      'active',
+      'locked',
+      'locked',
+      'locked',
+      'locked',
+    ]);
+    // What a captured city yields in plunder, and no reward.
+    expect(early.gold[1] - early.gold[0]).to.be.lessThan(NANPI.reward!.gold!);
+
+    expect([razed.size, razed.destroyed]).to.eql([[1, 0], true]);
+    expect(razed.objectives.slice(0, 4)).to.eql([
+      ['complete', 6],
+      ['complete', 7],
+      ['complete', 8],
+      ['active', null],
+    ]);
+    expect(razed.gold[1] - razed.gold[0]).to.be.at.least(NANPI.reward!.gold!);
+    // Nothing stands at Nanpi afterwards.
+    played.last.players.forEach(({ cities }: any) =>
+      expect(cities.map(({ name }: any) => name)).to.not.include('Nanpi')
+    );
+  });
+
+  it('loads in the middle of the chain as it was, and goes on to the end, each step once and in order', (): void => {
+    expect(loaded.loadFailures).to.eql([]);
+    expect(
+      loaded.sameAsSaved,
+      JSON.stringify(loaded.savedWas ?? null)
+    ).to.equal(true);
+    expect(wei(loaded.loaded).objectives).to.eql(wei(played.last).objectives);
+    expect(
+      wei(loaded.loaded).objectives.map(({ status }: any) => status)
+    ).to.eql(['complete', 'complete', 'complete', 'active', 'locked']);
+
+    // Four of Hebei's five aren't the north.
+    const ji = step(loaded, 11, 'Ji', 'Wei'),
+      linzi = step(loaded, 12, 'Linzi', 'Wei'),
+      chaisang = step(loaded, 13, 'Chaisang', 'Wei');
+
+    expect(ji.objectives[3]).to.eql(['active', null]);
+    expect(ji.gold[1] - ji.gold[0]).to.be.lessThan(NORTH.reward!.gold!);
+    expect(linzi.objectives.slice(3)).to.eql([
+      ['complete', 12],
+      ['active', null],
+    ]);
+    expect(linzi.gold[1] - linzi.gold[0]).to.be.at.least(NORTH.reward!.gold!);
+    expect(chaisang.from).to.equal('Wu');
+    expect(chaisang.objectives[4]).to.eql(['complete', 13]);
+    expect(chaisang.gold[1] - chaisang.gold[0]).to.be.at.least(
+      SOUTH.reward!.gold!
+    );
+
+    // At the end every step is done, on the turn it was done, and there is one record of each.
+    expect(loaded.last.turn).to.be.greaterThan(13);
+    expect(
+      wei(loaded.last).objectives.map(({ id, status, completedTurn }: any) => [
+        id,
+        status,
+        completedTurn,
+      ])
+    ).to.eql(
+      WEI_OBJECTIVES.map(({ id }, index) => [
+        id,
+        'complete',
+        [6, 7, 8, 12, 13][index],
+      ])
+    );
+    expect(loaded.last.objectiveRecords).to.eql(
+      WEI_OBJECTIVES.map(({ id }) => [id, 'complete'])
+    );
+  });
+});
+
+describe('three-kingdoms: a person’s Wei destroyed in the middle of its storyline', function (): void {
+  this.timeout(2 * PROCESS_TIMEOUT + 90000);
+
+  const PERSON = { THREE_KINGDOMS_PERSON: 'Wei' };
+
+  let played: any, loaded: any;
+
+  before((): void => {
+    const file = join(
+      mkdtempSync(join(tmpdir(), 'three-kingdoms-')),
+      'save.json'
+    );
+
+    played = play(1, 'play', file, 9, {
+      ...PERSON,
+      // Saved as it ends: Civilization ends the game when the person's power is destroyed.
+      THREE_KINGDOMS_SAVE_AT_END: '1',
+      THREE_KINGDOMS_SCRIPT: JSON.stringify([
+        { turn: 6, take: 'Ye', by: 'Wei' },
+        { turn: 7, defeat: 'Wei', by: 'Hebei' },
+      ]),
+    });
+    loaded = play(1, 'load', file, 2, PERSON);
+  });
+
+  it('ends the game with two steps done, and nothing going wrong', (): void => {
+    const [taken, defeated] = played.script;
+
+    expect(taken.objectives.slice(0, 3)).to.eql([
+      ['complete', 5],
+      ['complete', 6],
+      ['active', null],
+    ]);
+    expect(defeated.stillPlaying).to.equal(false);
+    expect(played.over).to.have.lengthOf(1);
+    expect([played.over[0].reason, played.over[0].turn]).to.eql([
+      'destroyed',
+      7,
+    ]);
+    expect(unexpected(played.problems)).to.eql([]);
+    expect(
+      played.last.players.map(({ civilization }: any) => civilization)
+    ).to.not.include('Wei');
+    // The records outlive their player.
+    expect(played.last.objectiveRecords).to.eql([
+      [WEI_OBJECTIVES[0].id, 'complete'],
+      [WEI_OBJECTIVES[1].id, 'complete'],
+      [WEI_OBJECTIVES[2].id, 'active'],
+      [WEI_OBJECTIVES[3].id, 'locked'],
+      [WEI_OBJECTIVES[4].id, 'locked'],
+    ]);
+  });
+
+  it('saves and loads as it ended, with nothing going wrong', (): void => {
+    expect(played.saved.bytes).to.be.greaterThan(1000);
+    expect(loaded.loadFailures).to.eql([]);
+    expect(unexpected(loaded.problems)).to.eql([]);
+    expect(loaded.timedOut).to.equal(undefined);
+    expect(loaded.loadedOver).to.equal(true);
+    expect(
+      loaded.sameAsSaved,
+      JSON.stringify(loaded.savedWas ?? null)
+    ).to.equal(true);
+    expect(loaded.loaded.result.reason).to.equal('destroyed');
+    expect(loaded.loaded.objectiveRecords).to.eql(played.last.objectiveRecords);
   });
 });
 

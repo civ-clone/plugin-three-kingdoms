@@ -36,7 +36,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.scenario = exports.HOME_SEEN_WITHIN = exports.WHOLE_MAP_SEEN = exports.ROADS_PER_CITY = exports.CITY_SIZE = exports.CAPITAL_SIZE = exports.LAST_YEAR = exports.TURNS_PER_YEAR = exports.FIRST_YEAR = void 0;
+exports.HOME_REGIONS = exports.scenario = exports.homeRegion = exports.HOME_SEEN = exports.WHOLE_MAP_SEEN = exports.ROADS_PER_CITY = exports.CITY_SIZE = exports.CAPITAL_SIZE = exports.LAST_YEAR = exports.TURNS_PER_YEAR = exports.FIRST_YEAR = void 0;
 const Advances_1 = require("@civ-clone/civ1-science/Advances");
 const Leaders_1 = require("./Leaders");
 const Units_1 = require("./Units");
@@ -54,8 +54,11 @@ const TileImprovements_1 = require("@civ-clone/civ1-world/TileImprovements");
 const map_1 = __importStar(require("./map"));
 /** The first year, how many turns a year has, and the year the game ends with. */
 exports.FIRST_YEAR = 200, exports.TURNS_PER_YEAR = 2, exports.LAST_YEAR = 280;
-/** How many citizens a capital opens with, and every other city. */
-exports.CAPITAL_SIZE = 3, exports.CITY_SIZE = 2;
+/**
+ * How many citizens a capital opens with, and every other city. A capture takes a citizen from the city, and destroys
+ *  a city that has only one: at these sizes a city can change hands twice and still stand.
+ */
+exports.CAPITAL_SIZE = 4, exports.CITY_SIZE = 3;
 const at = (site) => ({ x: map_1.sites[site].x, y: map_1.sites[site].y });
 // What every seat opens with: its capital with a Palace, its other cities, a garrison in each, Migrants to found
 //  one more, and gold. Each also knows one advance the others don't.
@@ -84,16 +87,23 @@ const opening = (capital, others, advance) => ({
 exports.ROADS_PER_CITY = 3;
 /**
  * Whether everyone opens having seen the whole map (the glue reads it). `false` leaves the map dark but for each
- *  power's own country: see `HOME_SEEN_WITHIN`.
+ *  power's own country: see `HOME_SEEN`.
  */
 exports.WHOLE_MAP_SEEN = false;
 /**
- * How much each power has seen as the game opens: every tile within this many of one of its opening cities, its
- *  own country and whatever of a neighbour's lies that near. Chenliu and Ye are five tiles apart, so Wei and Hebei,
- *  who open at war, each open having seen that city of the other's. A computer player knows of no city site on land it hasn't seen, and a garrison sees one tile, so
- *  with nothing seen its Migrants wander. Zero leaves each power with only what its cities and units see.
+ * How much each power has seen as the game opens: its own country, which is the land round its opening cities and
+ *  along the roads that join them (`homeRegion`). A computer player knows of no city site on land it hasn't seen,
+ *  and a garrison sees one tile, so with nothing seen its Migrants wander.
+ *
+ * - `city` and `road` are how far from a city, and from a road joining two of them, a tile can be and still be
+ *    seen, in tiles as the crow flies.
+ * - `fade` is how many tiles the edge wavers over: everything nearer than the reach less `fade` is seen, and beyond
+ *    that it depends on the tile.
+ *
+ * Chenliu and Ye are five tiles apart, so Wei and Hebei, who open at war, each open having seen that city of the
+ *  other's.
  */
-exports.HOME_SEEN_WITHIN = 6;
+exports.HOME_SEEN = { city: 8, road: 5.5, fade: 3 };
 const rows = map_1.default.terrain.trim().split(/\s+/), terrainAt = (x, y) => { var _a, _b; return map_1.default.legend[(_b = (_a = rows[y]) === null || _a === void 0 ? void 0 : _a[x]) !== null && _b !== void 0 ? _b : '']; }, 
 // What a road costs to lay across each terrain, for choosing where one runs: through open country and over the
 //  passes, as roads do.
@@ -114,7 +124,7 @@ ROAD_COSTS = new Map([
  *  And each power's cities are joined to its capital by road, the cheapest way over the land: the nearest city
  *  first, then each of the rest to the nearest tile of the roads already laid.
  */
-openingRoads = (seats) => {
+openingRoads = (seats, spines = []) => {
     const roads = new Map(), index = (x, y) => x + y * map_1.default.width, lay = (x, y) => void roads.set(index(x, y), { x, y });
     seats.forEach((cities) => {
         var _a, _b, _c;
@@ -159,7 +169,7 @@ openingRoads = (seats) => {
             }
             if (!reached) {
                 // No way by land: `checkScenario` has no word for it, and a test does.
-                return;
+                break;
             }
             apart.delete(reached);
             for (let tile = index(reached.x, reached.y); tile !== undefined; tile = from.get(tile)) {
@@ -170,9 +180,89 @@ openingRoads = (seats) => {
                 }
             }
         }
+        // The cities and every tile of the ways between them: what the power's own country is drawn round.
+        spines.push(joined);
     });
     return [...roads.values()];
 };
+// A number from 0 to 1 for a point of a grid, the same every time: no game's dice are thrown for it.
+const hashed = (x, y) => {
+    let value = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+    value = Math.imul(value ^ (value >>> 13), 1274126177);
+    return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+}, 
+// The same, varying smoothly from tile to tile: the grid's points are `cell` tiles apart, and a tile between them
+//  takes of each by how near it is.
+smooth = (x, y, cell) => {
+    const left = Math.floor(x / cell), top = Math.floor(y / cell), ease = (value) => value * value * (3 - 2 * value), across = ease(x / cell - left), down = ease(y / cell - top), mix = (from, to, by) => from + (to - from) * by;
+    return mix(mix(hashed(left, top), hashed(left + 1, top), across), mix(hashed(left, top + 1), hashed(left + 1, top + 1), across), down);
+}, 
+// How ragged the edge of what is seen is at a tile, from 0 to 1: broad bays and headlands, and finer ones on them.
+ragged = (x, y) => (smooth(x, y, 4) + smooth(x + 40, y + 40, 2)) / 2;
+/**
+ * The tiles a power has seen as the game opens, given its opening cities and the tiles of the roads between them.
+ *
+ * - **Round, and joined up.** A tile is seen if it is near enough to a city or to a road between two of the
+ *    power's cities (`HOME_SEEN`), measured as the crow flies, so the country is one piece and not a square round
+ *    each city with dark land between them.
+ * - **A ragged edge.** How near is near enough wavers from tile to tile over the last `HOME_SEEN.fade` tiles, by a
+ *    pattern that depends only on where the tile is. It is the same in every game, and nothing is random.
+ * - **No holes.** Unseen land that the power's seen land closes in on every side is seen too.
+ *
+ * Sea counts as land does.
+ */
+const homeRegion = (cities, roads = []) => {
+    const { width, height } = map_1.default, seen = new Uint8Array(width * height), nearest = (points, x, y) => points.reduce((least, point) => Math.min(least, Math.hypot(point.x - x, point.y - y)), Infinity);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const give = exports.HOME_SEEN.fade * ragged(x, y);
+            if (nearest(cities, x, y) <= exports.HOME_SEEN.city - give ||
+                nearest(roads, x, y) <= exports.HOME_SEEN.road - give) {
+                seen[x + y * width] = 1;
+            }
+        }
+    }
+    // Whatever is unseen and can't be reached from the map's edge over unseen tiles is closed in. Tiles touch at their
+    //  corners too, as a unit moves.
+    const open = new Uint8Array(width * height), queue = [];
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            if ((x === 0 || y === 0 || x === width - 1 || y === height - 1) &&
+                !seen[x + y * width]) {
+                open[x + y * width] = 1;
+                queue.push(x + y * width);
+            }
+        }
+    }
+    while (queue.length > 0) {
+        const tile = queue.pop(), x = tile % width, y = (tile - x) / width;
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                const next = x + dx + (y + dy) * width;
+                if (x + dx < 0 ||
+                    x + dx >= width ||
+                    y + dy < 0 ||
+                    y + dy >= height ||
+                    seen[next] ||
+                    open[next]) {
+                    continue;
+                }
+                open[next] = 1;
+                queue.push(next);
+            }
+        }
+    }
+    const region = [];
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            if (seen[x + y * width] || !open[x + y * width]) {
+                region.push({ x, y });
+            }
+        }
+    }
+    return region;
+};
+exports.homeRegion = homeRegion;
 /**
  * The scenario: four powers on the map of China, each with five cities where they stood, in 200, the year Cao Cao
  *  and Yuan Shao fought for the north at Guandu and Sun Quan succeeded his brother. Wei and Hebei open at war across
@@ -225,6 +315,12 @@ exports.scenario = {
         lastYear: exports.LAST_YEAR,
     },
 };
-exports.scenario.tileImprovements = openingRoads(exports.scenario.seats.map(({ cities }) => cities.map(({ at }) => at))).map((position) => ({ position, improvements: [TileImprovements_1.Road] }));
+const spines = [];
+exports.scenario.tileImprovements = openingRoads(exports.scenario.seats.map(({ cities }) => cities.map(({ at }) => at)), spines).map((position) => ({ position, improvements: [TileImprovements_1.Road] }));
+/** What each power has seen as the game opens, by its civilization: see `homeRegion`. */
+exports.HOME_REGIONS = new Map(exports.scenario.seats.map(({ civilization, cities }, index) => [
+    civilization,
+    (0, exports.homeRegion)(cities.map(({ at }) => at), spines[index]),
+]));
 exports.default = exports.scenario;
 //# sourceMappingURL=scenario.js.map

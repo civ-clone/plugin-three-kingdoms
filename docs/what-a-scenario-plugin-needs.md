@@ -51,9 +51,14 @@ rest, and this assumes it.
 - **A computer player finds city sites only on land it has seen**, and a scenario's powers open with a garrison and no
   explorers. With nothing seen but what its cities and units see, it does expand, slowly: on this map a power's sixth
   city came on turn 11 to 31, and it had eight to eleven cities by turn 40. Show each power its own country as the
-  game opens (here every tile within six of one of its cities, some 550 to 670 of the map's 8,400) and the sixth
-  comes on turn 5 to 16 and it has eleven to fourteen by turn 40, which is what it does with the whole map seen.
+  game opens (here the land round its cities and along the roads between them, some 480 to 580 of the map's 8,400)
+  and the sixth comes on turn 5 to 15 and it has eleven to fifteen by turn 40, which is what it does with the whole
+  map seen.
   The rest of the map stays dark.
+- **Draw what is seen round the cities and the roads between them, not in squares.** Every tile within so many of
+  a city is a square with dark land between one city's and the next. Measure as the crow flies, take in the roads
+  that join the cities, fill any dark land the seen land closes in, and let the edge waver by a number worked out
+  from the tile's own coordinates (never `Math.random`: every game, save and test must see the same shape).
 - **A calendar can count in half years.** core-scenario takes `yearsPerTurn: 0.5`, `game.year.value(2)` is 200.5,
   and nothing in Civilization's rules minds: they only compare a year with another. The page prints the number.
 - **A computer player's turn costs what its units' path searches cost**, and those grow with the land a unit can
@@ -77,13 +82,23 @@ putting Wei's together:
 - **Register, define, and only then assign.** `registerObjectives(game, { gold })` and `defineObjectives(game, ...)`
   run as the plugin loads, on a new game and on a load alike: a save holds each player's records and none of the
   definitions. `assignObjectives(player, { group })` goes in a `Seated` rule, which only a new game processes.
-- **Find the seat with core-scenario's `seatOf(scenario, player)`**, so whoever plays the power is set its story,
-  a person or the computer. A computer player's objectives complete like anyone's, and it does nothing about them.
+- **Find the seat with core-scenario's `seatOf(scenario, player)`**, and ask whether a person plays it
+  (`isHuman(player, game.clients)` from civ1-difficulty: a host registers the client before the player). A computer
+  player's objectives complete like anyone's and it does nothing about them, so one that completes by itself is
+  gold the other computer players don't get.
 - **Name a city by its tile, from the description.** `{ type: 'city-held', at }` takes the tile, as a city can be
   renamed. Read `at` from the seat's own `cities` and nothing has to be typed twice, or kept in step with the map.
+- **A city can go for good.** Civilization takes a citizen from a captured city and destroys one that has only
+  one, and a destroyed city stays in `game.cities`, marked (`City#destroyed()`). A step that waits for a city to be
+  held then never completes. Count a destroyed city as taken (here a condition type of the scenario's own,
+  registered with `registerConditionType` before the definitions), check again when a city is destroyed, and open
+  with cities large enough to change hands.
+- **Test on the real rules as well.** A bare `Game` has none of that: no citizen is lost, nothing is destroyed and
+  nobody is defeated. The play harness takes a script of captures (`THREE_KINGDOMS_SCRIPT`) that it makes with
+  `City#capture` at set turns in a real game, and a person's seat (`THREE_KINGDOMS_PERSON`).
 - **Check when the thing happens.** Objectives are otherwise checked at the start of a player's turn, so a city
-  taken this turn would complete its step next turn. `evaluateObjectives(player)` in a `Created`, `Captured` and
-  `Transferred` rule of core-city's does it at once. By the time `Captured` is processed the city is the captor's.
+  taken this turn would complete its step next turn. `evaluateObjectives(player)` in a `Created`, `Captured`,
+  `Transferred` and `Destroyed` rule of core-city's does it at once. By the time `Captured` is processed the city is the captor's.
 - **Keep no game in a rule.** `assignObjectives` and `evaluateObjectives` find the game a player is in themselves.
   A rule that kept the game the plugin loaded into would read the wrong one where two games share their rules
   (core-save-game's `gameForLoad`). For that case too, register your rules only if their ids aren't there already.
@@ -92,24 +107,12 @@ putting Wei's together:
 - **A step that needs only time is done whatever the player does.** "Still hold these cities in 202" is `all-of`
   the cities and a `year-reached`: it waits for the year, and for the cities if one was lost.
 - **Size the rewards against what a power makes.** Measure it in a played game: gold in hand each turn, and what
-  the cities make in taxes. Here Wei made 9 gold a turn at the opening and 45 to 58 by the end, and the rewards are
+  the cities make in taxes. Here Wei made 10 gold a turn at the opening and 45 to 58 by the end, and the rewards are
   50 to 150.
 - **Test it in the test's own process.** A bare `Game` with a rule that registers each new city, the calendar's
   rules and the storyline is enough: seat the players, make the opening cities, `city.capture(player)`, and read
   `playerObjectivesOf(player, game)`. Two such games side by side show that neither reads the other, and `save`
   and `hydrate` into a third show the chain picking up where it was.
-
-## When the scenario changes under a save
-
-- **A save names its map** (`World#generatorId()`, the fixed map's `id`), so give a new map a new id. A save from
-  the old one then says so, and whatever went with that map can be kept for it: here the calendar, which went
-  from a year a turn to two turns a year.
-- **core-scenario's calendar rules read the scenario's one calendar.** To run an old save on the old one, leave
-  those two rules out (`scenarioRuleIds(id).year` and `.lastYear`) and register your own under the same ids, which
-  pick the calendar by the map of the game's world. A `Year` rule is given only the turn, so it has to keep the game
-  it was registered in, as core-scenario's own last-year rule does.
-- **Keep a real old save as a fixture.** Make it from the commit that had the old map, and have a test load it with
-  today's code, and play it to its end.
 
 ## Testing without the renderer
 

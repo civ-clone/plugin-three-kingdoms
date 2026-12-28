@@ -1,32 +1,31 @@
 import * as Civilizations from '../Civilizations';
+import { Seat, fixedMap, scenarioRules } from '@civ-clone/core-scenario';
 import {
-  FIRST_CALENDAR,
-  FIRST_MAP_ID,
-  calendarOf,
-  calendarRules,
-} from '../calendar';
-import { LAST_YEAR_REASON, Seat, fixedMap } from '@civ-clone/core-scenario';
-import {
+  HELD_OR_GONE,
   OBJECTIVE_RULES,
   STORYLINES,
   WEI_GROUP,
   WEI_OBJECTIVES,
+  heldOrGone,
   registerStory,
 } from '../objectives';
 import {
+  CONDITION_TYPES,
   ObjectiveCompleted,
   PlayerObjective,
   PlayerObjectiveData,
   checkDefinitions,
+  evaluateCondition,
   objectiveDefinitions,
   playerObjectives,
   playerObjectivesOf,
 } from '@civ-clone/core-objective';
-import scenario, { LAST_YEAR, TURNS_PER_YEAR } from '../scenario';
+import scenario, { TURNS_PER_YEAR } from '../scenario';
+import AIClient from '@civ-clone/core-ai-client/AIClient';
 import City from '@civ-clone/core-city/City';
 import CityCreated from '@civ-clone/core-city/Rules/Created';
+import Client from '@civ-clone/core-client/Client';
 import Effect from '@civ-clone/core-rule/Effect';
-import End from '@civ-clone/core-turn-based-game/Rules/End';
 import Game from '@civ-clone/core-game/Game';
 import { Gold } from '@civ-clone/civ1-treasury/Yields';
 import Player from '@civ-clone/core-player/Player';
@@ -63,7 +62,8 @@ const newGame = (): Game => {
     new CityCreated(
       new Effect((city: City): void => game.cities.register(city))
     ),
-    ...calendarRules(game)
+    // core-scenario's rules for the scenario, for the calendar.
+    ...scenarioRules(scenario, game)
   );
 
   registerStory(game);
@@ -131,19 +131,25 @@ const handles = (game: Game) => {
       return game.cities
         .entries()
         .find(
-          (city: City) => city.tile().x() === at.x && city.tile().y() === at.y
+          (city: City) =>
+            !city.destroyed() &&
+            city.tile().x() === at.x &&
+            city.tile().y() === at.y
         )!;
     },
   };
 };
 
 /**
- * A game on the scenario's map (or the same map under another id), the four powers seated with their opening cities
- *  and 150 gold each, in turn 1.
+ * A game on the scenario's map, the four powers seated with their opening cities and 150 gold each, in turn 1. A
+ *  person plays Wei, unless another power or nobody is named.
  */
-const setUp = async (mapId: string = scenario.map.id) => {
+const setUp = async (
+  // Who a person plays: everyone else is the computer's.
+  person: Seat['civilization'] | null = Wei
+) => {
   const game = newGame(),
-    MapGenerator = fixedMap({ ...scenario.map, id: mapId }),
+    MapGenerator = fixedMap(scenario.map),
     world = await new World(
       new (MapGenerator as any)(),
       game.rules,
@@ -153,6 +159,10 @@ const setUp = async (mapId: string = scenario.map.id) => {
       const player = new Player(game.rules);
 
       player.setCivilization(new civilization(game.attributes, game.cityNames));
+      // The client first, as a host registers it, for the rules that ask whether a person plays.
+      game.clients.register(
+        new (civilization === person ? Client : AIClient)(player)
+      );
       game.players.register(player);
 
       const treasury = new PlayerTreasury(
@@ -199,7 +209,12 @@ const reload = (game: Game) => {
 
 describe('three-kingdoms: Wei’s storyline', (): void => {
   it('is five steps in a chain, each named for Wei, with nothing wrong in any', (): void => {
-    expect(checkDefinitions(WEI_OBJECTIVES)).to.eql([]);
+    expect(
+      checkDefinitions(WEI_OBJECTIVES, [...CONDITION_TYPES, heldOrGone])
+    ).to.eql([]);
+    // The scenario's own kind of condition, named after it.
+    expect(HELD_OR_GONE).to.equal('three-kingdoms:held-or-gone');
+    expect(heldOrGone.name).to.equal(HELD_OR_GONE);
     expect(WEI_OBJECTIVES).to.have.lengthOf(5);
     expect(STORYLINES).to.eql([[Wei, WEI_GROUP]]);
 
@@ -220,7 +235,7 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
 
   it('names each city by the tile the scenario opens it on', (): void => {
     const at = (name: string) => ({ x: sites[name].x, y: sites[name].y }),
-      held = (name: string) => ({ type: 'city-held', at: at(name) }),
+      held = (name: string) => ({ type: HELD_OR_GONE, at: at(name) }),
       [hold, ye, nanpi, north, south] = WEI_OBJECTIVES.map(
         ({ condition }) => condition
       );
@@ -251,7 +266,7 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     expect(seatFor(Wu).cities).to.have.lengthOf(5);
   });
 
-  it('is set to whoever plays Wei as the game opens, and to nobody else', async (): Promise<void> => {
+  it('is set to a person who plays Wei as the game opens, and to nobody else', async (): Promise<void> => {
     const { game, hebei, shu, statuses, wei, wu } = await setUp();
 
     expect(playerObjectivesOf(wei, game).map(({ id }) => id)).to.eql([
@@ -369,24 +384,88 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     expect(completed).to.eql([HOLD]);
   });
 
-  it('counts a city founded on the tile, at once', async (): Promise<void> => {
-    const { cityAt, completed, game, playTo, wei, world } = await setUp(),
+  it('is not set to the computer playing Wei, nor to a person playing another power', async (): Promise<void> => {
+    for (const person of [null, Shu]) {
+      const { completed, game, gold, playTo, wei } = await setUp(person);
+
+      game.players
+        .entries()
+        .forEach((player: Player) =>
+          expect(playerObjectivesOf(player, game)).to.eql([])
+        );
+      expect(game.extension(playerObjectives).entries()).to.eql([]);
+
+      // And so is paid nothing for holding its own cities.
+      playTo(turnOf(203));
+      expect(completed).to.eql([]);
+      expect(gold(wei)).to.equal(150);
+    }
+  });
+
+  it('counts a city as taken when it is Wei’s or is no more, and not while another power has it', async (): Promise<void> => {
+    const { cityAt, completed, game, playTo, shu, wei, world } = await setUp(),
       ye = cityAt(Hebei, 'Ye'),
-      tile = ye.tile();
+      tile = ye.tile(),
+      met = (): boolean => {
+        const { current, target } = evaluateCondition(
+          { type: HELD_OR_GONE, at: { x: tile.x(), y: tile.y() } },
+          wei,
+          game
+        );
+
+        return current >= target;
+      };
 
     playTo(turnOf(202));
-    // Ye razed, and Wei's own city raised where it stood.
-    game.cities.unregister(ye);
+    expect(completed).to.eql([HOLD]);
+    expect(met()).to.equal(false);
+
+    // In a third power's hands it is nobody's prize but theirs.
+    ye.capture(shu);
+    expect(met()).to.equal(false);
     expect(completed).to.eql([HOLD]);
 
-    new City(
-      wei,
+    // Destroyed, it stays in the game's registry, marked, and is passed over: the step is done at once.
+    ye.destroy(shu);
+    expect(game.cities.entries()).to.include(ye);
+    expect(ye.destroyed()).to.equal(true);
+    expect(met()).to.equal(true);
+    expect(completed).to.eql([HOLD, YE]);
+
+    // A city raised where it stood counts for whoever has it.
+    const raised = new City(
+      shu,
       world.get(tile.x(), tile.y()),
       'Yecheng',
       game.rules,
       game.workedTiles
     );
+
+    expect(met()).to.equal(false);
+    raised.capture(wei);
+    expect(met()).to.equal(true);
+    // Done once all the same.
     expect(completed).to.eql([HOLD, YE]);
+  });
+
+  it('has the line held when a border city of Wei’s own is destroyed, as no rival holds it', async (): Promise<void> => {
+    const { cityAt, completed, hebei, playTo } = await setUp();
+
+    cityAt(Wei, 'Chenliu').capture(hebei);
+    playTo(turnOf(203));
+    expect(completed).to.eql([]);
+
+    cityAt(Wei, 'Chenliu').destroy();
+    expect(completed).to.eql([HOLD]);
+  });
+
+  it('refuses a condition with no tile', (): void => {
+    expect(
+      checkDefinitions(
+        [{ id: 'x', condition: { type: HELD_OR_GONE, at: 'Ye' } }],
+        [...CONDITION_TYPES, heldOrGone]
+      )
+    ).to.have.lengthOf(1);
   });
 
   it('survives a save and a reload in the middle, in a game of its own', async (): Promise<void> => {
@@ -492,68 +571,5 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     expect(status(loadedWei, loaded)).to.equal('complete');
     expect(status(first.wei, first.game)).to.equal('active');
     expect(first.gold(first.wei)).to.equal(150);
-  });
-});
-
-describe('three-kingdoms: the calendar of a game', (): void => {
-  const endsAt = (game: Game): number => {
-    // The turn whose start the last year's rule ends the game at.
-    const [lastYear] = game.rules
-      .get(End)
-      .filter((rule) => rule.id() === 'three-kingdoms:turn/end/last-year');
-
-    let turn = 1;
-
-    while (!lastYear.validate({ value: () => turn } as any) && turn < 500) {
-      turn++;
-    }
-
-    return turn;
-  };
-
-  it('is two turns a year on the scenario’s map, to 280 at turn 161', async (): Promise<void> => {
-    const { game } = await setUp();
-
-    expect(calendarOf(game)).to.equal(scenario.calendar);
-    expect(game.year.value(1)).to.equal(200);
-    expect(game.year.value(60)).to.equal(229.5);
-    expect(game.year.value(161)).to.equal(LAST_YEAR);
-    expect(endsAt(game)).to.equal(161);
-  });
-
-  it('is a year a turn for a game on the first map, to 280 at turn 81, as it was saved', async (): Promise<void> => {
-    const { game, playTo } = await setUp(FIRST_MAP_ID);
-
-    expect(calendarOf(game)).to.equal(FIRST_CALENDAR);
-    expect(game.year.value(1)).to.equal(200);
-    expect(game.year.value(60)).to.equal(259);
-    expect(game.year.value(81)).to.equal(LAST_YEAR);
-    expect(endsAt(game)).to.equal(81);
-
-    // Loaded, it is still that game.
-    playTo(60);
-
-    const loaded = reload(game);
-
-    expect(loaded.game.year.value()).to.equal(259);
-    expect(endsAt(loaded.game)).to.equal(81);
-
-    // And it ends as the scenario ends, with no winner.
-    loaded.game.turn.increment();
-    while (loaded.game.turn.value() < 81) {
-      loaded.game.turn.increment();
-    }
-
-    loaded.game.rules.process(End, loaded.game.turn);
-
-    expect(loaded.game.gameResult.get()!.reason()).to.equal(LAST_YEAR_REASON);
-    expect(loaded.game.gameResult.get()!.winner()).to.equal(null);
-  });
-
-  it('is the scenario’s before anything stands on a world', (): void => {
-    const game = newGame();
-
-    expect(calendarOf(game)).to.equal(scenario.calendar);
-    expect(game.year.value(3)).to.equal(201);
   });
 });

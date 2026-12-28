@@ -2,11 +2,13 @@ import {
   CAPITAL_SIZE,
   CITY_SIZE,
   FIRST_YEAR,
-  HOME_SEEN_WITHIN,
+  HOME_REGIONS,
+  HOME_SEEN,
   LAST_YEAR,
   ROADS_PER_CITY,
   TURNS_PER_YEAR,
   WHOLE_MAP_SEEN,
+  homeRegion,
   scenario,
 } from '../scenario';
 import { Road } from '@civ-clone/civ1-world/TileImprovements';
@@ -105,7 +107,7 @@ describe('three-kingdoms: the description', (): void => {
           expect(city.size, city.name).to.equal(CITY_SIZE);
           expect(city.improvements, city.name).to.equal(undefined);
         });
-        expect([CAPITAL_SIZE, CITY_SIZE]).to.eql([3, 2]);
+        expect([CAPITAL_SIZE, CITY_SIZE]).to.eql([4, 3]);
         // Three Halberdiers and Migrants in the capital, and a Halberdier in each other city.
         cities.forEach(({ name, at }, index) =>
           expect(
@@ -594,9 +596,222 @@ describe('three-kingdoms: the map', (): void => {
     });
   });
 
-  it('opens with the map unseen but for each power’s own country, six tiles round each of its cities', (): void => {
-    expect(WHOLE_MAP_SEEN).to.equal(false);
-    expect(HOME_SEEN_WITHIN).to.equal(6);
+  describe('what each power has seen as the game opens', (): void => {
+    const regions = scenario.seats.map(({ civilization, cities }) => {
+      const region = HOME_REGIONS.get(civilization)!,
+        seen = new Set(region.map(({ x, y }) => `${x},${y}`));
+
+      return {
+        name: civilization.name,
+        cities: cities!.map(({ at }) => at),
+        region,
+        has: (x: number, y: number): boolean => seen.has(`${x},${y}`),
+      };
+    });
+
+    it('is its own country and not the whole map: 450 to 600 tiles of 8,400', (): void => {
+      expect(WHOLE_MAP_SEEN).to.equal(false);
+      expect(HOME_SEEN).to.eql({ city: 8, road: 5.5, fade: 3 });
+      expect(regions).to.have.lengthOf(4);
+      regions.forEach(({ name, region }) => {
+        expect(region.length, name).to.be.within(450, 600);
+        // Each tile once, and on the map.
+        expect(new Set(region.map(({ x, y }) => `${x},${y}`)).size).to.equal(
+          region.length
+        );
+        region.forEach(({ x, y }) => {
+          expect(x).to.be.within(0, map.width - 1);
+          expect(y).to.be.within(0, map.height - 1);
+        });
+      });
+    });
+
+    it('takes in everything near a city, and nothing far from every city and road', (): void => {
+      regions.forEach(({ name, cities, has }) => {
+        for (let y = 0; y < map.height; y++) {
+          for (let x = 0; x < map.width; x++) {
+            const from = Math.min(
+              ...cities.map((city) => Math.hypot(city.x - x, city.y - y))
+            );
+
+            if (from <= HOME_SEEN.city - HOME_SEEN.fade) {
+              expect(has(x, y), `${name} ${x},${y}`).to.equal(true);
+            }
+          }
+        }
+      });
+    });
+
+    it('is one piece that joins the power’s cities, with no unseen land closed in by it', (): void => {
+      regions.forEach(({ name, cities, region, has }) => {
+        // From the capital over seen tiles, to every tile of it.
+        const reached = new Set<string>([`${cities[0]!.x},${cities[0]!.y}`]),
+          queue = [cities[0]!];
+
+        while (queue.length > 0) {
+          const { x, y } = queue.pop()!;
+
+          around(x, y).forEach(([nextX, nextY]) => {
+            if (has(nextX, nextY) && !reached.has(`${nextX},${nextY}`)) {
+              reached.add(`${nextX},${nextY}`);
+              queue.push({ x: nextX, y: nextY });
+            }
+          });
+        }
+
+        expect(reached.size, name).to.equal(region.length);
+        cities.forEach(({ x, y }) =>
+          expect(reached.has(`${x},${y}`), name).to.equal(true)
+        );
+
+        // From the map's edge over unseen tiles, to every unseen tile.
+        const open = new Set<string>(),
+          edge: [number, number][] = [];
+
+        for (let y = 0; y < map.height; y++) {
+          for (let x = 0; x < map.width; x++) {
+            if (
+              (x === 0 ||
+                y === 0 ||
+                x === map.width - 1 ||
+                y === map.height - 1) &&
+              !has(x, y)
+            ) {
+              open.add(`${x},${y}`);
+              edge.push([x, y]);
+            }
+          }
+        }
+
+        while (edge.length > 0) {
+          const [x, y] = edge.pop()!;
+
+          around(x, y).forEach(([nextX, nextY]) => {
+            if (
+              nextX >= 0 &&
+              nextY >= 0 &&
+              nextX < map.width &&
+              nextY < map.height &&
+              !has(nextX, nextY) &&
+              !open.has(`${nextX},${nextY}`)
+            ) {
+              open.add(`${nextX},${nextY}`);
+              edge.push([nextX, nextY]);
+            }
+          });
+        }
+
+        expect(open.size + region.length, name).to.equal(
+          map.width * map.height
+        );
+      });
+    });
+
+    it('has a ragged edge: no rectangle, no long straight side, and no ring round a city', (): void => {
+      regions.forEach(({ name, cities, region, has }) => {
+        const xs = region.map(({ x }) => x),
+          ys = region.map(({ y }) => y),
+          [left, right, top, bottom] = [
+            Math.min(...xs),
+            Math.max(...xs),
+            Math.min(...ys),
+            Math.max(...ys),
+          ],
+          // Where each row starts and ends.
+          starts: number[] = [],
+          ends: number[] = [];
+
+        for (let y = top; y <= bottom; y++) {
+          const row = region.filter((tile) => tile.y === y).map(({ x }) => x);
+
+          starts.push(Math.min(...row));
+          ends.push(Math.max(...row));
+        }
+
+        // It fills well under its bounding box.
+        expect(
+          region.length / ((right - left + 1) * (bottom - top + 1)),
+          name
+        ).to.be.below(0.75);
+        // No side runs straight for long: at most six rows start, or end, in the same column running.
+        [starts, ends].forEach((side) => {
+          let run = 1,
+            longest = 1;
+
+          side.forEach((at, index) => {
+            // The map's own edge is straight, and what is seen may run along it.
+            run =
+              index > 0 &&
+              side[index - 1] === at &&
+              at !== 0 &&
+              at !== map.width - 1
+                ? run + 1
+                : 1;
+            longest = Math.max(longest, run);
+          });
+
+          expect(longest, name).to.be.at.most(6);
+          expect(new Set(side).size, name).to.be.at.least(5);
+        });
+
+        // Tiles as far from a city as each other aren't all seen or all unseen out at the edge: the edge wavers.
+        const ring = (radius: number): boolean[] => {
+          const tiles: boolean[] = [];
+
+          for (let y = 0; y < map.height; y++) {
+            for (let x = 0; x < map.width; x++) {
+              const from = Math.min(
+                ...cities.map((city) => Math.hypot(city.x - x, city.y - y))
+              );
+
+              if (from > radius - 0.5 && from <= radius + 0.5) {
+                tiles.push(has(x, y));
+              }
+            }
+          }
+
+          return tiles;
+        };
+
+        expect(ring(HOME_SEEN.city - 1), name)
+          .to.include(true)
+          .and.to.include(false);
+      });
+    });
+
+    it('is the same every time it is worked out, and by nothing random', (): void => {
+      const random = Math.random;
+
+      Math.random = (): number => {
+        throw new Error('Math.random was asked');
+      };
+
+      try {
+        regions.forEach(({ name, cities, region }) => {
+          const again = homeRegion(cities);
+
+          expect(again, name).to.eql(homeRegion(cities));
+          // With its roads it is what the scenario has, and without them it is less.
+          expect(again.length, name).to.be.at.most(region.length);
+        });
+      } finally {
+        Math.random = random;
+      }
+
+      // Pinned: a change to the shape is one someone meant.
+      expect(regions.map(({ region }) => region.length)).to.eql([
+        493, 577, 569, 477,
+      ]);
+    });
+
+    it('shows Wei and Hebei, who open at war, each other’s nearest city', (): void => {
+      const [wei, hebei] = regions,
+        chenliu = sites.Chenliu,
+        ye = sites.Ye;
+
+      expect(wei!.has(ye.x, ye.y)).to.equal(true);
+      expect(hebei!.has(chenliu.x, chenliu.y)).to.equal(true);
+    });
   });
 
   it('puts every capital within reach of at least four tiles of river or sea, where trade comes from, and every other city of two', (): void => {
