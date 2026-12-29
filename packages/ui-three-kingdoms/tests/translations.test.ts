@@ -25,16 +25,16 @@ describe('ui-three-kingdoms translations', (): void => {
       ['name', 'nation', 'plural'].forEach((key): void =>
         expect(
           i18next.exists(`${civilization}.${key}`, { ns: 'civilization' }),
-          `${civilization}.${key}`,
-        ).to.equal(true),
-      ),
+          `${civilization}.${key}`
+        ).to.equal(true)
+      )
     );
 
     Object.entries(Leaders).forEach(([name, LeaderType]): void =>
       expect(
         i18next.t(`Leader.${name}.name`, { ns: 'civilization' }),
-        name,
-      ).to.equal(new (LeaderType as any)().name()),
+        name
+      ).to.equal(new (LeaderType as any)().name())
     );
   });
 
@@ -42,15 +42,15 @@ describe('ui-three-kingdoms translations', (): void => {
     Object.keys(Civilizations).forEach((civilization): void =>
       expect(
         i18next.t(`${civilization}.plural`, { ns: 'civilization' }),
-        civilization,
-      ).to.equal(i18next.t(`${civilization}.nation`, { ns: 'civilization' })),
+        civilization
+      ).to.equal(i18next.t(`${civilization}.nation`, { ns: 'civilization' }))
     );
   });
 
   it('name each unit and building, and give each a page', (): void => {
     Object.keys(Units).forEach((unit): void => {
       expect(i18next.exists(`${unit}.name`, { ns: 'unit' }), unit).to.equal(
-        true,
+        true
       );
       expect(i18next.exists(`Civilopedia.text.${unit}`), unit).to.equal(true);
     });
@@ -58,11 +58,11 @@ describe('ui-three-kingdoms translations', (): void => {
     Object.keys(Improvements).forEach((improvement): void => {
       expect(
         i18next.exists(`Improvement.${improvement}.name`, { ns: 'city' }),
-        improvement,
+        improvement
       ).to.equal(true);
       expect(
         i18next.exists(`Civilopedia.text.${improvement}`),
-        improvement,
+        improvement
       ).to.equal(true);
     });
   });
@@ -71,8 +71,8 @@ describe('ui-three-kingdoms translations', (): void => {
     const { id } = JSON.parse(
       readFileSync(
         resolve(__dirname, '../../three-kingdoms/package.json'),
-        'utf8',
-      ),
+        'utf8'
+      )
     )['civ-clone'].set;
 
     expect(i18next.t(`PluginSet.${id}`)).to.equal('Three Kingdoms');
@@ -88,18 +88,18 @@ describe('ui-three-kingdoms translations', (): void => {
         year: 'AD 280',
         leader: 'Cao Cao',
         nation: 'Wei',
-      }),
+      })
     )
       .to.include('AD 280')
       .and.to.include('Cao Cao of Wei');
     expect(i18next.exists(`GameOver.${LAST_YEAR_REASON}.title`)).to.equal(true);
     expect(i18next.exists(`HallOfFame.reason.${LAST_YEAR_REASON}`)).to.equal(
-      true,
+      true
     );
     ['title', 'body'].forEach((key): void =>
       expect(i18next.exists(`GameOver.${REFUSED_REASON}.${key}`), key).to.equal(
-        true,
-      ),
+        true
+      )
     );
   });
 
@@ -113,36 +113,43 @@ describe('ui-three-kingdoms translations', (): void => {
       ['title', 'story', 'completed'].forEach((key): void =>
         expect(
           i18next.exists(`Objectives.${id}.${key}`),
-          `Objectives.${id}.${key}`,
-        ).to.equal(true),
+          `Objectives.${id}.${key}`
+        ).to.equal(true)
       );
 
       // A few words, two or three sentences, and one or two.
       expect(
         i18next.t(`Objectives.${id}.title`).split(' ').length,
-        id,
+        id
       ).to.be.within(2, 7);
       expect(sentences(i18next.t(`Objectives.${id}.story`)), id).to.be.within(
         2,
-        3,
+        3
       );
       expect(
         sentences(i18next.t(`Objectives.${id}.completed`)),
-        id,
+        id
       ).to.be.within(1, 2);
 
-      // The story in paragraphs, which a blank line parts: what happened, and last what is asked.
-      expect(
-        i18next.t(`Objectives.${id}.story`).split('\n\n').length,
-        id,
-      ).to.be.within(2, 3);
+      // Each in two paragraphs, which a blank line parts: for the story what happened and then what is asked, and
+      //  for what is said once it is done the outcome and then the history.
+      ['story', 'completed'].forEach((key): void =>
+        expect(
+          i18next
+            .t(`Objectives.${id}.${key}`)
+            .split('\n\n')
+            .map((part) => part.trim())
+            .filter((part) => part !== ''),
+          `${id} ${key}`
+        ).to.have.lengthOf(2)
+      );
     });
 
     // And none for an id nothing defines: i18next keeps the keys nested, by id.
     expect(
       Object.keys(
-        (i18next.getResourceBundle('en', 'default') as any).Objectives,
-      ),
+        (i18next.getResourceBundle('en', 'default') as any).Objectives
+      )
     ).to.have.members(WEI_STEPS.map(({ id }) => id));
   });
 
@@ -162,7 +169,7 @@ describe('ui-three-kingdoms translations', (): void => {
       expect(name, id).to.not.match(/^The /);
       // The id is the name, in lower case with hyphens, after what every id begins with.
       expect(id, name).to.equal(
-        `${LANDMARK_PREFIX}${name.toLowerCase().replace(/ /g, '-')}`,
+        `${LANDMARK_PREFIX}${name.toLowerCase().replace(/ /g, '-')}`
       );
       // And it says what it is, so that it reads after "the".
       expect(name, id).to.match(
@@ -175,21 +182,20 @@ describe('ui-three-kingdoms translations', (): void => {
           lake: / Lake$/,
           sea: / Sea$/,
           gulf: /^Gulf of /,
-        }[kind]!,
+        }[kind]!
       );
     });
 
     // No two share a name.
     expect(
-      new Set(LANDMARKS.map(({ id }) => i18next.t(`Landmarks.${id}.name`)))
-        .size,
+      new Set(LANDMARKS.map(({ id }) => i18next.t(`Landmarks.${id}.name`))).size
     ).to.equal(LANDMARKS.length);
   });
 
   it('say “tile”, never “square”, and use no American spelling the page would have to correct', (): void => {
     const text = readFileSync(
       resolve(__dirname, '../translations/en.ts'),
-      'utf8',
+      'utf8'
     );
 
     expect(text).to.not.match(/\bsquares?\b/i);

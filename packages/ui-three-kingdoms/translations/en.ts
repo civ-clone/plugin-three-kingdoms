@@ -84,19 +84,19 @@ i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-wei-hold-the-river.title':
     'Hold the line at the Yellow River',
   'Objectives.three-kingdoms-wei-hold-the-river.story':
-    'In 200 Yuan Shao brought the armies of four provinces south across the Yellow River, several times the number Cao Cao could put in the field.\n\nCao Cao gave ground as far as Guandu and held there from the autumn into the winter, with his grain running out.\n\nLet no rival hold Xuchang, Luoyang or Chenliu when 202 comes.',
+    'In 200 Yuan Shao brought the armies of four provinces south across the Yellow River, several times the number Cao Cao could put in the field. Cao Cao gave ground as far as Guandu and held there from the autumn into the winter, with his grain running out.\n\nLet no rival hold Xuchang, Luoyang or Chenliu when 202 comes.',
   'Objectives.three-kingdoms-wei-hold-the-river.completed':
     'The line held.\n\nAt Guandu, in the tenth month of 200, Cao Cao burned the northern army’s grain at Wuchao and it broke up, and the north never again came south in such strength.',
 
   'Objectives.three-kingdoms-wei-take-ye.title': 'Take Ye',
   'Objectives.three-kingdoms-wei-take-ye.story':
-    'Yuan Shao had named no heir, and by 203 his sons Yuan Tan and Yuan Shang were at war with each other.\n\nWhile Yuan Shang was away fighting his brother, Cao Cao crossed the river and laid siege to Ye, the family’s capital, ringing it with a ditch filled from the Zhang.\n\nTake Ye.',
+    'Yuan Shao had named no heir, and by 203 his sons Yuan Tan and Yuan Shang were at war with each other. While Yuan Shang was away fighting his brother, Cao Cao crossed the river and laid siege to Ye, the family’s capital, ringing it with a ditch filled from the Zhang.\n\nTake Ye.',
   'Objectives.three-kingdoms-wei-take-ye.completed':
     'Ye has fallen.\n\nCao Cao took it in the autumn of 204 after half a year of siege, when the relieving army had been beaten off and a gate was opened from inside, and he made it his own seat in the north.',
 
   'Objectives.three-kingdoms-wei-take-nanpi.title': 'Take Nanpi',
   'Objectives.three-kingdoms-wei-take-nanpi.story':
-    'Yuan Tan, the eldest son, had asked for Cao Cao’s help against his brother, and took cities for himself while Ye was under siege.\n\nCao Cao broke with him and followed him east to Nanpi, on the plain towards the sea.\n\nTake Nanpi.',
+    'Yuan Tan, the eldest son, had asked for Cao Cao’s help against his brother, and took cities for himself while Ye was under siege. Cao Cao broke with him and followed him east to Nanpi, on the plain towards the sea.\n\nTake Nanpi.',
   'Objectives.three-kingdoms-wei-take-nanpi.completed':
     'Nanpi has fallen.\n\nCao Cao stormed it in the first month of 205 and Yuan Tan was killed as he fled, which left the whole of the plain north of the river in Cao Cao’s hands.',
 
@@ -108,7 +108,7 @@ i18next.addResources('en', 'default', {
 
   'Objectives.three-kingdoms-wei-march-south.title': 'March south',
   'Objectives.three-kingdoms-wei-march-south.story':
-    'In 208 Cao Cao, now chancellor, turned on the south.\n\nJing surrendered to him without a battle and gave him a fleet on the Yangtze, with Sun Quan’s country downstream of it.\n\nTake any one of the cities Wu opened with.',
+    'In 208 Cao Cao, now chancellor, turned on the south. Jing surrendered to him without a battle and gave him a fleet on the Yangtze, with Sun Quan’s country downstream of it.\n\nTake any one of the cities Wu opened with.',
   'Objectives.three-kingdoms-wei-march-south.completed':
     'You have taken a city of Wu’s, which Cao Cao never did.\n\nIn the winter of 208 Sun Quan’s commanders and Liu Bei met his fleet at the Red Cliffs and burned it at its moorings, and he went back north with the river uncrossed.',
 });
