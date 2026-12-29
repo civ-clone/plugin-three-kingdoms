@@ -2,8 +2,9 @@
 //  - the units, 64 by 48. A figure stands about 37px tall with its feet near the 43rd row, turned a little to the
 //    right: a head five pixels across, a long body and long thin legs. It has no outline. It is lit from the left in
 //    that set's own colours, a few shades of each, with black for whatever is in shade, and stands on a ragged black
-//    shadow. A horse heads right, and a ship rides a patch of dithered blue water. A corner is left clear for the
-//    owner's shield, at the top left as most of that set's have it (`page.ts` says where it goes);
+//    shadow, a pixel here and there a shade darker so no cloth lies in clean bands. A horse heads right, and a ship
+//    heads down across her tile on a patch of dithered blue water. A corner is left clear for the owner's shield, at
+//    the top left as most of that set's have it (`page.ts` says where it goes);
 //  - the two buildings, 36 by 20, each a whole picture with its scene behind it, as that set's pictures of a city's
 //    buildings are.
 //  The people are drawn a letter a pixel; the larger shapes with the painter in `shading.js`. Original art, drawn here
@@ -66,6 +67,43 @@ const C = {
 };
 // The shadow a figure stands on: black, ragged, and reaching out to its left.
 const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
+// A figure, a letter a pixel. A pixel here and there falls a shade darker than it was drawn, as that set's figures are
+//  broken up, never in clean bands.
+const DARKER = {};
+[
+  '12345k',
+  'abcqQk',
+  'rRxk',
+  'iuUk',
+  'OnNmMk',
+  'yYo',
+  'wWvVk',
+  'gGhHk',
+  'EeDdKk',
+].forEach((ramp) =>
+  [...ramp].slice(0, -1).forEach((letter, i) => {
+    DARKER[letter] = DARKER[letter] || ramp[i + 1];
+  })
+);
+const figure = (a, x, y, rows, seed) =>
+  a.rows(
+    x,
+    y,
+    C,
+    rows.map((row, j) => {
+      if (row.length !== rows[0].length) {
+        throw new Error(`row ${j} is ${row.length} wide: ${row}`);
+      }
+
+      return [...row]
+        .map((letter, i) =>
+          DARKER[letter] && hash(x + i, y + j, seed) < 0.24
+            ? DARKER[letter]
+            : letter
+        )
+        .join('');
+    })
+  );
 
 {
   // The Migrants: a man in a conical straw hat and a blue robe, pulling a hand cart with the household's sacks and
@@ -96,190 +134,179 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
     '...mmMMM...',
   ]);
   // the man
-  a.rows(34, 6, C, [
-    '......oY......',
-    '.....oYYO.....',
-    '....oYYOOn....',
-    '...oYYYOOnN...',
-    '..oYYYOOOnNN..',
-    '.nNNNmmmmmMMk.',
-    '.....bcqQ.....',
-    '.....bcKQ.....',
-    '......cqQ.....',
-    '....iuwWUU....',
-    '...iuuUwUUk...',
-    '...iuUUWUUUk..',
-    '..iiuUUUUUUk..',
-    '.cbiuUUUUUkk..',
-    '.qciuUUUUUk...',
-    '...nNNmmmMk...',
-    '...iuUUUUUk...',
-    '...iuuUUUUk...',
-    '...iuuUUUUk...',
-    '...iuuUUUUUk..',
-    '...iuuUUUUUk..',
-    '..iiuuUUUUUk..',
-    '..iuuuUUUUUk..',
-    '..iuuuUUUUUk..',
-    '..iuuuUUUUUUk.',
-    '..iuuuuUUUUUk.',
-    '..iuuuuUUUUUk.',
-    '..iuuuuUUUUUk.',
-    '..uuuuUUUUUUk.',
-    '..UUUUUUkkkkk.',
-    '....wW..wW....',
-    '....wv..wv....',
-    '....DEk.DEk...',
-    '...kkkk.kkkk..',
-  ]);
+  figure(
+    a,
+    34,
+    7,
+    [
+      '......oY......',
+      '.....oYYO.....',
+      '....oYYOOn....',
+      '...oYYYOOnN...',
+      '..oYYYOOOnNm..',
+      '.nNNNmmmmmMMk.',
+      '.....kcqQk....',
+      '.....kbqQk....',
+      '......cQk.....',
+      '....iuUwUUk...',
+      '...iuuUWUUkk..',
+      '..iuuUkUUUUkk.',
+      '..iuUkuUUUkUk.',
+      '.cbuUkuUUUkUk.',
+      '.qc.UkuUUkkkk.',
+      '....nNOmmMk...',
+      '....iuUUkUk...',
+      '....iuUkUUk...',
+      '....iuUkUUk...',
+      '...iuuUkUUkk..',
+      '...iuUUkUUUk..',
+      '...iuUkUUUUk..',
+      '...iuUkUUkUk..',
+      '..iuuUkUUkUkk.',
+      '..iuUUkUUkUUk.',
+      '..iuUkUUUkUUk.',
+      '..uuUkUUkkUUk.',
+      '..uUUkUUkUUkk.',
+      '..UUkkkkkkkk..',
+      '...wW...wWk...',
+      '...wv...Wvk...',
+      '..DEk...DEk...',
+      '.DEEk...DEEk..',
+      '.kkkk...kkkk..',
+    ],
+    11
+  );
   shadow(a, 32, 41, 14);
   a.standing();
   a.save(f('migrants'));
 }
 {
   // The Halberdier: iron lamellar over a red tunic, an iron cap with a red tuft, and the ji, a spear with a dagger-axe
-  //  blade out of its side.
+  //  blade out of its side, grounded beside him.
   const a = new Art(64, 48);
   // the ji: its shaft, its point, the blade and a red tassel
-  a.line(40, 4, 40, 42, ['#8b5f17', '#5b330f', '#8b5f17', '#3b2307']);
-  a.line(41, 5, 41, 42, '#2b1b00');
-  a.rows(39, 0, C, [
+  a.line(25, 5, 25, 42, ['#8b5f17', '#5b330f', '#8b5f17', '#3b2307']);
+  a.line(26, 9, 26, 42, '#000000');
+  a.rows(24, 0, C, [
     '.1....',
     '.12...',
-    '.123..',
     '.12...',
     '.1211.',
-    '3122221',
-    '.12333.',
-    'r123..',
+    '312223',
+    '.1233.',
+    'r12...',
     'rR....',
     '.x....',
   ]);
-  a.rows(22, 3, C, [
-    '.........r..........',
-    '.........rR.........',
-    '........1234........',
-    '.......12334k.......',
-    '.......23345k.......',
-    '.......4bcqk5.......',
-    '.......5bcQkk.......',
-    '........cqQk........',
-    '.....rrR2334Rrk.....',
-    '....rrR123345rRk....',
-    '....rRx34455krRxk...',
-    '....rRk123345kRRxk..',
-    '....rRk34455kk.RRbk.',
-    '....bRk123345k..kbc.',
-    '....bck34455kk......',
-    '.....k.OYyYOOk......',
-    '......1223345k......',
-    '......34455kkk......',
-    '.....12233455k......',
-    '.....344555kkk......',
-    '.....12233455k......',
-    '.....rrRrRRxxk......',
-    '......rRRkRxk.......',
-    '......uUk.uUk.......',
-    '......uUk.uUk.......',
-    '......uUk.uUk.......',
-    '......uUk..uUk......',
-    '......uUk..uUk......',
-    '.....uUk...uUk......',
-    '.....uUk...uUk......',
-    '.....uUk....uUk.....',
-    '.....uUk....uUk.....',
-    '.....uUk....uUk.....',
-    '.....DEk....DEk.....',
-    '.....Dek....Dek.....',
-    '.....Dek....Dek.....',
-    '....DDek....DDek....',
-    '....kkkk....kkkkk...',
-  ]);
+  figure(
+    a,
+    24,
+    5,
+    [
+      '..........r.......',
+      '.........rR.......',
+      '........2334......',
+      '.......123345.....',
+      '.......23445k.....',
+      '.......kcqQkk.....',
+      '.......kbqQk......',
+      '........cQk.......',
+      '.....rrR3345Rxk...',
+      '....rrR123445Rxk..',
+      '...rRRx234455kxxk.',
+      '...rRxk123445kkxk.',
+      '..bRxk.234455k.kk.',
+      '.bcqk..123445k.kQ.',
+      '.cq....234455kkQq.',
+      '.......OYyYOOkk...',
+      '.......123445k....',
+      '......1234455k....',
+      '......2344555kk...',
+      '......1234455kk...',
+      '......2344555kk...',
+      '......rRRxRxxxk...',
+      '......rRxkkRxxk...',
+      '......uUkk.uUkk...',
+      '......uUk..uUUk...',
+      '.....uUUk...uUk...',
+      '.....uUk....uUk...',
+      '.....uUk....uUUk..',
+      '....uUUk.....uUk..',
+      '....uUk......uUk..',
+      '....uUk......UUk..',
+      '....NNk......NNk..',
+      '....Nmk......Nmk..',
+      '...NNmk......NmMk.',
+      '..nNmmk......NmmMk',
+      '..kkkkk......kkkkk',
+    ],
+    3
+  );
   shadow(a, 32, 41.5, 12);
   a.standing();
   a.save(f('halberdier'));
 }
 {
-  // The Crossbowman: a headcloth over a topknot, a green tunic, a quiver on his back, and a crossbow held level.
+  // The Crossbowman: a headcloth over a topknot, a green tunic, a quiver at his hip, and a crossbow carried across
+  //  him, its prod up at his shoulder.
   const a = new Art(64, 48);
   // the quiver, and its bolts' fletchings
-  a.rows(21, 10, C, [
-    '.1.1...',
-    '121W...',
-    '.nN....',
-    '.nNm...',
-    '..nNm..',
-    '..nNm..',
-    '...nNm.',
-    '...nNm.',
-    '....nNm',
-    '....nNm',
-  ]);
-  a.rows(20, 4, C, [
-    '..........KK........',
-    '.........rrRx.......',
-    '........rrRRxk......',
-    '........KbbcqK......',
-    '........KbcKqk......',
-    '.........bcqQ.......',
-    '..........cQ........',
-    '.......ggGGhh.......',
-    '......gggGGhhHgG....',
-    '.....ggGgGGhhGGhGbc.',
-    '.....gGhgGGhHHhhbc..',
-    '.....gGHgGGhH.......',
-    '......gHgGGhH.......',
-    '......ggGGhHk.......',
-    '......OYyYOOk.......',
-    '......ggGGhHk.......',
-    '.....gggGGhHHk......',
-    '.....ggGGGhHHk......',
-    '.....ggGGGhHHkk.....',
-    '.....gGGGGhHHkk.....',
-    '.....HHHHHHHHHk.....',
-    '......nNm.nNm.......',
-    '......nNm.nNm.......',
-    '......nNm.nNm.......',
-    '......nNm..nNm......',
-    '......nNm..nNm......',
-    '......mmM..mmM......',
-    '.....nNm...nNm......',
-    '.....nNm....nNm.....',
-    '.....nNm....nNm.....',
-    '.....nNm....nNm.....',
-    '.....DEk....DEk.....',
-    '.....Dek....Dek.....',
-    '....DDek....DDek....',
-    '....kkkk....kkkkk...',
-  ]);
+  a.rows(23, 21, C, ['1.W..', '.NW..', '.nNm.', '..nNm', '..nNm', '...Nm']);
+  figure(
+    a,
+    25,
+    7,
+    [
+      '.......kK.......',
+      '......rrRx......',
+      '.....rrRRxk.....',
+      '.....kcqQkk.....',
+      '.....kbqQk......',
+      '......cQk.......',
+      '....gGGhHHkk....',
+      '...gGGGhhHHkk...',
+      '..gGGhGhhHHkHk..',
+      '..GGhkGhhHHkHHk.',
+      '..Ghk.GhhHHk.Hk.',
+      '..Ghk.GhhHHk.Hk.',
+      '..cq..GhhHHk.kq.',
+      '..q...GhhHHkkcQ.',
+      '......OYyOOkk...',
+      '......GhhHHkk...',
+      '.....gGhhHHHk...',
+      '.....GGhhHHHkk..',
+      '.....GhhhHHHkk..',
+      '.....hhHHHHkkk..',
+      '.....NNmk.Nmmk..',
+      '.....nNmk.NNmk..',
+      '.....nNmk..Nmk..',
+      '....nNmk...NNmk.',
+      '....nNmk...Nmmk.',
+      '....nNmk...Nmmk.',
+      '....NNmk....Nmk.',
+      '....NmMk....NmMk',
+      '....Nmk.....Nmk.',
+      '....Nmk.....Nmk.',
+      '....DEk.....DEk.',
+      '...DDEk.....DEek',
+      '..DEEek.....DEEk',
+      '..kkkkk.....kkkk',
+    ],
+    5
+  );
   // the crossbow: its stock, the prod across its end, its string, and a bolt's head
-  a.line(36, 17, 50, 17, ['#8b5f17', '#8b5f17', '#5b330f']);
-  a.line(36, 18, 49, 18, '#2b1b00');
-  a.rows(47, 9, C, [
-    'N....',
-    'nN...',
-    '.nN..',
-    '.nNm.',
-    '..nN.',
-    '..nNm',
-    '...nN',
-    '...nN',
-    '...nN',
-    '...nN',
-    '...nN',
-    '..nNm',
-    '..nN.',
-    '.nNm.',
-    '.nN..',
-    'nN...',
-    'N....',
-  ]);
-  a.line(47, 11, 47, 16, '#c7b797');
-  a.line(47, 19, 47, 24, '#978367');
-  a.line(52, 17, 54, 17, ['#f7f7f7', '#b7b7b7']);
-  a.rows(36, 16, C, ['bc', 'cq']);
-  a.rows(41, 16, C, ['bc', 'cq']);
-  shadow(a, 31, 39.5, 12);
+  a.line(28, 26, 42, 12, ['#8b5f17', '#5b330f', '#8b5f17']);
+  a.line(29, 26, 43, 12, '#2b1b00');
+  a.line(37, 9, 46, 18, ['#8b5f17', '#5b330f']);
+  a.line(37, 8, 47, 18, '#2b1b00');
+  a.px(36, 8, '#8b5f17').px(47, 19, '#5b330f');
+  a.line(36, 9, 36, 17, '#c7b797');
+  a.line(38, 19, 46, 19, '#978367');
+  a.line(43, 11, 45, 9, ['#b7b7b7', '#f7f7f7']);
+  // his hands on it
+  a.rows(27, 25, C, ['bc', 'cq']);
+  a.rows(38, 19, C, ['cq', 'qQ']);
+  shadow(a, 31, 41, 12);
   a.standing();
   a.save(f('crossbowman'));
 }
@@ -294,34 +321,40 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
   a.line(53, 7, 58, 4, '#535353');
   a.rows(49, 9, C, ['rR.', 'rx.', '.x.']);
   // the horse
-  a.rows(16, 15, C, [
-    '..........................k.k.....',
-    '.........................kWvk.....',
-    '........................kkWvVk....',
-    '.......................kkWWvvVk...',
-    '......................kkWvvkvvV...',
-    '.....................kkWvvV.VvvV..',
-    '....................kkWvvVm..VvVk.',
-    '...................kkWvvVm....kk..',
-    '..................kkWWvvVm........',
-    '.....kkWWWWWWWWWWWWWWvvvVm........',
-    '...kkWWWWWvvvvvvvvvvvvvvVm........',
-    '..kkWWvvvvvvvvvvvvvvvvvVVm........',
-    '.kK.WvvvvvvvvvvvvvvvvvVVm.........',
-    'kKk.vvvvvvvvvvvvvvvvvVVm..........',
-    'kKk.vvVVVVVVVVVVVvvvVVm...........',
-    'kKk.vVVmmmmmmmmmVVvVVm............',
-    'kK..vVm.vVm....vVm.vVm............',
-    'kk..vVm.vVm....vVm.vVm............',
-    '.k..vVm.vVm....vVm..vVm...........',
-    '....vV..vV.....vV...vV............',
-    '....VV..VV.....VV...VV............',
-    '....kK...kK....kK...kK............',
-    '....kK...kK....kK....kK...........',
-    '....kK...kK....kK....kK...........',
-    '....kK...kK....kK....kK...........',
-    '...kkk..kkk...kkk...kkkk..........',
-  ]);
+  figure(
+    a,
+    16,
+    15,
+    [
+      '..........................k.k.....',
+      '.........................kOnk.....',
+      '........................kkOnNk....',
+      '.......................kkOOnnNk...',
+      '......................kkOnnknnN...',
+      '.....................kkOnnN.NnnN..',
+      '....................kkOnnNm..NnNk.',
+      '...................kkOnnNm....kk..',
+      '..................kkOOnnNm........',
+      '.....kkOOOOOOOOOOOOOOnnnNm........',
+      '...kkOOOOOnnnnnnnnnnnnnnNm........',
+      '..kkOOnnnnnnnnnnnnnnnnnNNm........',
+      '.kK.OnnnnnnnnnnnnnnnnnNNm.........',
+      'kKk.nnnnnnnnnnnnnnnnnNNm..........',
+      'kKk.nnNNNNNNNNNNNnnnNNm...........',
+      'kKk.nNNmmmmmmmmmNNnNNmm...........',
+      'kK..nNm.nNm....nNm.nNNm...........',
+      'kk..nNm..nNm...nNm..nNNm..........',
+      '.k..nNm..nNm...nNm...nNm..........',
+      '....nN....nN...nN.....nNm.........',
+      '...NN.....NN...NN......kK.........',
+      '...kK.....kK...kK......kk.........',
+      '..kK......kK...kK.................',
+      '..kK.......kK..kK.................',
+      '..kK.......kK..kK.................',
+      '.kkk......kkk.kkk.................',
+    ],
+    7
+  );
   // the reins, and the saddle cloth
   a.line(37, 23, 44, 21, '#2b1b00');
   a.rows(24, 24, C, [
@@ -333,53 +366,63 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
     '.OYOOOOOk.',
   ]);
   // the rider
-  a.rows(25, 5, C, [
-    '.....rR.......',
-    '....1234......',
-    '...12334k.....',
-    '...23345k.....',
-    '...4bcqk5.....',
-    '...5bcQkk.....',
-    '....cqQk......',
-    '..rR2334Rrk...',
-    '.rR123345rRk..',
-    '.rRx3445kRRxk.',
-    '.rRk12334kRRbc',
-    '.bRk3445kk.kcq',
-    '.bck12334k....',
-    '...kOYyYOk....',
-    '...1223345k...',
-    '...34455kkk...',
-    '...12234kk....',
-    '....uuUUk.....',
-    '....iuUUk.....',
-    '....iuUUk.....',
-    '.....iuUk.....',
-    '.....iuUk.....',
-    '.....iuUk.....',
-    '.....iuUk.....',
-    '.....uUUk.....',
-    '.....uUUk.....',
-    '.....DEkk.....',
-    '.....DEek.....',
-    '.....kkkkk....',
-  ]);
+  figure(
+    a,
+    25,
+    5,
+    [
+      '.....rR.......',
+      '....2334......',
+      '...123345.....',
+      '...23445k.....',
+      '...kcqQkk.....',
+      '...kbqQk......',
+      '....cQk.......',
+      '..rR3345Rxk...',
+      '.rR123445Rxk..',
+      '.rRx23445kxxk.',
+      '.rRk12344kkxbc',
+      '.bRk23445k.kcq',
+      '.bck12344k....',
+      '...kOYyYOk....',
+      '...1234455k...',
+      '...23445kkk...',
+      '...12345kk....',
+      '....uuUUk.....',
+      '....iuUUk.....',
+      '....iuUUk.....',
+      '.....iuUk.....',
+      '.....uUUk.....',
+      '.....uUUk.....',
+      '.....uUUk.....',
+      '.....uUUk.....',
+      '.....UUkk.....',
+      '.....NNmk.....',
+      '.....Nmmk.....',
+      '.....kkkkk....',
+    ],
+    9
+  );
   shadow(a, 31, 41, 14);
   a.standing();
   a.save(f('lancer'));
 }
 {
   // The Tower Ship: a deckhouse of two storeys with battlements over a long hull, a tiled roof with a pennant, a bank
-  //  of oars and a battened sail, on a patch of water.
-  const a = new Art(64, 48);
-  // the water: blue, dithered, with foam along the hull
+  //  of oars and a battened sail. She is drawn level and then set heading down to the right, as that set's ships head
+  //  down across their tiles, on a patch of water.
+  const a = new Art(64, 48),
+    s = new Art(64, 48),
+    // how far down a column of her falls
+    fall = (x) => Math.round((x - 32) * 0.2);
+  // the water: blue, dithered
   const WATER = ['#2b338f', '#5f77cf', '#6b8bdf', '#7fa3f7', '#b7dff7'];
-  for (let y = 31; y <= 40; y++) {
-    for (let x = 6; x <= 58; x++) {
-      const u = (x + 0.5 - 32) / 25,
-        v = (y + 0.5 - 35.5) / 5;
+  for (let y = 22; y <= 44; y++) {
+    for (let x = 8; x <= 63; x++) {
+      const u = (x + 0.5 - 38) / 25,
+        v = (y + 0.5 - 36.5 - (x - 38) * 0.2) / 5;
 
-      if (u * u + v * v <= 1 - hash(x, y, 4) * 0.3) {
+      if (u * u + v * v <= 1 - hash(x, y, 4) * 0.35) {
         a.px(
           x,
           y,
@@ -394,11 +437,11 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
   }
   // the oars, slanting back
   for (let x = 18; x <= 46; x += 3) {
-    a.line(x, 32, x - 2, 36, ['#8b5f17', '#5b330f']);
-    a.px(x - 3, 37, '#b7dff7');
+    s.line(x, 32, x - 2, 36, ['#8b5f17', '#5b330f']);
+    s.px(x - 3, 37, '#b7dff7');
   }
   // the hull: a high stern, a raised bow
-  a.poly(
+  s.poly(
     [
       [10, 24],
       [13, 24],
@@ -413,15 +456,15 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
     (u, y) => 0.8 - (y - 24) * 0.09 - u * 0.15,
     0.1
   );
-  a.line(14, 28, 51, 28, ['#af8327', '#8b5f17']);
-  a.line(15, 30, 50, 30, '#2b1b00');
-  a.line(17, 34, 49, 34, '#000000');
+  s.line(14, 28, 51, 28, ['#af8327', '#8b5f17']);
+  s.line(15, 30, 50, 30, '#2b1b00');
+  s.line(17, 34, 49, 34, '#000000');
   for (let x = 17; x <= 47; x += 3) {
-    a.px(x, 31, '#000000');
+    s.px(x, 31, '#000000');
   }
   // the mast and the battened sail
-  a.line(45, 3, 45, 28, ['#5b330f', '#3b2307']);
-  a.poly(
+  s.line(45, 3, 45, 28, ['#5b330f', '#3b2307']);
+  s.poly(
     [
       [40, 6],
       [51, 4],
@@ -433,10 +476,10 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
     0.06
   );
   for (let y = 7; y <= 20; y += 3) {
-    a.line(41, y + 1, 51, y - 1, '#5b330f');
+    s.line(41, y + 1, 51, y - 1, '#5b330f');
   }
   // the lower storey: a wall with arrow slits between red posts, under battlements
-  a.poly(
+  s.poly(
     [
       [18, 19],
       [37, 19],
@@ -448,7 +491,7 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
     0.08
   );
   [18, 23, 28, 33, 37].forEach((x, i) =>
-    a.line(
+    s.line(
       x,
       19,
       x,
@@ -456,17 +499,17 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
       i < 2 ? ['#d70000', '#870000'] : ['#870000', '#5f0000']
     )
   );
-  [20, 25, 30, 35].forEach((x) => a.line(x, 21, x, 24, '#000000'));
+  [20, 25, 30, 35].forEach((x) => s.line(x, 21, x, 24, '#000000'));
   for (let x = 17; x <= 38; x++) {
-    a.px(x, 18, x < 27 ? '#fff3cf' : '#978367').px(
+    s.px(x, 18, x < 27 ? '#fff3cf' : '#978367').px(
       x,
       19,
       x < 27 ? '#c7b797' : '#736347'
     );
-    if (x % 2 === 1) a.px(x, 17, x < 27 ? '#fff3cf' : '#978367');
+    if (x % 2 === 1) s.px(x, 17, x < 27 ? '#fff3cf' : '#978367');
   }
   // the upper storey, the same
-  a.poly(
+  s.poly(
     [
       [22, 12],
       [33, 12],
@@ -477,12 +520,12 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
     (u) => 0.7 - u * 0.6,
     0.08
   );
-  a.line(22, 12, 22, 16, ['#d70000', '#870000']);
-  a.line(27, 12, 27, 16, '#870000');
-  a.line(33, 12, 33, 16, '#5f0000');
-  [24, 30].forEach((x) => a.line(x, 13, x, 15, '#000000'));
+  s.line(22, 12, 22, 16, ['#d70000', '#870000']);
+  s.line(27, 12, 27, 16, '#870000');
+  s.line(33, 12, 33, 16, '#5f0000');
+  [24, 30].forEach((x) => s.line(x, 13, x, 15, '#000000'));
   // the roof and the pennant
-  a.poly(
+  s.poly(
     [
       [25, 7],
       [30, 7],
@@ -493,9 +536,21 @@ const shadow = (a, cx, cy, rx) => a.shadow(cx - 2, cy, rx, 2);
     (u, y) => 0.85 - u * 0.75 - (y % 2 ? 0.12 : 0),
     0.06
   );
-  a.line(19, 12, 36, 12, ['#3b3b5b', '#1b1b2b', '#000000']);
-  a.line(27, 1, 27, 7, '#3b2307');
-  a.rows(28, 1, C, ['rrRx.', 'rRx..', 'R....']);
+  s.line(19, 12, 36, 12, ['#3b3b5b', '#1b1b2b', '#000000']);
+  s.line(27, 1, 27, 7, '#3b2307');
+  s.rows(28, 1, C, ['rrRx.', 'rRx..', 'R....']);
+  // set her on the water
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 64; x++) {
+      if (s.g[y][x]) {
+        a.px(x + 6, y + 1 + fall(x), s.g[y][x]);
+      }
+    }
+  }
+  // foam along her side
+  for (let x = 16; x <= 50; x += 2) {
+    a.px(x + 6, 36 + fall(x), hash(x, 0, 9) < 0.6 ? '#b7dff7' : '#7fa3f7');
+  }
   a.standing();
   a.save(f('towership'));
 }

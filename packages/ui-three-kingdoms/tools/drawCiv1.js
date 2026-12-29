@@ -1,8 +1,9 @@
-// Draws the scenario's sprites for Civilization's imported set. The units are as its own are drawn: 15 by 15 on their owner's box, in
-//  that set's thirteen flat colours and no others, as spare as its own: a head two or three pixels across with no
+// Draws the scenario's sprites for Civilization's imported set. The units are as its own are drawn: 15 by 15 on their
+//  owner's box, in that set's thirteen flat colours and no others, as spare as its own: a head two or three pixels across with no
 //  features, limbs a pixel wide, black for most of what is dark, the feet on a strip of brown ground, a ship low on a
 //  strip of water. The horse and the ship head right, as that set's do. Original art, drawn here a letter a pixel, MIT
-//  licensed with the package; nothing is taken from the game's. Run it with node from anywhere; it writes `art/civ1`.
+//  licensed with the package; nothing is taken from the game's. The two buildings are at the end. Run it with node
+//  from anywhere; it writes `art/civ1`.
 const fs = require('fs'),
   path = require('path'),
   write = require('./writeSprite');
