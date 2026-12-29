@@ -1,4 +1,4 @@
-// Draws the scenario's units for Civilization's imported set, as its own are drawn: 15 by 15 on their owner's box, in
+// Draws the scenario's sprites for Civilization's imported set. The units are as its own are drawn: 15 by 15 on their owner's box, in
 //  that set's thirteen flat colours and no others, as spare as its own: a head two or three pixels across with no
 //  features, limbs a pixel wide, black for most of what is dark, the feet on a strip of brown ground, a ship low on a
 //  strip of water. The horse and the ship head right, as that set's do. Original art, drawn here a letter a pixel, MIT
@@ -49,11 +49,11 @@ unit('migrants', [
   'wwwwgw...ss..',
   'wgwwwgw..BB..',
   'bbbbbbbbsBB..',
-  '..kkk....BB..',
-  '.kbkbk...BB..',
-  '.kkbkk...BB..',
-  '.kbkbk...k.k.',
-  '..kkk....k.k.',
+  '..bbb....BB..',
+  '.b.b.b...BB..',
+  '.bbkbb...BB..',
+  '.b.b.b...k.k.',
+  '..bbb....k.k.',
   'bbbbbbbbbsbsb',
 ]);
 // Iron armour over red, an iron cap with a red tuft, and the ji: a spear with a blade out of its side.
@@ -88,19 +88,19 @@ unit('crossbowman', [
   '..k.k........',
   'bbsbsbbbbbbbb',
 ]);
-// An armoured rider on a small horse, a long lance.
+// An armoured rider on a small horse, a pale saddle cloth under him, and a long lance.
 unit('lancer', [
   '.....r......w',
   '....gg.....y.',
   '....ss....y..',
-  '...ggg...y.k.',
-  '..rgdgsy..bbb',
-  '...ggdy..kbkb',
-  '...rry..kbbbb',
-  'k.bbrrbbbb..b',
-  'kbbbkrbbbb...',
-  'k.bbkbbbb....',
-  '..b.b..b.b...',
+  '...wgg...y.k.',
+  '..rwgdsy..bbb',
+  '...wgdy..kbkb',
+  '...ggy..kbbbb',
+  'k.bwwBwbbb..b',
+  'kbbwwBwbbb...',
+  'k.bbbBbbb....',
+  '..b.bk.b.b...',
   '..k.k..k.k...',
   'bbkbkbbkbkbbb',
 ]);
@@ -119,4 +119,34 @@ unit('towership', [
   '.bdbdbdbdbdb.',
   '..bbbbbbbbb..',
   'ttBBBBBBBBBtt',
+]);
+// A building's picture for the city screen: 18 by 10 and a whole picture, as that set's are, under a bright sky with
+//  a cloud or two, on a strip of dark grass.
+const building = (name, rows) =>
+  write(path.join(out, name + '.png'), P, rows, 18, 10);
+// A signal tower of rammed earth, its fire alight and smoke drifting off it.
+building('beacontower', [
+  'ccccccccyrcggcggcc',
+  'wwwccccryyrgcccccc',
+  'cccccckkkkkkcccwww',
+  'ccccccsssssbcccccc',
+  'ccccccsssssbcccccc',
+  'wwccccsskssbcccccc',
+  'ccccccsssssbccccww',
+  'ccscsssssssbbscscc',
+  'ccsssssskksbbssscc',
+  'GGGGGGGGkkGGGGGGGG',
+]);
+// A small hall on a stone platform: red columns under a sweeping roof of blue glazed tiles.
+building('ancestralshrine', [
+  'ccccccccyyccccccww',
+  'wwwcccBBBBBBcccccc',
+  'cBccBBBBBBBBBBccBc',
+  'ccBBBBBBBBBBBBBBcc',
+  'ccckkkkkkkkkkkkccc',
+  'ccccrwwrkkrwwrcccc',
+  'ccccrwwrkkrwwrcccc',
+  'ccccrwwrkkrwwrcccc',
+  'cccwwwwwwwwwwggccc',
+  'GGwwwwwwwwwwwwggGG',
 ]);

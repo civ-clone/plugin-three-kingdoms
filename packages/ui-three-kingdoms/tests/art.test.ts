@@ -149,9 +149,10 @@ describe('ui-three-kingdoms: the units’ pictures on the 2D maps', (): void => 
     const sprites = listed(/importedArt[^=]*=[^]*?\bciv1: \{([^}]*)\}/),
       white = [0xe8, 0xe8, 0xe8];
 
-    expect(Object.keys(sprites)).to.have.members(
-      units.map((unit) => `units/${unit}`)
-    );
+    expect(Object.keys(sprites)).to.have.members([
+      ...units.map((unit) => `units/${unit}`),
+      ...buildings.map((building) => `city-improvements/${building}`),
+    ]);
 
     units.forEach((unit) => {
       expect(sprites[`units/${unit}`], unit).to.equal(`art/civ1/${unit}.png`);
@@ -179,7 +180,7 @@ describe('ui-three-kingdoms: the units’ pictures on the 2D maps', (): void => 
     });
   });
 
-  it('draws Civilization II’s units, 64 by 48, reaching only up out of their tile, clear of where their shield goes', (): void => {
+  it('draws Civilization II’s units, 64 by 48, reaching only up out of their tile, clear of where their shield and a stack’s second one go', (): void => {
     const sprites = listed(/importedArt[^=]*=[^]*?\bciv2: \{([^}]*)\}/),
       frame = frames['iso-pixelart'];
 
@@ -217,20 +218,26 @@ describe('ui-three-kingdoms: the units’ pictures on the 2D maps', (): void => 
       ).to.equal(false);
       expect(x, unit).to.be.within(4, 64 - 12);
       expect(y, unit).to.be.within(4, 48 - 20);
-      expect(
-        drawnIn(file).filter(
-          ([px, py]) => px >= x && px < x + 12 && py >= y && py < y + 20
-        ),
-        unit
-      ).to.deep.equal([]);
+      [0, 4].forEach((back) =>
+        expect(
+          drawnIn(file).filter(
+            ([px, py]) =>
+              px >= x - back &&
+              px < x - back + 12 &&
+              py >= y - back &&
+              py < y - back + 20
+          ),
+          `${unit}, the shield ${back}px up and left`
+        ).to.deep.equal([])
+      );
     });
   });
 });
 
 describe('ui-three-kingdoms: the buildings’ pictures in the city screen', (): void => {
-  it('gives each building one, 18 by 12, to every pixel-art pack and Civilization’s imported set', (): void => {
+  it('gives each building one, 18 by 12, to every pixel-art pack', (): void => {
     const sprites = listed(
-      /packs: \['civ1-pixelart', 'hex-pixelart', 'iso-pixelart', 'civ1'\],\s*sprites: \{([^}]*)\}/
+      /packs: \['civ1-pixelart', 'hex-pixelart', 'iso-pixelart'\],\s*sprites: \{([^}]*)\}/
     );
 
     expect(Object.keys(sprites)).to.have.members(
@@ -247,6 +254,41 @@ describe('ui-three-kingdoms: the buildings’ pictures in the city screen', (): 
     });
   });
 
+  it('gives Civilization’s imported set each, 18 by 10 and a whole picture in that set’s colours, as that set’s own are', (): void => {
+    const sprites = listed(/importedArt[^=]*=[^]*?\bciv1: \{([^}]*)\}/),
+      colours = [
+        '0,0,0',
+        '76,76,76',
+        '136,136,140',
+        '232,232,232',
+        '140,88,40',
+        '200,152,96',
+        '128,32,20',
+        '48,76,176',
+        '0,168,168',
+        '12,224,232',
+        '252,252,148',
+        '44,120,0',
+      ];
+
+    buildings.forEach((building) => {
+      const file = `art/civ1/${building}.png`,
+        rows = readSprite(path.join(root, file));
+
+      expect(sprites[`city-improvements/${building}`], building).to.equal(file);
+      expect([rows[0].length, rows.length], building).to.deep.equal([18, 10]);
+      expect(
+        rows
+          .flat()
+          .filter(
+            (pixel) =>
+              pixel[3] !== 255 || !colours.includes(pixel.slice(0, 3).join(','))
+          ),
+        building
+      ).to.deep.equal([]);
+    });
+  });
+
   it('gives Civilization II’s imported set each, 36 by 20 and a whole picture, as that set’s own are', (): void => {
     const sprites = listed(/importedArt[^=]*=[^]*?\bciv2: \{([^}]*)\}/);
 
@@ -258,5 +300,46 @@ describe('ui-three-kingdoms: the buildings’ pictures in the city screen', (): 
       expect([rows[0].length, rows.length], building).to.deep.equal([36, 20]);
       expect(drawnIn(path.join(root, file)).length, building).to.equal(36 * 20);
     });
+  });
+});
+
+describe('ui-three-kingdoms: how the pictures are registered', (): void => {
+  const packs = [...Object.keys(frames), 'civ1', 'civ2'];
+
+  it('registers each lot of art under an id of its own', (): void => {
+    const ids = [
+      ...page.matchAll(/scope\.register\(\s*pluginArt,\s*([^,]+),/g),
+    ].map(([, id]) => id.trim());
+
+    // The buildings', each pixel-art pack's (one call, an id a pack), and each imported set's.
+    expect(ids).to.deep.equal([
+      "'three-kingdoms-buildings'",
+      '`three-kingdoms-${pack}`',
+      "'three-kingdoms-civ1'",
+      "'three-kingdoms-civ2'",
+    ]);
+  });
+
+  it('names only packs there are, wherever it names one', (): void => {
+    const named = [...page.matchAll(/packs: \[([^\]]*)\]/g)].map(([, list]) =>
+      list.trim()
+    );
+
+    expect(named).to.have.length(4);
+
+    named
+      // One registration is made for each pack of `art`, whose keys are checked above.
+      .filter((list) => list !== 'pack')
+      .forEach((list) =>
+        expect(packs, list).to.include.members(
+          [...list.matchAll(/'([^']*)'/g)].map(([, pack]) => pack)
+        )
+      );
+    expect(
+      named.filter((list) => !/^(pack|'[\w-]+'(, '[\w-]+')*)$/.test(list))
+    ).to.deep.equal([]);
+    expect(
+      [...page.matchAll(/^  '?([\w-]+)'?: \{$/gm)].map(([, pack]) => pack)
+    ).to.have.members(packs);
   });
 });
