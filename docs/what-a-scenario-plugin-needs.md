@@ -189,10 +189,12 @@ opening cities, takes a minute or two.
 - **Translations**: `PluginSet.<id>` names the rule set, in the `default` namespace beside
   `GameOver.<reason>.title` and `.body`. An objective's words are there too, by its id: `Objectives.<id>.title`,
   `.story` and `.completed`, and a landmark's name, `Landmarks.<id>.name`.
-- **Art.** A plugin says "draw this unit as that one" on the 2D maps by registering `spriteAliases`
-  (`@civ-clone/ui-assets/lib/pluginArt`): its sprite's name, the class in lower case, with Civilization's to draw
-  in its place. Where a pack has none of them, a unit is a disc in its player's colours with its initial. The 3D
-  map takes a look built from
+- **Art.** A plugin gives a unit or a building a picture of its own on the 2D maps by registering `pluginArt`
+  (`@civ-clone/ui-assets/lib/pluginArt`): the packs it is for, and each sprite's name (`units/` or
+  `city-improvements/` and the class in lower case) with its picture. To borrow one instead, "draw this unit as
+  that one", it registers `spriteAliases` from the same place: its sprite's name with Civilization's to draw in its
+  place. Where a pack has neither, a unit is a disc in its player's colours with its initial. The 3D map takes a
+  model from the model set where it has one, and otherwise a look built from
   its own parts (`unitLooks`) or from a built-in landmark (`landmarkLooks`).
 
 ## Small things

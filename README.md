@@ -5,16 +5,16 @@ A historical scenario for [civ-clone](https://github.com/civ-clone): China as th
 stood, on a map of the country, with units, buildings and a short list of advances of the period in place of
 Civilization's.
 
-It is my own work, drawn from history: its names, its numbers and, when there is some, its art. It recreates no
+It is my own work, drawn from history: its names, its numbers and its art. It recreates no
 existing game.
 
-**This is an early version.** The map is the real country, [drawn from geography](#the-map). The art and the balance
-are placeholders, listed [below](#whats-placeholder).
+**This is an early version.** The map is the real country, [drawn from geography](#the-map). The balance is a placeholder,
+and so are the things listed [below](#whats-placeholder).
 
 | Package             | What it is                                                                                                                                                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `three-kingdoms`    | The rule set and everything played: the scenario's description for [`@civ-clone/core-scenario`](https://github.com/civ-clone/core-scenario), its civilizations, units and buildings, and the glue to Civilization |
-| `ui-three-kingdoms` | The renderer's part: the names, the Civilopedia's pages, what the units and buildings are drawn as on the 3D map, and the tradition its cities are built in there                                                 |
+| `ui-three-kingdoms` | The renderer's part: the names, the Civilopedia's pages, the units' and buildings' pictures on the 2D maps, what they are drawn as on the 3D map, and the tradition its cities are built in there                 |
 
 ## The rule set
 
@@ -336,14 +336,24 @@ and a player's client is sent those the player has seen a tile of, with only the
   tests one with no name. The map itself doesn't change, so it keeps its id. A new kind also goes in
   `LANDMARK_KINDS`, in the generator and in `landmarks.ts`.
 
+## The art
+
+The scenario is played on the square grid with Civilization's rules, so today a player sees its pictures in the square
+pixel-art pack or, with their own copy of the game imported, in Civilization's set. Each of its five units has a picture
+of its own there, and the two buildings have theirs in the city screen. The same are drawn for the hexagonal and
+isometric pixel-art packs and for Civilization II's imported set, ready for when the scenario can be played on those.
+The imported sets' are drawn the way each set draws its own, so they stand among the player's without looking out of
+place. All of it is original, drawn by the scripts in `ui-three-kingdoms/tools` (`npm run art` draws it again), and
+registered as `pluginArt` in `ui-three-kingdoms/page.ts`. On a pack with none of it a unit is a disc in its player's
+colours with its initial.
+
+On the 3D map the hosted model set has Han models for the five units. Where a model set has none, each is drawn from
+built-in parts (`ui-three-kingdoms/looks.ts`). The cities are built in the `eastern` tradition.
+
 ## What's placeholder
 
 - **Navies.** A Tower Ship is built on the coast. Wu opens there, Hebei has the Bohai and Wei the coast north of the
   Huai to settle. Shu has no coast and no navy, which is as it was.
-- **Art.** None of its own yet. On the 2D maps each unit and building borrows one of Civilization's pictures
-  (`ui-three-kingdoms/sprites.ts`, registered as `spriteAliases`), and on a pack with none of those a unit is a disc
-  in its player's colours with its initial. On the 3D map each is drawn from built-in parts
-  (`ui-three-kingdoms/looks.ts`), and the cities are built in the `eastern` tradition.
 - **Half years.** The engine counts them without complaint: the year of the second turn is 200.5, and a save made
   then loads as it was. The page writes the year as it is given, so every other turn reads "200.5 CE" until it
   learns to say something better (a season, or the year alone).
