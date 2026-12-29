@@ -15,8 +15,12 @@ export const unitLooks: { [unit: string]: UnitLook } = {
   TowerShip: { shape: 'ship', era: 'ancient', hull: 'oars', squad: 1 },
 };
 
-/** What each of the scenario's buildings is drawn as among a city's houses on the 3D map. */
+/**
+ * What each of the scenario's buildings is drawn as among a city's houses on the 3D map, and the room it is given
+ *  there: a model set's own model of it is fitted to that room, where a set has one, and at this size the tower stands
+ *  a little over a two-storey house and the shrine is a house's lot wide.
+ */
 export const landmarkLooks: { [improvement: string]: LandmarkLook } = {
-  BeaconTower: { like: 'Barracks', scale: 0.6 },
-  AncestralShrine: { like: 'Temple', scale: 0.6 },
+  BeaconTower: { like: 'Barracks', scale: 1 },
+  AncestralShrine: { like: 'Temple', scale: 1 },
 };
