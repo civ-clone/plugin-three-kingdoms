@@ -4,6 +4,7 @@
   "description": "Three Kingdoms, a scenario for civ-clone as a plugin: a rule set of its own on Civilization’s rules, and the renderer’s part.",
   "license": "MIT",
   "scripts": {
+    "art": "cd packages/ui-three-kingdoms/tools && node drawUnits.js && node drawPacks.js && node drawBuildings.js && node drawCiv1.js && node drawCiv2.js",
     "build": "npm run ts:compile && npm run prettier:format",
     "map": "node tools/make-map.js",
     "prettier:check": "prettier --config .prettierrc --check 'packages/**/*.ts' README.md docs/*.md",

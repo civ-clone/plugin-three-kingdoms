@@ -1,7 +1,6 @@
 import * as Improvements from '@civ-clone/three-kingdoms/CityImprovements';
 import * as Units from '@civ-clone/three-kingdoms/Units';
 import { landmarkLooks, unitLooks } from '../looks';
-import borrowedSprites from '../sprites';
 import { expect } from 'chai';
 
 // What the 3D map takes (`checkUnitLook` and `checkLandmarkLook` in web-renderer's models-builtin), which isn't
@@ -56,21 +55,5 @@ describe('ui-three-kingdoms: looks on the 3D map', (): void => {
       // A building the map draws already can't be given another look.
       expect(LANDMARKS, improvement).to.not.include(improvement);
     });
-  });
-
-  it('borrow a picture of Civilization’s for every unit and building, by its class’s name in lower case', (): void => {
-    expect(Object.keys(borrowedSprites)).to.have.members([
-      ...Object.keys(Units).map((unit) => `units/${unit.toLowerCase()}`),
-      ...Object.keys(landmarkLooks).map(
-        (improvement) => `city-improvements/${improvement.toLowerCase()}`
-      ),
-    ]);
-    Object.values(borrowedSprites).forEach((targets) =>
-      [targets]
-        .flat()
-        .forEach((target) =>
-          expect(target).to.match(/^(units|city-improvements)\/[a-z]+$/)
-        )
-    );
   });
 });

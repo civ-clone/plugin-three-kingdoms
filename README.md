@@ -14,7 +14,7 @@ are placeholders, listed [below](#whats-placeholder).
 | Package             | What it is                                                                                                                                                                                                        |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `three-kingdoms`    | The rule set and everything played: the scenario's description for [`@civ-clone/core-scenario`](https://github.com/civ-clone/core-scenario), its civilizations, units and buildings, and the glue to Civilization |
-| `ui-three-kingdoms` | The renderer's part: the names, the Civilopedia's pages, what the units and buildings are drawn as on the 3D map, and the tradition its cities are built in there                                                 |
+| `ui-three-kingdoms` | The renderer's part: the names, the Civilopedia's pages, the units' and buildings' pictures on the 2D maps, what they are drawn as on the 3D map, and the tradition its cities are built in there                 |
 
 ## The rule set
 
@@ -340,9 +340,11 @@ and a player's client is sent those the player has seen a tile of, with only the
 
 - **Navies.** A Tower Ship is built on the coast. Wu opens there, Hebei has the Bohai and Wei the coast north of the
   Huai to settle. Shu has no coast and no navy, which is as it was.
-- **Art.** None of its own yet. On the 2D maps each unit and building borrows one of Civilization's pictures
-  (`ui-three-kingdoms/sprites.ts`, registered as `spriteAliases`), and on a pack with none of those a unit is a disc
-  in its player's colours with its initial. On the 3D map each is drawn from built-in parts
+- **Art.** On the 2D maps each unit has a picture of its own in every pack: the three pixel-art packs (square,
+  hexagonal and isometric) and Civilization's and Civilization II's imported sets. The two buildings have theirs in
+  the city screen. All of it is drawn by the scripts in `ui-three-kingdoms/tools` (`npm run art` draws it again), and
+  registered as `pluginArt` in `ui-three-kingdoms/page.ts`. On a pack with none of it a unit is a disc in its
+  player's colours with its initial. On the 3D map each is still drawn from built-in parts
   (`ui-three-kingdoms/looks.ts`), and the cities are built in the `eastern` tradition.
 - **Half years.** The engine counts them without complaint: the year of the second turn is 200.5, and a save made
   then loads as it was. The page writes the year as it is given, so every other turn reads "200.5 CE" until it
