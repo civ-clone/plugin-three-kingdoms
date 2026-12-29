@@ -247,7 +247,7 @@ describe('ui-three-kingdoms: the buildings’ pictures in the city screen', (): 
     });
   });
 
-  it('gives Civilization II’s imported set each, 36 by 20: as wide as the city screen shows a building’s picture', (): void => {
+  it('gives Civilization II’s imported set each, 36 by 20 and a whole picture, as that set’s own are', (): void => {
     const sprites = listed(/importedArt[^=]*=[^]*?\bciv2: \{([^}]*)\}/);
 
     buildings.forEach((building) => {
@@ -256,7 +256,7 @@ describe('ui-three-kingdoms: the buildings’ pictures in the city screen', (): 
 
       expect(sprites[`city-improvements/${building}`], building).to.equal(file);
       expect([rows[0].length, rows.length], building).to.deep.equal([36, 20]);
-      expect(drawnIn(path.join(root, file)).length, building).to.be.above(100);
+      expect(drawnIn(path.join(root, file)).length, building).to.equal(36 * 20);
     });
   });
 });

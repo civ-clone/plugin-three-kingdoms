@@ -93,8 +93,8 @@ const importedArt: { [pack: string]: { [sprite: string]: string } } = {
 //  them), and far enough in for the second shield of a stack behind it.
 const civ2Anchors = {
   'units/migrants': { shield: { x: 50, y: 10 } },
-  'units/halberdier': { shield: { x: 9, y: 12 } },
-  'units/crossbowman': { shield: { x: 5, y: 12 } },
+  'units/halberdier': { shield: { x: 12, y: 12 } },
+  'units/crossbowman': { shield: { x: 8, y: 11 } },
   'units/lancer': { shield: { x: 6, y: 4 } },
   'units/towership': { shield: { x: 4, y: 4 } },
 };
