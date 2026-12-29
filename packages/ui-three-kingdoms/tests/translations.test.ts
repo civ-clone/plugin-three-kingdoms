@@ -130,6 +130,19 @@ describe('ui-three-kingdoms translations', (): void => {
         sentences(i18next.t(`Objectives.${id}.completed`)),
         id
       ).to.be.within(1, 2);
+
+      // Each in two paragraphs, which a blank line parts: for the story what happened and then what is asked, and
+      //  for what is said once it is done the outcome and then the history.
+      ['story', 'completed'].forEach((key): void =>
+        expect(
+          i18next
+            .t(`Objectives.${id}.${key}`)
+            .split('\n\n')
+            .map((part) => part.trim())
+            .filter((part) => part !== ''),
+          `${id} ${key}`
+        ).to.have.lengthOf(2)
+      );
     });
 
     // And none for an id nothing defines: i18next keeps the keys nested, by id.
