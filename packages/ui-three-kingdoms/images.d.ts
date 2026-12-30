@@ -4,3 +4,10 @@ declare module '*.png' {
 
   export default url;
 }
+
+// A `.jpg` it writes as a file of its own, and gives the name of, from beside the page's scripts.
+declare module '*.jpg' {
+  const url: string;
+
+  export default url;
+}

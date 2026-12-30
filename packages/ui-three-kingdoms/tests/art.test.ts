@@ -60,9 +60,12 @@ describe('ui-three-kingdoms: the units’ pictures on the 2D maps', (): void => 
   });
 
   it('imports no picture that isn’t there, and leaves none unused', (): void => {
-    const imported = [...page.matchAll(/from '\.\/(art\/[\w/]+\.png)';/g)].map(
-        ([, file]) => file
-      ),
+    const stories = fs.readFileSync(path.join(root, 'stories.ts'), 'utf8'),
+      imported = [
+        ...`${page}\n${stories}`.matchAll(
+          /from '\.\/(art\/[\w/-]+\.(?:png|jpg))';/g
+        ),
+      ].map(([, file]) => file),
       files = (directory: string): string[] =>
         fs
           .readdirSync(path.join(root, directory), { withFileTypes: true })

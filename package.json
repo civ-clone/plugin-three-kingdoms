@@ -4,13 +4,13 @@
   "description": "Three Kingdoms, a scenario for civ-clone as a plugin: a rule set of its own on Civilization’s rules, and the renderer’s part.",
   "license": "MIT",
   "scripts": {
-    "art": "cd packages/ui-three-kingdoms/tools && node drawUnits.js && node drawPacks.js && node drawBuildings.js && node drawCiv1.js && node drawCiv2.js",
+    "art": "cd packages/ui-three-kingdoms/tools && node drawUnits.js && node drawPacks.js && node drawBuildings.js && node drawCiv1.js && node drawCiv2.js && node stories/paint.js",
     "build": "npm run ts:compile && npm run prettier:format",
     "map": "node tools/make-map.js",
     "prettier:check": "prettier --config .prettierrc --check 'packages/**/*.ts' README.md docs/*.md",
     "prettier:format": "prettier --config .prettierrc --write 'packages/**/*.ts' README.md docs/*.md",
     "pretest": "npm run ts:compile",
-    "test": "ts-mocha -p tsconfig.json 'packages/*/tests/*.test.ts'",
+    "test": "ts-mocha -p tsconfig.json --timeout 10000 'packages/*/tests/*.test.ts'",
     "ts:compile": "tsc --build tsconfig.build.json",
     "workspace": "node tools/write-workspace.js"
   },

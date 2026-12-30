@@ -35,7 +35,9 @@ import isoTowerShip from './art/iso/towership.png';
 import lancer from './art/lancer.png';
 import { landmarkLooks } from '@civ-clone/ui-map/lib/landmarkLooks';
 import migrants from './art/migrants.png';
+import { storyStyles as ownStoryStyles } from './stories';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
+import { storyStyles } from '@civ-clone/ui-client/lib/stories';
 import towerShip from './art/towership.png';
 import { unitLooks } from '@civ-clone/ui-map/lib/unitLooks';
 
@@ -114,6 +116,9 @@ export default (scope: GameScope): void => {
   );
   Object.entries(ownLandmarkLooks).forEach(([improvement, look]) =>
     scope.register(landmarkLooks, improvement, look)
+  );
+  Object.entries(ownStoryStyles).forEach(([group, style]) =>
+    scope.register(storyStyles, group, style)
   );
   // The buildings' pictures in the city screen, the same in each pixel-art pack, 18 by 12 as those packs' own are
   //  (`tools/drawBuildings.js`). The imported sets have their own, each the size and kind that set's are.
