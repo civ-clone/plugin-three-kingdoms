@@ -396,6 +396,11 @@ place. All of it is original, drawn by the scripts in `ui-three-kingdoms/tools` 
 registered as `pluginArt` in `ui-three-kingdoms/page.ts`. On a pack with none of it a unit is a disc in its player's
 colours with its initial.
 
+Each of the twenty steps of the storylines is told with a picture, in the manner of a Chinese ink and colour landscape,
+on a window in the scenario's own colours with a seal for the power: `ui-three-kingdoms/stories.ts` registers them as
+`storyStyles`. They are painted by `ui-three-kingdoms/tools/stories/paint.js`, which needs Chrome and macOS, and are
+original too. Each is a file of its own that the page fetches when its story is opened.
+
 On the 3D map the hosted model set has Han models for the five units. Where a model set has none, each is drawn from
 built-in parts (`ui-three-kingdoms/looks.ts`). The cities are built in the `eastern` tradition.
 
