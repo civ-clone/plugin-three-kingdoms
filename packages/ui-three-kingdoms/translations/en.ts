@@ -121,7 +121,7 @@ i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-hebei-take-chenliu.story':
     'By 199 Yuan Shao had destroyed Gongsun Zan and held all four provinces north of the Yellow River, with a son or a nephew over each of the three he did not govern himself. In 200 he brought them south against Cao Cao, whose first army had been raised at Chenliu.\n\nTake Chenliu.',
   'Objectives.three-kingdoms-hebei-take-chenliu.completed':
-    'Chenliu has fallen, and the army is across the river.\n\nYuan Shao’s own crossing cost him his generals Yan Liang and Wen Chou, and he got no further than Guandu, where Cao Cao had dug in to the west of the city.',
+    'Chenliu has fallen, and the way across the river is open.\n\nYuan Shao’s own crossing cost him his generals Yan Liang and Wen Chou, and he got no further than Guandu, where Cao Cao had dug in to the west of the city.',
 
   'Objectives.three-kingdoms-hebei-take-xuchang.title': 'Free the Emperor',
   'Objectives.three-kingdoms-hebei-take-xuchang.story':

@@ -631,13 +631,15 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     first.cityAt(Hebei, 'Ye').capture(first.wei);
 
     // Wei was a person's, and is the computer's now; Shu the other way about.
-    const loaded = reload(first.game),
+    const loaded = reload(first.game, false),
       held = loaded.gold(loaded.wei);
 
     loaded.game.clients.register(
       new AIClient(loaded.wei),
       new Client(loaded.shu)
     );
+    // Told once they're seated, as the page tells it.
+    loaded.game.engine.emit('game:loaded', {});
     loaded.cityAt(Hebei, 'Nanpi').capture(loaded.wei);
     loaded.playTo(turnOf(203));
 
