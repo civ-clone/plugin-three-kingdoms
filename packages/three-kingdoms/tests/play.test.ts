@@ -8,7 +8,7 @@ import {
 } from '../registerContent';
 import { LANDMARKS } from '../landmarks';
 import { SWITCHED_OFF } from '../registerGlue';
-import { WEI_STEPS } from '../objectives';
+import { SHU_STEPS, WEI_STEPS, WU_STEPS } from '../objectives';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
 import {
   FIRST_YEAR,
@@ -730,6 +730,69 @@ describe('three-kingdoms: Wei’s storyline on Civilization’s rules', function
     expect(loaded.last.objectiveRecords).to.eql(
       WEI_STEPS.map(({ id }) => [id, 'complete'])
     );
+  });
+});
+
+// Shu's and Wu's played by a person: the two that ask for cities founded and units raised, as well as cities taken.
+describe('three-kingdoms: the storylines that ask for cities and units, on Civilization’s rules', function (): void {
+  this.timeout(2 * PROCESS_TIMEOUT + 90000);
+
+  const file = (): string =>
+      join(mkdtempSync(join(tmpdir(), 'three-kingdoms-')), 'save.json'),
+    // Two cities, the second on turn 8. The computer builds no Migrants for a power it plays in a person's place.
+    settle = (by: string, ...sites: { x: number; y: number }[]) =>
+      sites.map((at, index) => ({
+        turn: 7 + index,
+        found: `${by} ${index + 1}`,
+        at,
+        by,
+      })),
+    done = (played: any, civilization: string): [string, number | null][] =>
+      played.last.players
+        .find((player: any) => player.civilization === civilization)
+        .objectives.map(({ id, completedTurn }: any) => [id, completedTurn]);
+
+  it('has Shu settle, hold Hanzhong, raise its Crossbowmen and take Wancheng and Luoyang', (): void => {
+    const played = play(1, 'play', file(), 25, {
+        THREE_KINGDOMS_PERSON: 'Shu',
+        THREE_KINGDOMS_SCRIPT: JSON.stringify([
+          ...settle('Shu', { x: 28, y: 47 }, { x: 27, y: 50 }),
+          { turn: 22, raise: 'Crossbowman', count: 4, by: 'Shu' },
+          { turn: 24, take: 'Wancheng', by: 'Shu' },
+          { turn: 24, take: 'Luoyang', by: 'Shu' },
+        ]),
+      }),
+      steps = done(played, 'Shu');
+
+    expect(unexpected(played.problems)).to.eql([]);
+    expect(steps.map(([id]) => id)).to.eql(SHU_STEPS.map(({ id }) => id));
+    // The seventh city, then 210 itself, and the units on the turn they are there as Shu's begins.
+    expect(steps.map(([, turn]) => turn)).to.eql([8, 21, 22, 24, 24]);
+  });
+
+  it('has Wu settle, hold the Yangtze, build its fleet and take Baidi and Xiapi', (): void => {
+    const played = play(1, 'play', file(), 25, {
+        THREE_KINGDOMS_PERSON: 'Wu',
+        THREE_KINGDOMS_SCRIPT: JSON.stringify([
+          ...settle('Wu', { x: 79, y: 44 }, { x: 86, y: 44 }),
+          { turn: 21, raise: 'TowerShip', count: 3, by: 'Wu' },
+          { turn: 23, take: 'Baidi', by: 'Wu' },
+          { turn: 23, take: 'Xiapi', by: 'Wu' },
+        ]),
+      }),
+      steps = done(played, 'Wu');
+
+    expect(unexpected(played.problems)).to.eql([]);
+    expect(steps.map(([id]) => id)).to.eql(WU_STEPS.map(({ id }) => id));
+    // The seventh city, 208 itself, and the ships.
+    expect(steps.map(([, turn]) => turn)).to.eql([8, 17, 21, 23, 23]);
+    // Its cities on the sea and on the lakes can each build one, as the step's text says, and no other it opens with.
+    expect(
+      played.script
+        .find(({ raise }: any) => raise === 'TowerShip')
+        .builders.filter((name: string) => !name.startsWith('Wu '))
+        .sort()
+    ).to.eql(['Chaisang', 'Shanyin', 'Wuxian']);
   });
 });
 

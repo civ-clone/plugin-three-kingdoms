@@ -1,13 +1,19 @@
 import * as Civilizations from '../Civilizations';
+import * as Units from '../Units';
 import { Seat, fixedMap, scenarioRules } from '@civ-clone/core-scenario';
 import {
+  HEBEI_STEPS,
   OBJECTIVE_RULES,
+  SHU_STEPS,
   STORYLINES,
+  Step,
+  Storyline,
   WEI_GROUP,
   WEI_STEPS,
+  WU_STEPS,
   defineStory,
   registerStory,
-  weiObjectives,
+  storyObjectives,
 } from '../objectives';
 import {
   ObjectiveCompleted,
@@ -33,6 +39,7 @@ import Player from '@civ-clone/core-player/Player';
 import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
 import Seated from '@civ-clone/civ1-player/Rules/Seated';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import Unit from '@civ-clone/core-unit/Unit';
 import World from '@civ-clone/core-world/World';
 import { expect } from 'chai';
 import { gameForLoad } from '@civ-clone/core-save-game/gameForLoad';
@@ -43,8 +50,12 @@ import { sites } from '../map';
 
 const { Hebei, Shu, Wei, Wu } = Civilizations,
   [HOLD, YE, NANPI, NORTH, SOUTH] = WEI_STEPS.map(({ id }) => id),
+  storyOf = (civilization: Seat['civilization']): Storyline =>
+    STORYLINES.find((storyline) => storyline.civilization === civilization)!,
+  idsOf = (steps: Step[]): string[] => steps.map(({ id }) => id),
   rewardOf = (id: string): number =>
-    WEI_STEPS.find((step) => step.id === id)!.gold,
+    STORYLINES.flatMap(({ steps }) => steps).find((step) => step.id === id)!
+      .gold,
   seatFor = (civilization: Seat['civilization']): Seat =>
     scenario.seats.find((seat) => seat.civilization === civilization)!,
   // The turn a year opens on: 202 is turn 5 at two turns a year.
@@ -104,6 +115,29 @@ const handles = (game: Game) => {
   return {
     game,
     completed,
+    playerOf,
+    /** A city founded by `player` on a tile. */
+    found: (player: Player, x: number, y: number): City => {
+      const [anyCity] = game.cities.entries();
+
+      return new City(
+        player,
+        anyCity!.tile().map().get(x, y),
+        `City ${x}, ${y}`,
+        game.rules,
+        game.workedTiles
+      );
+    },
+    /** `count` units of a kind for `player`, as they are once built. */
+    raise: (player: Player, UnitType: typeof Unit, count: number): void => {
+      const city = game.cities.getByPlayer(player)[0]!;
+
+      for (let made = 0; made < count; made++) {
+        game.units.register(
+          new UnitType(city, player, city.tile(), game.rules)
+        );
+      }
+    },
     wei: playerOf(Wei),
     hebei: playerOf(Hebei),
     shu: playerOf(Shu),
@@ -218,12 +252,10 @@ const reload = (game: Game, told: boolean = true) => {
 describe('three-kingdoms: Wei’s storyline', (): void => {
   it('is five steps in a chain, each named for Wei, with nothing wrong in any', async (): Promise<void> => {
     const { game } = await setUp(),
-      definitions = weiObjectives(game)!;
+      definitions = storyObjectives(game, storyOf(Wei))!;
 
     expect(checkDefinitions(definitions)).to.eql([]);
     expect(definitions).to.have.lengthOf(5);
-    expect(objectiveDefinitions(game)).to.eql(definitions);
-    expect(STORYLINES).to.eql([[Wei, WEI_GROUP]]);
 
     definitions.forEach(({ id, group, requires, reward }, index): void => {
       // Lower-case words joined by hyphens: no dots or colons, as the page keys its text by the id.
@@ -252,9 +284,10 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
 
         return { type: 'city-held', city, orDestroyed: true };
       },
-      [hold, ye, nanpi, north, south] = weiObjectives(game)!.map(
-        ({ condition }) => condition
-      );
+      [hold, ye, nanpi, north, south] = storyObjectives(
+        game,
+        storyOf(Wei)
+      )!.map(({ condition }) => condition);
 
     expect(hold).to.eql({
       type: 'all-of',
@@ -296,7 +329,9 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
   it('is not defined, and nobody is set it, before the cities are in the game', (): void => {
     const game = newGame();
 
-    expect(weiObjectives(game)).to.equal(null);
+    STORYLINES.forEach((storyline) =>
+      expect(storyObjectives(game, storyline)).to.equal(null)
+    );
     expect(defineStory(game)).to.equal(false);
     expect(objectiveDefinitions(game)).to.eql([]);
 
@@ -430,16 +465,19 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     expect(completed).to.eql([HOLD]);
   });
 
-  it('is not set to the computer playing Wei, nor to a person playing another power', async (): Promise<void> => {
+  it('is not set to the computer playing Wei, nor is another power’s to the computer playing it', async (): Promise<void> => {
     for (const person of [null, Shu]) {
-      const { completed, game, gold, playTo, wei } = await setUp(person);
+      const { completed, game, gold, playTo, shu, wei } = await setUp(person);
 
       game.players
         .entries()
+        .filter((player: Player) => person === null || player !== shu)
         .forEach((player: Player) =>
           expect(playerObjectivesOf(player, game)).to.eql([])
         );
-      expect(game.extension(playerObjectives).entries()).to.eql([]);
+      expect(game.extension(playerObjectives).entries()).to.have.lengthOf(
+        person === null ? 0 : 5
+      );
 
       // And so is paid nothing for holding its own cities.
       playTo(turnOf(203));
@@ -603,7 +641,7 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
 
     // Told, as a host tells it: the step whose city is already held is done at the next check.
     loaded.game.engine.emit('game:loaded', {});
-    expect(objectiveDefinitions(loaded.game)).to.have.lengthOf(5);
+    expect(objectiveDefinitions(loaded.game)).to.have.lengthOf(20);
     loaded.playTo(turnOf(202) + 1);
     expect(loaded.completed).to.eql([YE]);
   });
@@ -678,5 +716,183 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
     expect(status(loadedWei, loaded)).to.equal('complete');
     expect(status(first.wei, first.game)).to.equal('active');
     expect(first.gold(first.wei)).to.equal(150);
+  });
+});
+
+describe('three-kingdoms: the four storylines', (): void => {
+  it('are one for each power, each five steps in a chain with ids of its own, and nothing wrong in any', async (): Promise<void> => {
+    const { game } = await setUp(),
+      all = STORYLINES.flatMap((story) => storyObjectives(game, story)!);
+
+    expect(STORYLINES.map(({ civilization }) => civilization)).to.eql(
+      scenario.seats.map(({ civilization }) => civilization)
+    );
+    expect(checkDefinitions(all)).to.eql([]);
+    expect(objectiveDefinitions(game)).to.eql(all);
+    expect(new Set(all.map(({ id }) => id)).size).to.equal(20);
+
+    STORYLINES.forEach(({ civilization, group, steps }): void => {
+      const definitions = all.filter((one) => one.group === group);
+
+      expect(group).to.equal(
+        `three-kingdoms-${civilization.name.toLowerCase()}`
+      );
+      expect(definitions.map(({ id }) => id)).to.eql(idsOf(steps));
+      expect(definitions).to.have.lengthOf(5);
+
+      definitions.forEach(({ id, requires, reward }, index): void => {
+        expect(id).to.match(new RegExp(`^${group}(-[a-z]+)+$`));
+        expect(requires ?? []).to.eql(
+          index === 0 ? [] : [definitions[index - 1]!.id]
+        );
+        expect(reward).to.eql({ gold: steps[index]!.gold });
+      });
+
+      // Shu and Wu make about half what the other two do in taxes, and are paid less.
+      expect(
+        steps.reduce((total, { gold }) => total + gold, 0),
+        group
+      ).to.equal([Shu, Wu].includes(civilization as any) ? 350 : 500);
+
+      steps.forEach((step): void => {
+        if ('unit' in step) {
+          // A unit is named as the scenario's class is.
+          expect(Units).to.have.property(step.unit);
+        }
+
+        if ('own' in step) {
+          // More than the power opens with, so that it isn't done as the game begins.
+          expect(step.own).to.be.greaterThan(
+            seatFor(civilization).cities!.length
+          );
+        }
+      });
+    });
+  });
+
+  it('are each set to a person who plays that power, the first step to do, and to nobody else', async (): Promise<void> => {
+    for (const { civilization, steps } of STORYLINES) {
+      const { completed, game, playerOf, statuses } = await setUp(civilization);
+
+      game.players.entries().forEach((player: Player): void => {
+        const theirs = player === playerOf(civilization);
+
+        expect(playerObjectivesOf(player, game).map(({ id }) => id)).to.eql(
+          theirs ? idsOf(steps) : []
+        );
+        expect(statuses(player)).to.eql(
+          theirs ? ['active', 'locked', 'locked', 'locked', 'locked'] : []
+        );
+      });
+      expect(completed).to.eql([]);
+    }
+  });
+
+  it('take Hebei south: Chenliu, Xuchang, Luoyang, the rest of Wei’s, and Jianye', async (): Promise<void> => {
+    const { cityAt, completed, gold, hebei } = await setUp(Hebei),
+      ids = idsOf(HEBEI_STEPS);
+
+    ['Chenliu', 'Xuchang', 'Luoyang'].forEach((name, index): void => {
+      cityAt(Wei, name).capture(hebei);
+      expect(completed).to.eql(ids.slice(0, index + 1));
+    });
+
+    cityAt(Wei, 'Xiapi').capture(hebei);
+    expect(completed).to.have.lengthOf(3);
+    cityAt(Wei, 'Wancheng').capture(hebei);
+    expect(completed).to.eql(ids.slice(0, 4));
+
+    // Jianye, and no other of Wu's.
+    cityAt(Wu, 'Chaisang').capture(hebei);
+    expect(completed).to.have.lengthOf(4);
+    cityAt(Wu, 'Jianye').capture(hebei);
+    expect(completed).to.eql(ids);
+    expect(gold(hebei)).to.equal(150 + 500);
+  });
+
+  it('take Shu from the west to Luoyang: seven cities, Hanzhong held in 210, four Crossbowmen, Wancheng and Luoyang', async (): Promise<void> => {
+    const { cityAt, completed, found, game, gold, playTo, raise, shu } =
+        await setUp(Shu),
+      ids = idsOf(SHU_STEPS);
+
+    // Five to open with, and done on the turn the seventh is founded.
+    found(shu, 1, 1);
+    expect(completed).to.eql([]);
+    expect(playerObjectivesOf(shu, game)[0].progress).to.eql({
+      current: 6,
+      target: 7,
+    });
+    found(shu, 3, 1);
+    expect(completed).to.eql(ids.slice(0, 1));
+
+    // Hanzhong lost when 210 comes, and won back after.
+    cityAt(Shu, 'Nanzheng').capture(cityAt(Wei, 'Xuchang').player());
+    playTo(turnOf(210));
+    expect(completed).to.have.lengthOf(1);
+    cityAt(Shu, 'Nanzheng').capture(shu);
+    expect(completed).to.eql(ids.slice(0, 2));
+
+    // Four at once, and of the one kind: found at the start of the next turn.
+    raise(shu, Units.Crossbowman, 3);
+    raise(shu, Units.Halberdier, 2);
+    playTo(turnOf(210) + 1);
+    expect(completed).to.have.lengthOf(2);
+    raise(shu, Units.Crossbowman, 1);
+    playTo(turnOf(210) + 2);
+    expect(completed).to.eql(ids.slice(0, 3));
+
+    cityAt(Wei, 'Wancheng').capture(shu);
+    cityAt(Wei, 'Luoyang').capture(shu);
+    expect(completed).to.eql(ids);
+    expect(gold(shu)).to.equal(150 + 350);
+  });
+
+  it('take Wu up the river and north: seven cities, the Yangtze held in 208, three Tower Ships, Baidi and Xiapi', async (): Promise<void> => {
+    const { cityAt, completed, found, gold, playTo, raise, wu } = await setUp(
+        Wu
+      ),
+      ids = idsOf(WU_STEPS);
+
+    found(wu, 1, 1);
+    found(wu, 3, 1);
+    expect(completed).to.eql(ids.slice(0, 1));
+
+    // The fleet before its step is open: it counts once it is.
+    raise(wu, Units.TowerShip, 3);
+    playTo(turnOf(208) - 1);
+    expect(completed).to.have.lengthOf(1);
+    playTo(turnOf(208));
+    expect(completed).to.eql(ids.slice(0, 3));
+
+    cityAt(Shu, 'Baidi').capture(wu);
+    cityAt(Wei, 'Xiapi').capture(wu);
+    expect(completed).to.eql(ids);
+    expect(gold(wu)).to.equal(150 + 350);
+  });
+
+  it('go on in a loaded game from where they were, counting its own units and cities', async (): Promise<void> => {
+    const first = await setUp(Wu),
+      ids = idsOf(WU_STEPS);
+
+    first.found(first.wu, 1, 1);
+    first.found(first.wu, 3, 1);
+    expect(first.completed).to.eql(ids.slice(0, 1));
+
+    const loaded = reload(first.game);
+
+    expect(loaded.statuses(loaded.wu)).to.eql([
+      'complete',
+      'active',
+      'locked',
+      'locked',
+      'locked',
+    ]);
+    expect(objectiveDefinitions(loaded.game)).to.eql(
+      objectiveDefinitions(first.game)
+    );
+    loaded.raise(loaded.wu, Units.TowerShip, 3);
+    loaded.playTo(turnOf(208));
+    expect(loaded.completed).to.eql(ids.slice(1, 3));
+    expect(first.completed).to.eql(ids.slice(0, 1));
   });
 });

@@ -83,8 +83,8 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
   succeeded his brother. The game ends with the turn in 280, the year Wu fell, with no winner: 161 turns.
 - **The map's rivers, ranges, plains and seas are named**: forty-five [landmarks](#landmarks), which every player
   has, each for the tiles they have seen.
-- **Wei has a storyline**, five steps from the history of 200 to 208, each open once the one before is done and each
-  worth a little gold: see [Wei's storyline](#weis-storyline). The other three powers have none yet.
+- **Each power has a storyline**, five steps from its own history, each open once the one before is done and each
+  worth a little gold: see [The storylines](#the-storylines).
 - **History is telescoped.** The powers carry the names of the states their founders' successors proclaimed between
   220 and 229. Cao Cao's cities and Yuan Shao's are what each held in 200: the middle of the plain for one, and the
   four provinces north of the Yellow River for the other, whose power was gone by 207. Sun Quan has what he
@@ -181,28 +181,30 @@ core-scenario's `keepOnlyContent` and `removeContent`, so a save still knows the
 
 In `packages/three-kingdoms`:
 
-| File                                          | What it holds                                                                                                                                          |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `scenario.ts`                                 | The description, as data: the seats, the opening position, its roads, the calendar, and what is seen                                                   |
-| `map.ts`                                      | The map, and the tile each opening city is on. Made by `tools/make-map.js`: not edited by hand                                                         |
-| `landmarkData.ts`                             | The tiles of each of the map's landmarks. Made by `tools/make-map.js` with the map: not edited by hand                                                 |
-| `landmarks.ts`                                | The landmarks as core-landmark takes them, and the rule and the listener that define them in a new game and a loaded one                               |
-| `Civilizations.ts`, `Leaders.ts`, `roster.ts` | The four powers: their classes, and their colours, city names and leaders' traits                                                                      |
-| `Units.ts`, `CityImprovements.ts`             | The classes of the scenario's own                                                                                                                      |
-| `registerCivilizations.ts`                    | Its civilizations in, Civilization's out                                                                                                               |
-| `registerContent.ts`                          | The advances kept, the units and buildings with their rules and numbers, and a strategy that has computer players build Migrants                       |
-| `registerGlue.ts`                             | core-scenario's rules, what is switched off, and the opening placed once everyone is seated                                                            |
-| `objectives.ts`                               | Wei's storyline, as data, and the rules that define it from a game's own cities, set it to a person playing Wei and check it when a city changes hands |
-| `register.ts`, `index.ts`                     | All of it, into the default game, as the plugin is loaded                                                                                              |
+| File                                          | What it holds                                                                                                                                                        |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scenario.ts`                                 | The description, as data: the seats, the opening position, its roads, the calendar, and what is seen                                                                 |
+| `map.ts`                                      | The map, and the tile each opening city is on. Made by `tools/make-map.js`: not edited by hand                                                                       |
+| `landmarkData.ts`                             | The tiles of each of the map's landmarks. Made by `tools/make-map.js` with the map: not edited by hand                                                               |
+| `landmarks.ts`                                | The landmarks as core-landmark takes them, and the rule and the listener that define them in a new game and a loaded one                                             |
+| `Civilizations.ts`, `Leaders.ts`, `roster.ts` | The four powers: their classes, and their colours, city names and leaders' traits                                                                                    |
+| `Units.ts`, `CityImprovements.ts`             | The classes of the scenario's own                                                                                                                                    |
+| `registerCivilizations.ts`                    | Its civilizations in, Civilization's out                                                                                                                             |
+| `registerContent.ts`                          | The advances kept, the units and buildings with their rules and numbers, and a strategy that has computer players build Migrants                                     |
+| `registerGlue.ts`                             | core-scenario's rules, what is switched off, and the opening placed once everyone is seated                                                                          |
+| `objectives.ts`                               | The four storylines, as data, and the rules that define them from a game's own cities, set each to a person playing its power and check it when a city changes hands |
+| `register.ts`, `index.ts`                     | All of it, into the default game, as the plugin is loaded                                                                                                            |
 
 If the opening can't be placed (a seat nobody was given, say), the game is ended before its first turn for the reason
 `scenario-refused`, which `ui-three-kingdoms` words. The engine doesn't stop a game that is over: its host does.
 
-## Wei's storyline
+## The storylines
 
-The storyline is built on [core-objective](https://github.com/civ-clone/core-objective): each step is plain data in
-`objectives.ts` (an id, a condition the engine reads from the game, what must be done first, and a reward in gold),
+Each of the four powers has one. They are built on
+[core-objective](https://github.com/civ-clone/core-objective): each step is plain data in `objectives.ts` (an id, a condition the engine reads from the game, what must be done first, and a reward in gold),
 and core-objective keeps each player's record of it, checks it, saves it and sends it to the player's client.
+
+### Wei
 
 | Id                                   | Done when Wei…                                                                    | Gold |
 | ------------------------------------ | --------------------------------------------------------------------------------- | ---- |
@@ -212,37 +214,84 @@ and core-objective keeps each player's record of it, checks it, saves it and sen
 | `three-kingdoms-wei-unite-the-north` | has taken all five cities Hebei opens with: Ye, Nanpi, Jinyang, Ji and Linzi      | 150  |
 | `three-kingdoms-wei-march-south`     | has taken any one of the five cities Wu opens with                                | 150  |
 
-- **The history.** Cao Cao held Yuan Shao at Guandu in 200, and Yuan Shao died in 202. Cao Cao took Ye from Yuan
-  Shang in 204 and Nanpi from Yuan Tan in 205, had the whole north by 207, and marched south in 208, where his fleet
-  was burned at the Red Cliffs. The last step asks for what he never managed.
-- **A city is taken when it is Wei's, or is no more.** Under Civilization's rules a captured city loses a citizen,
+Cao Cao held Yuan Shao at Guandu in 200, and Yuan Shao died in 202. Cao Cao took Ye from Yuan
+Shang in 204 and Nanpi from Yuan Tan in 205, had the whole north by 207, and marched south in 208, where his fleet
+was burned at the Red Cliffs. The last step asks for what he never managed.
+
+### Hebei
+
+| Id                                            | Done when Hebei…                                                                        | Gold |
+| --------------------------------------------- | --------------------------------------------------------------------------------------- | ---- |
+| `three-kingdoms-hebei-take-chenliu`           | has taken Chenliu                                                                       | 50   |
+| `three-kingdoms-hebei-take-xuchang`           | has taken Xuchang, Wei's capital                                                        | 75   |
+| `three-kingdoms-hebei-take-luoyang`           | has taken Luoyang                                                                       | 75   |
+| `three-kingdoms-hebei-win-the-central-plains` | has taken all five cities Wei opens with: Xuchang, Luoyang, Chenliu, Xiapi and Wancheng | 150  |
+| `three-kingdoms-hebei-take-jianye`            | has taken Jianye, Wu's capital                                                          | 150  |
+
+The war Yuan Shao began in 200, as he meant it to go. He lost it at Guandu and died in 202, so what is said once a
+step is done tells how it went for him.
+
+### Shu
+
+| Id                                       | Done when Shu…                                                  | Gold |
+| ---------------------------------------- | --------------------------------------------------------------- | ---- |
+| `three-kingdoms-shu-settle-the-west`     | has seven cities, two more than it opens with                   | 40   |
+| `three-kingdoms-shu-hold-hanzhong`       | it is 210 (turn 21) or later, and no other power holds Nanzheng | 50   |
+| `three-kingdoms-shu-raise-the-crossbows` | has four units of Crossbowmen at once                           | 60   |
+| `three-kingdoms-shu-take-wancheng`       | has taken Wancheng, of Wei's                                    | 100  |
+| `three-kingdoms-shu-take-luoyang`        | has taken Luoyang, of Wei's                                     | 100  |
+
+The plan Zhuge Liang gave Liu Bei in 207: hold the west, then strike north at Wan and Luoyang. Liu Bei opens with the
+west in his hands some years early, so the dates are brought forward too: Hanzhong was fought over from 217 to 219.
+
+### Wu
+
+| Id                                   | Done when Wu…                                                             | Gold |
+| ------------------------------------ | ------------------------------------------------------------------------- | ---- |
+| `three-kingdoms-wu-settle-the-south` | has seven cities, two more than it opens with                             | 40   |
+| `three-kingdoms-wu-hold-the-yangtze` | it is 208 (turn 17) or later, and no other power holds Jianye or Chaisang | 50   |
+| `three-kingdoms-wu-build-the-fleet`  | has three Tower Ships at once                                             | 60   |
+| `three-kingdoms-wu-take-baidi`       | has taken Baidi, of Shu's                                                 | 100  |
+| `three-kingdoms-wu-take-xiapi`       | has taken Xiapi, of Wei's                                                 | 100  |
+
+Sun Quan's first thirty years: the hills settled, the Red Cliffs in 208, the fleet that kept the river and went to sea
+in 230, and Liu Bei beaten back to Baidi in 222. He thought of taking Xiapi in 219, and never tried. The step with a
+date comes before the fleet, as few would have the ships by 208, and it would be done before they had read it.
+
+### How they work
+
+Everyone opens at peace but Wei and Hebei, who are at war with each other. So the last two steps of Shu's and of Wu's
+need a war declared, as the last of Wei's and of Hebei's does.
+
+- **A city is taken when it is the player's, or is no more.** Under Civilization's rules a captured city loses a citizen,
   and one with a single citizen is destroyed, so a step that waited for a city to be held could wait for ever. Every
-  city in the storyline is core-objective's `city-held` with `orDestroyed: true`: met when Wei holds the city, or
+  city in a storyline is core-objective's `city-held` with `orDestroyed: true`: met when the player holds the city, or
   when it has been destroyed, by anyone. The opening cities are also larger than they were (four citizens in a
   capital, three elsewhere), so a city can change hands twice and still stand.
 - **A city is named by its id**, which is the city itself: not its name, which whoever holds it can change, and not
   its tile, where another city can be founded once it is destroyed. A city raised where Ye stood, even one called
   Ye, is not Ye. The id is read from the game (`cityIdAt`, on the tile the scenario's own description puts the city
-  on), so the storyline is defined in each game once its opening is placed, and again once a save is loaded
+  on), so the storylines are defined in each game once its opening is placed, and again once a save is loaded
   (`defineStory`, on the engine's `game:loaded`): a city's id differs from one new game to the next, and is the
   same after a save and a load. The page is sent each city's name with the condition.
 - **A step is done on the turn its city is taken.** core-objective checks a player's objectives at the start of
-  each of their turns. The plugin also checks at once when a city is founded, captured, handed over or destroyed. A step whose city is already held is done the moment the step before it is.
+  each of their turns. The plugin also checks at once when a city is founded, captured, handed over or destroyed. A step whose city is already held is done the moment the step before it is. One that asks for units is done at the start of the turn the last of them is built.
 - **The rewards are small.** In the computer's hands Wei's cities make about 10 gold a turn in taxes as the game
   opens, 23 by turn 60 and 45 to 58 by the end, and a power keeps 100 to 350 gold in hand. Each reward is a few
-  turns' taxes at the time it is likely to be earned, and the five together are 500.
-- **A person playing Wei has it**, and the computer playing Wei doesn't: it would do nothing about its objectives,
-  and be paid for the first, which the other powers aren't. The rule that runs once everyone is seated asks whether
+  turns' taxes at the time it is likely to be earned, and Wei's five together are 500, as Hebei's are. Shu's cities and
+  Wu's make about half as much (4 to 12 gold a turn up to 225), and their five are 350 together.
+- **A person has the storyline of the power they play**, and a computer player has none: it would do nothing about
+  its objectives, and be paid for those that complete themselves. The rule that runs once everyone is seated asks whether
   the player's client is a computer player's, as Civilization's own rules do (`isHuman`). A loaded game assigns
   nothing: the records are in the save and stay with the player, whoever plays it afterwards.
 - **The text is the page's.** `ui-three-kingdoms/translations/en.ts` has, for each id, `Objectives.<id>.title`,
   `Objectives.<id>.story` (shown while it is the step in hand) and `Objectives.<id>.completed`.
-- **A save holds the records** and nothing of what a step asks. Until the storyline is defined again in a loaded
+- **A save holds the records** and nothing of what a step asks. Until the storylines are defined again in a loaded
   game its records are kept as they are and not checked, and web-renderer says a save is loaded before any turn is
   taken. A host that loads into a game other than the one the plugin loaded into calls `defineStory` with it. No
   rule here keeps hold of a game: the rules ask core-objective which game a player is in, so two games in one
   process each have their own.
-- **A save made before the storyline** loads with none.
+- **A save made before a power had its storyline** loads with none for it.
 
 ## The map
 
@@ -352,7 +401,8 @@ built-in parts (`ui-three-kingdoms/looks.ts`). The cities are built in the `east
 
 ## What's placeholder
 
-- **Navies.** A Tower Ship is built on the coast. Wu opens there, Hebei has the Bohai and Wei the coast north of the
+- **Navies.** A Tower Ship is built on the coast, or on a lake it can't leave. Wu opens on the sea at Shanyin, and on
+  lakes at Wuxian and Chaisang; Hebei has the Bohai and Wei the coast north of the
   Huai to settle. Shu has no coast and no navy, which is as it was.
 - **Half years.** The engine counts them without complaint: the year of the second turn is 200.5, and a save made
   then loads as it was. The page writes the year as it is given, so every other turn reads "200.5 CE" until it
@@ -389,9 +439,9 @@ npm test
   packages from GitHub. `npm run build` compiles and formats them.
 - **`npm test` plays the scenario**, with no renderer: Civilization's whole rule set is installed for the tests, and
   `packages/three-kingdoms/tests/lib/play.ts` loads the set's plugins in the order a host does, seats four computer
-  players, plays 41 turns, saves, loads the save in a fresh process and plays on to 280. It plays a game with a person's Wei in which cities are captured through the engine at set turns, saves it in the middle of the storyline and plays it on, and another in which Wei is destroyed. It also checks the description, the map (and that the generator
+  players, plays 41 turns, saves, loads the save in a fresh process and plays on to 280. It plays a game with a person's Wei, one with a person's Shu and one with a person's Wu, in which cities are captured through the engine at set turns, saves Wei's in the middle of the storyline and plays it on, and another in which Wei is destroyed. It also checks the description, the map (and that the generator
   still makes it), the landmarks (what is on each one's tiles, what each power knows as the game opens, and that
-  they are defined again after a load), the storyline (in small games made in the test's own process, where Wei is handed the cities),
+  they are defined again after a load), the storylines (in small games made in the test's own process, where each power is handed the cities),
   the colours, the names and the translations. The games take three or four minutes.
 - **`pnpm-workspace.yaml` isn't committed**: `npm run workspace` writes it, as CI does, before the first install. It
   holds pnpm's one-day wait for new releases, and the pins below.

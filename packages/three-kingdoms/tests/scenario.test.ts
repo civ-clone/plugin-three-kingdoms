@@ -233,7 +233,10 @@ describe('three-kingdoms: the map', (): void => {
     expect(Object.keys(map.legend).sort().join('')).to.equal('DFGHJMOPR');
   });
 
-  it('is what tools/make-map.js makes of tools/china.js', (): void => {
+  it('is what tools/make-map.js makes of tools/china.js', function (): void {
+    // A process of its own, which a busy machine can take more than mocha's two seconds over.
+    this.timeout(30000);
+
     expect(
       execFileSync(
         process.execPath,
@@ -536,6 +539,17 @@ describe('three-kingdoms: the map', (): void => {
 
     expect(worksTheSea('Wu')).to.equal(true);
     expect(byTheSea(sites.Shanyin)).to.equal(true);
+    // Wuxian and Chaisang stand on water that isn't the sea: a storyline's text tells Wu so.
+    [sites.Wuxian, sites.Chaisang].forEach((site): void => {
+      expect(byTheSea(site)).to.equal(false);
+      expect(
+        [-1, 0, 1].some((dy) =>
+          [-1, 0, 1].some(
+            (dx) => terrainAt(site.x + dx, site.y + dy) === (Ocean as any)
+          )
+        )
+      ).to.equal(true);
+    });
     expect(worksTheSea('Shu')).to.equal(false);
     ['Wei', 'Hebei'].forEach(
       (name) =>
@@ -642,7 +656,9 @@ describe('three-kingdoms: the map', (): void => {
       });
     });
 
-    it('is one piece that joins the power’s cities, with no unseen land closed in by it', (): void => {
+    it('is one piece that joins the power’s cities, with no unseen land closed in by it', function (): void {
+      this.timeout(30000);
+
       regions.forEach(({ name, cities, region, has }) => {
         // From the capital over seen tiles, to every tile of it.
         const reached = new Set<string>([`${cities[0]!.x},${cities[0]!.y}`]),
