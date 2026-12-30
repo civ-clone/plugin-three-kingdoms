@@ -638,6 +638,7 @@ let started = false,
 // - `{ turn, destroy: 'Ye', by: 'Shu' }`: that city is destroyed, as `City#destroy` has it.
 // - `{ turn, found: 'Ye', by: 'Hebei', name: 'Ye' }`: `by` founds a city called `name` on that tile, where none
 //    stands.
+// - `{ turn, raise: 'TowerShip', count: 3, by: 'Wu' }`: that many of one of the scenario's units, at a city of `by`'s.
 // - `{ turn, defeat: 'Wei', by: 'Hebei' }`: every city of the power is captured by `by`, and its units are destroyed.
 // What each did is told in `script`: the city's size before and after, whether it still stands, the person's gold
 //  before and after, and how each of their objectives stands.
@@ -647,8 +648,11 @@ type Step = {
   take?: string;
   destroy?: string;
   found?: string;
+  at?: { x: number; y: number };
   name?: string;
   defeat?: string;
+  raise?: string;
+  count?: number;
 };
 
 const SCRIPT: Step[] = JSON.parse(process.env.THREE_KINGDOMS_SCRIPT ?? '[]'),
@@ -707,9 +711,12 @@ const runScript = (): void =>
       }
 
       if (step.found !== undefined) {
-        const { at } = scenario.seats
-            .flatMap((seat: any) => seat.cities)
-            .find((city: any) => city.name === step.found),
+        const { at } =
+            step.at !== undefined
+              ? { at: step.at }
+              : scenario.seats
+                  .flatMap((seat: any) => seat.cities)
+                  .find((city: any) => city.name === step.found),
           [anyCity] = game.cities.entries(),
           city = new City(
             by,
@@ -722,6 +729,19 @@ const runScript = (): void =>
         told.city = city.id();
         told.registered = game.cities.entries().includes(city);
         told.holder = civilizationOf(city.player());
+      }
+
+      if (step.raise !== undefined) {
+        const [home] = game.cities.getByPlayer(by) as any[];
+
+        for (let made = 0; made < (step.count ?? 1); made++) {
+          // Registered by the engine's own rule for a unit made.
+          new (Units as any)[step.raise](home, by, home.tile(), game.rules);
+        }
+
+        told.owned = (game.units.getByPlayer(by) as any[]).filter(
+          (unit) => named(unit) === step.raise
+        ).length;
       }
 
       if (step.defeat !== undefined) {

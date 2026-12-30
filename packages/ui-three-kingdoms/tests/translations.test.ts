@@ -7,11 +7,12 @@ import {
   LANDMARK_PREFIX,
 } from '@civ-clone/three-kingdoms/landmarks';
 import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
-import { WEI_STEPS } from '@civ-clone/three-kingdoms/objectives';
+import { STORYLINES } from '@civ-clone/three-kingdoms/objectives';
 import { expect } from 'chai';
 import i18next from 'i18next';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import scenario from '@civ-clone/three-kingdoms/scenario';
 
 describe('ui-three-kingdoms translations', (): void => {
   before(async (): Promise<void> => {
@@ -107,9 +108,11 @@ describe('ui-three-kingdoms translations', (): void => {
     const sentences = (text: string): number =>
       text.split(/[.!?](?:\s|$)/).filter((part) => part.trim() !== '').length;
 
-    expect(WEI_STEPS).to.have.lengthOf(5);
+    const steps = STORYLINES.flatMap(({ steps }) => steps);
 
-    WEI_STEPS.forEach(({ id }): void => {
+    expect(steps).to.have.lengthOf(20);
+
+    steps.forEach(({ id }): void => {
       ['title', 'story', 'completed'].forEach((key): void =>
         expect(
           i18next.exists(`Objectives.${id}.${key}`),
@@ -145,12 +148,45 @@ describe('ui-three-kingdoms translations', (): void => {
       );
     });
 
+    // A step that asks for cities by name, or for a number of something, says so in what it asks.
+    const numbers: { [count: number]: string } = {
+      3: 'three',
+      4: 'four',
+      7: 'seven',
+    };
+
+    steps.forEach((step): void => {
+      const asked = i18next.t(`Objectives.${step.id}.story`).split('\n\n')[1]!;
+
+      if ('of' in step) {
+        const named =
+          step.cities ??
+          (step.need === 'all'
+            ? scenario.seats
+                .find(({ civilization }) => civilization === step.of)!
+                .cities!.map(({ name }) => name)
+            : []);
+
+        named.forEach((name) => expect(asked, step.id).to.include(name));
+
+        if (step.year !== undefined) {
+          expect(asked, step.id).to.include(`when ${step.year} comes`);
+        }
+      } else if ('own' in step) {
+        expect(asked, step.id).to.include(`${numbers[step.own]} cities`);
+      } else {
+        expect(asked, step.id)
+          .to.include(numbers[step.count])
+          .and.to.include(i18next.t(`${step.unit}.name`, { ns: 'unit' }));
+      }
+    });
+
     // And none for an id nothing defines: i18next keeps the keys nested, by id.
     expect(
       Object.keys(
         (i18next.getResourceBundle('en', 'default') as any).Objectives
       )
-    ).to.have.members(WEI_STEPS.map(({ id }) => id));
+    ).to.have.members(steps.map(({ id }) => id));
   });
 
   it('name every landmark of the map, and nothing that isn’t one', (): void => {

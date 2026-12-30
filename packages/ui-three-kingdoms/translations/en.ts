@@ -75,11 +75,13 @@ i18next.addResources('en', 'default', {
     'A hall where a family honours its forebears. It makes two unhappy citizens content.',
 });
 
-// Wei's storyline (`@civ-clone/three-kingdoms/objectives`), by each step's id: a title, the story shown while it is
-//  the step in hand, and what is said once it is done. From the history of 200 to 208. A step's city counts as taken
-//  when it is Wei's or has been destroyed, and the first step's when no other power holds it, so nothing here says
+// The storylines (`@civ-clone/three-kingdoms/objectives`), by each step's id: a title, the story shown while it is
+//  the step in hand, and what is said once it is done. A step's city counts as taken when it is the player's or has
+//  been destroyed, and one to be held is held when no other power has it, so nothing here says
 //  that a city is still standing, or that anyone in the game has died. A blank line parts a text's paragraphs, which
 //  the page sets one under another: what happened, then what is asked.
+//
+// Wei's, from the history of 200 to 208.
 i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-wei-hold-the-river.title':
     'Hold the line at the Yellow River',
@@ -111,6 +113,108 @@ i18next.addResources('en', 'default', {
     'In 208 Cao Cao, now chancellor, turned on the south. Jing surrendered to him without a battle and gave him a fleet on the Yangtze, with Sun Quan’s country downstream of it.\n\nTake any one of the cities Wu opened with.',
   'Objectives.three-kingdoms-wei-march-south.completed':
     'You have taken a city of Wu’s, which Cao Cao never did.\n\nIn the winter of 208 Sun Quan’s commanders and Liu Bei met his fleet at the Red Cliffs and burned it at its moorings, and he went back north with the river uncrossed.',
+});
+
+// Hebei's: the war Yuan Shao began in 200. He lost it, so what is said of each step done is how it went for him.
+i18next.addResources('en', 'default', {
+  'Objectives.three-kingdoms-hebei-take-chenliu.title': 'Cross the river',
+  'Objectives.three-kingdoms-hebei-take-chenliu.story':
+    'By 199 Yuan Shao had destroyed Gongsun Zan and held all four provinces north of the Yellow River, with a son or a nephew over each of the three he did not govern himself. In 200 he brought them south against Cao Cao, whose first army had been raised at Chenliu.\n\nTake Chenliu.',
+  'Objectives.three-kingdoms-hebei-take-chenliu.completed':
+    'Chenliu has fallen, and the army is across the river.\n\nYuan Shao’s own crossing cost him his generals Yan Liang and Wen Chou, and he got no further than Guandu, where Cao Cao had dug in to the west of the city.',
+
+  'Objectives.three-kingdoms-hebei-take-xuchang.title': 'Free the Emperor',
+  'Objectives.three-kingdoms-hebei-take-xuchang.story':
+    'The Emperor Xian had been at Xuchang since 196, and Cao Cao ruled in his name. With Cao Cao’s army pinned at Guandu, Yuan Shao’s adviser Xu You urged a dash for the city, to bring the Emperor away.\n\nTake Xuchang.',
+  'Objectives.three-kingdoms-hebei-take-xuchang.completed':
+    'Xuchang has fallen.\n\nYuan Shao would not hear of it, and Xu You went over to Cao Cao and told him where the northern army kept its grain, which was burned at Wuchao.',
+
+  'Objectives.three-kingdoms-hebei-take-luoyang.title':
+    'Return to the old capital',
+  'Objectives.three-kingdoms-hebei-take-luoyang.story':
+    'In 190 the lords of the east chose Yuan Shao to lead their league against Dong Zhuo, who had seized the court. Dong Zhuo burned Luoyang, drove its people west to Chang’an, and left the capital of the Later Han in ashes.\n\nTake Luoyang.',
+  'Objectives.three-kingdoms-hebei-take-luoyang.completed':
+    'Luoyang has fallen.\n\nYuan Shao’s league broke up with its lords fighting each other, and it was Cao Cao’s son, Cao Pi, who made the city a capital again in 220.',
+
+  'Objectives.three-kingdoms-hebei-win-the-central-plains.title':
+    'Win the Central Plains',
+  'Objectives.three-kingdoms-hebei-win-the-central-plains.story':
+    'When the league was formed Yuan Shao told Cao Cao what he would do if it failed: hold the north with the river before him, gather the horsemen of the frontier, and turn south to contend for the realm.\n\nLeave Wei no city it opened with: take Xuchang, Luoyang, Chenliu, Xiapi and Wancheng.',
+  'Objectives.three-kingdoms-hebei-win-the-central-plains.completed':
+    'The Central Plains are won.\n\nYuan Shao died in the summer of 202 with nothing south of the river to show for the war, and his sons fought each other for what he left until Cao Cao had all of it.',
+
+  'Objectives.three-kingdoms-hebei-take-jianye.title': 'Cross the Yangtze',
+  'Objectives.three-kingdoms-hebei-take-jianye.story':
+    'The lower Yangtze belonged to the Sun family. Sun Ce had won it in a few years’ fighting and was killed in 200, the year of Guandu, and his brother Sun Quan was eighteen when he took his place.\n\nTake Jianye.',
+  'Objectives.three-kingdoms-hebei-take-jianye.completed':
+    'Jianye has fallen, and the south lies open.\n\nNo army of the north took the city until 280, when Jin’s fleet came down the Yangtze and the last ruler of Wu surrendered.',
+});
+
+// Shu's: the plan Zhuge Liang gave Liu Bei in 207, and what came of it.
+i18next.addResources('en', 'default', {
+  'Objectives.three-kingdoms-shu-settle-the-west.title': 'Settle the west',
+  'Objectives.three-kingdoms-shu-settle-the-west.story':
+    'Zhuge Liang’s advice to Liu Bei was to make the west his base: the basin of Yi, walled in by mountains, with a thousand li of rich fields. He was to govern it well, win over the peoples of its hills, and wait.\n\nHave seven cities.',
+  'Objectives.three-kingdoms-shu-settle-the-west.completed':
+    'The west is settled.\n\nLiu Bei took Chengdu in 214, and after his death Zhuge Liang marched into the far south in 225 and brought it to obedience.',
+
+  'Objectives.three-kingdoms-shu-hold-hanzhong.title': 'Hold Hanzhong',
+  'Objectives.three-kingdoms-shu-hold-hanzhong.story':
+    'Hanzhong, the valley of the upper Han, is the gate between the west and the north, and one of Liu Bei’s officers warned him that without it there would be no west to hold. Nanzheng is its chief city.\n\nLet no rival hold Nanzheng when 210 comes.',
+  'Objectives.three-kingdoms-shu-hold-hanzhong.completed':
+    'The gate is shut.\n\nLiu Bei fought two years for Hanzhong until his general Huang Zhong killed Cao Cao’s commander at Mount Dingjun in 219, and that autumn he took the title of King of Hanzhong.',
+
+  'Objectives.three-kingdoms-shu-raise-the-crossbows.title':
+    'Raise the crossbows',
+  'Objectives.three-kingdoms-shu-raise-the-crossbows.story':
+    'Shu was the smallest of the three kingdoms, and had to make its soldiers count. Zhuge Liang drilled them himself, and improved the crossbow so that it shot a sheaf of iron bolts at once.\n\nHave four units of Crossbowmen, which need Iron Working.',
+  'Objectives.three-kingdoms-shu-raise-the-crossbows.completed':
+    'The crossbows are ready.\n\nIn 231, as Zhuge Liang fell back from Mount Qi, the Wei general Zhang He came after him and was shot dead in an ambush of archers and crossbowmen.',
+
+  'Objectives.three-kingdoms-shu-take-wancheng.title': 'Take Wancheng',
+  'Objectives.three-kingdoms-shu-take-wancheng.story':
+    'The second half of Zhuge Liang’s plan was to strike north by two roads when the realm was in turmoil. One army was to march on Wancheng and Luoyang, and Liu Bei himself was to come out through the Qinling passes.\n\nTake Wancheng.',
+  'Objectives.three-kingdoms-shu-take-wancheng.completed':
+    'Wancheng has fallen, and the road to Luoyang is open.\n\nGuan Yu came near it in 219, when he drowned an army of Cao Cao’s in the floods at Fancheng, but Sun Quan’s men took Jing behind him, and he was caught and killed.',
+
+  'Objectives.three-kingdoms-shu-take-luoyang.title': 'Restore the Han',
+  'Objectives.three-kingdoms-shu-take-luoyang.story':
+    'Liu Bei claimed descent from the Han emperors. When Cao Pi put an end to their dynasty in 220 he took up its name, and in 227 Zhuge Liang wrote to his heir that the north must be won and the Han brought back to its old capital.\n\nTake Luoyang.',
+  'Objectives.three-kingdoms-shu-take-luoyang.completed':
+    'Luoyang has fallen, and the Han has its capital again.\n\nZhuge Liang marched north five times and never came within sight of it, and died in camp on the Wuzhang Plains in 234.',
+});
+
+// Wu's: Sun Quan from 200 to 222.
+i18next.addResources('en', 'default', {
+  'Objectives.three-kingdoms-wu-settle-the-south.title': 'Settle the south',
+  'Objectives.three-kingdoms-wu-settle-the-south.story':
+    'In 200 Sun Ce was dying of an assassin’s wound, and gave his seal to his brother Sun Quan, who was eighteen. Only part of the country south of the Yangtze obeyed him: the hills belonged to the Shanyue, and some of his own officers were ready to leave.\n\nHave seven cities.',
+  'Objectives.three-kingdoms-wu-settle-the-south.completed':
+    'The south is settled.\n\nSun Quan sent his generals into the hills year after year, and settled the people they brought down on the plains, as farmers and as soldiers.',
+
+  'Objectives.three-kingdoms-wu-build-the-fleet.title': 'Build the fleet',
+  'Objectives.three-kingdoms-wu-build-the-fleet.story':
+    'Wu’s wall was the Yangtze, and its army was a fleet. Sun Quan’s first wars were fought upstream on the water, against Huang Zu, whose men had killed his father.\n\nHave three Tower Ships: Shanyin can build them for the sea, while those of Wuxian and Chaisang can sail only their lakes.',
+  'Objectives.three-kingdoms-wu-build-the-fleet.completed':
+    'The fleet is built.\n\nIn the spring of 208 Sun Quan’s ships broke through the two great warships Huang Zu had moored across the river mouth at Xiakou, and he was killed as he fled.',
+
+  'Objectives.three-kingdoms-wu-hold-the-yangtze.title': 'Hold the Yangtze',
+  'Objectives.three-kingdoms-wu-hold-the-yangtze.story':
+    'In 208 Cao Cao took Jing and its fleet, and wrote to Sun Quan that he would come hunting with him in Wu. Most of the court was for surrender, but at Chaisang Lu Su and Zhou Yu persuaded Sun Quan to fight.\n\nLet no rival hold Jianye or Chaisang when 208 comes.',
+  'Objectives.three-kingdoms-wu-hold-the-yangtze.completed':
+    'The river is held.\n\nThat winter Zhou Yu and Liu Bei met the northern fleet at the Red Cliffs, where Huang Gai sailed in as if to desert, with ships full of oiled reeds, and set it alight at its moorings.',
+
+  'Objectives.three-kingdoms-wu-take-baidi.title': 'Close the gorges',
+  'Objectives.three-kingdoms-wu-take-baidi.story':
+    'Whoever holds the west can come down the Yangtze on the current, through the gorges that Baidi guards. Sun Quan took Jing from Guan Yu in 219, and in 221 Liu Bei came that way with an army to take it back.\n\nTake Baidi.',
+  'Objectives.three-kingdoms-wu-take-baidi.completed':
+    'Baidi has fallen, and the gorges are closed.\n\nIn 222 Lu Xun burned Liu Bei’s camps at Yiling and drove him back to Baidi, but went no further, with Wei’s armies gathering behind him.',
+
+  'Objectives.three-kingdoms-wu-take-xiapi.title': 'Strike north',
+  'Objectives.three-kingdoms-wu-take-xiapi.story':
+    'Sun Quan once asked his general Lü Meng whether to take Xu, the province north of the Huai, whose chief city was Xiapi. Lü Meng told him that it would fall easily, but that it was open country, made for the northern cavalry, and could not be held.\n\nTake Xiapi.',
+  'Objectives.three-kingdoms-wu-take-xiapi.completed':
+    'Xiapi has fallen, which Sun Quan never attempted.\n\nHe took Lü Meng’s advice and turned on Jing instead, and though he led armies against Hefei, on the way to the Huai, again and again, he never took it.',
 });
 
 // The map's landmarks (`@civ-clone/three-kingdoms/landmarks`), by each one's id: its name, and nothing else.

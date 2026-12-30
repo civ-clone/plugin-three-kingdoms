@@ -77,7 +77,7 @@ rest, and this assumes it.
 ## Objectives
 
 A storyline is a chain of [core-objective](https://github.com/civ-clone/core-objective)'s objectives. What I found
-putting Wei's together:
+putting the four together:
 
 - **Register as the plugin loads; define once the cities are there.** `registerObjectives(game, { gold })` runs
   as the plugin loads. A step that names a city names it by its id (`{ type: 'city-held', city }`), which exists
@@ -112,8 +112,10 @@ putting Wei's together:
 - **A step that needs only time is done whatever the player does.** "Still hold these cities in 202" is `all-of`
   the cities and a `year-reached`: it waits for the year, and for the cities if one was lost.
 - **Size the rewards against what a power makes.** Measure it in a played game: gold in hand each turn, and what
-  the cities make in taxes. Here Wei made 10 gold a turn at the opening and 45 to 58 by the end, and the rewards are
-  50 to 150.
+  the cities make in taxes, each power by itself. Here Wei made 10 gold a turn at the opening and 45 to 58 by the
+  end, and its rewards are 50 to 150; Shu and Wu made half as much, and theirs are 40 to 100.
+- **Check that a step can be done where the power is.** Wu is asked for ships, and of its cities on water only one
+  is on the sea: the other two are on lakes, which a ship can't leave. The step's text says which.
 - **Test it in the test's own process.** A bare `Game` with a rule that registers each new city, the calendar's
   rules and the storyline is enough: seat the players, make the opening cities, `city.capture(player)`, and read
   `playerObjectivesOf(player, game)`. Two such games side by side show that neither reads the other, and `save`
