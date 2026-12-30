@@ -770,7 +770,7 @@ describe('three-kingdoms: the storylines that ask for cities and units, on Civil
     expect(steps.map(([, turn]) => turn)).to.eql([8, 21, 22, 24, 24]);
   });
 
-  it('has Wu settle, build its fleet, hold the Yangtze and take Baidi and Xiapi', (): void => {
+  it('has Wu settle, hold the Yangtze, build its fleet and take Baidi and Xiapi', (): void => {
     const played = play(1, 'play', file(), 25, {
         THREE_KINGDOMS_PERSON: 'Wu',
         THREE_KINGDOMS_SCRIPT: JSON.stringify([
@@ -784,8 +784,15 @@ describe('three-kingdoms: the storylines that ask for cities and units, on Civil
 
     expect(unexpected(played.problems)).to.eql([]);
     expect(steps.map(([id]) => id)).to.eql(WU_STEPS.map(({ id }) => id));
-    // 208 has come already when the fleet is built, so the step after is done with it.
-    expect(steps.map(([, turn]) => turn)).to.eql([8, 21, 21, 23, 23]);
+    // The seventh city, 208 itself, and the ships.
+    expect(steps.map(([, turn]) => turn)).to.eql([8, 17, 21, 23, 23]);
+    // Its cities on the sea and on the lakes can each build one, as the step's text says, and no other it opens with.
+    expect(
+      played.script
+        .find(({ raise }: any) => raise === 'TowerShip')
+        .builders.filter((name: string) => !name.startsWith('Wu '))
+        .sort()
+    ).to.eql(['Chaisang', 'Shanyin', 'Wuxian']);
   });
 });
 

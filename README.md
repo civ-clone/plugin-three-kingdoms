@@ -200,8 +200,8 @@ If the opening can't be placed (a seat nobody was given, say), the game is ended
 
 ## The storylines
 
-Each of the four powers has one. They are built on [core-objective](https://github.com/civ-clone/core-objective): each step is plain data in
-`objectives.ts` (an id, a condition the engine reads from the game, what must be done first, and a reward in gold),
+Each of the four powers has one. They are built on
+[core-objective](https://github.com/civ-clone/core-objective): each step is plain data in `objectives.ts` (an id, a condition the engine reads from the game, what must be done first, and a reward in gold),
 and core-objective keeps each player's record of it, checks it, saves it and sends it to the player's client.
 
 ### Wei
@@ -249,17 +249,19 @@ west in his hands some years early, so the dates are brought forward too: Hanzho
 | Id                                   | Done when Wu…                                                             | Gold |
 | ------------------------------------ | ------------------------------------------------------------------------- | ---- |
 | `three-kingdoms-wu-settle-the-south` | has seven cities, two more than it opens with                             | 40   |
-| `three-kingdoms-wu-build-the-fleet`  | has three Tower Ships at once                                             | 50   |
-| `three-kingdoms-wu-hold-the-yangtze` | it is 208 (turn 17) or later, and no other power holds Jianye or Chaisang | 60   |
+| `three-kingdoms-wu-hold-the-yangtze` | it is 208 (turn 17) or later, and no other power holds Jianye or Chaisang | 50   |
+| `three-kingdoms-wu-build-the-fleet`  | has three Tower Ships at once                                             | 60   |
 | `three-kingdoms-wu-take-baidi`       | has taken Baidi, of Shu's                                                 | 100  |
 | `three-kingdoms-wu-take-xiapi`       | has taken Xiapi, of Wei's                                                 | 100  |
 
-Sun Quan's first twenty years: the hills settled, the fleet, the Red Cliffs in 208, and Liu Bei beaten back to Baidi in 222. He
-thought of taking Xiapi in 219, and never tried.
+Sun Quan's first thirty years: the hills settled, the Red Cliffs in 208, the fleet that kept the river and went to sea
+in 230, and Liu Bei beaten back to Baidi in 222. He thought of taking Xiapi in 219, and never tried. The step with a
+date comes before the fleet, as few would have the ships by 208, and it would be done before they had read it.
 
 ### How they work
 
-Shu and Wu open at peace with everyone, so the last two steps of each need a war declared, as Wei's last does.
+Everyone opens at peace but Wei and Hebei, who are at war with each other. So the last two steps of Shu's and of Wu's
+need a war declared, as the last of Wei's and of Hebei's does.
 
 - **A city is taken when it is the player's, or is no more.** Under Civilization's rules a captured city loses a citizen,
   and one with a single citizen is destroyed, so a step that waited for a city to be held could wait for ever. Every
@@ -273,7 +275,7 @@ Shu and Wu open at peace with everyone, so the last two steps of each need a war
   (`defineStory`, on the engine's `game:loaded`): a city's id differs from one new game to the next, and is the
   same after a save and a load. The page is sent each city's name with the condition.
 - **A step is done on the turn its city is taken.** core-objective checks a player's objectives at the start of
-  each of their turns. The plugin also checks at once when a city is founded, captured, handed over or destroyed. A step whose city is already held is done the moment the step before it is. One that asks for units is done at the start of the turn after the last of them is built.
+  each of their turns. The plugin also checks at once when a city is founded, captured, handed over or destroyed. A step whose city is already held is done the moment the step before it is. One that asks for units is done at the start of the turn the last of them is built.
 - **The rewards are small.** In the computer's hands Wei's cities make about 10 gold a turn in taxes as the game
   opens, 23 by turn 60 and 45 to 58 by the end, and a power keeps 100 to 350 gold in hand. Each reward is a few
   turns' taxes at the time it is likely to be earned, and Wei's five together are 500, as Hebei's are. Shu's cities and

@@ -637,8 +637,9 @@ let started = false,
 //    `City#capture` has it, with everything Civilization's rules do to a captured city.
 // - `{ turn, destroy: 'Ye', by: 'Shu' }`: that city is destroyed, as `City#destroy` has it.
 // - `{ turn, found: 'Ye', by: 'Hebei', name: 'Ye' }`: `by` founds a city called `name` on that tile, where none
-//    stands.
+//    stands. With `at: { x, y }` it is on that tile instead, and called `name`, or `found` without one.
 // - `{ turn, raise: 'TowerShip', count: 3, by: 'Wu' }`: that many of one of the scenario's units, at a city of `by`'s.
+//    They are made and not built: `builders` says which of its cities could build one.
 // - `{ turn, defeat: 'Wei', by: 'Hebei' }`: every city of the power is captured by `by`, and its units are destroyed.
 // What each did is told in `script`: the city's size before and after, whether it still stands, the person's gold
 //  before and after, and how each of their objectives stands.
@@ -739,6 +740,14 @@ const runScript = (): void =>
           new (Units as any)[step.raise](home, by, home.tile(), game.rules);
         }
 
+        told.builders = (game.cities.getByPlayer(by) as any[])
+          .filter((city) =>
+            game.cityBuilds
+              .getByCity(city)
+              .available()
+              .some((item: any) => item.item() === (Units as any)[step.raise!])
+          )
+          .map((city) => city.name());
         told.owned = (game.units.getByPlayer(by) as any[]).filter(
           (unit) => named(unit) === step.raise
         ).length;

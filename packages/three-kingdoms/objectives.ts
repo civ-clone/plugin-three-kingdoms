@@ -207,14 +207,15 @@ export const SHU_STEPS: Step[] = [
 ];
 
 /**
- * Wu's storyline, from Sun Quan's first twenty years.
+ * Wu's storyline, from Sun Quan's first thirty years.
  *
  * - The south: seven cities, two more than it opens with. He succeeded his brother in 200 at eighteen, with only
  *    part of the country south of the Yangtze obeying him.
- * - The fleet: three Tower Ships at once, for which Wu opens knowing Map Making. Of its opening cities only Shanyin is
- *    on the sea: Wuxian and Chaisang build them too, for the lakes they stand on.
  * - The Yangtze, 208: when that year comes Jianye and Chaisang are Wu's, or are no more. It is the year of the Red
  *    Cliffs, and Chaisang is where he was when he resolved to fight.
+ * - The fleet: three Tower Ships at once, for which Wu opens knowing Map Making. Of its opening cities only Shanyin is
+ *    on the sea: Wuxian and Chaisang build them too, for the lakes they stand on. The step comes after the one with a
+ *    date, which would otherwise have passed before most players had the ships, and be done before it was read.
  * - Baidi: the mouth of the gorges. In 219 he took Jing from Guan Yu, and in 222 his general Lu Xun beat Liu Bei back
  *    to Baidi and left it at that.
  * - Xiapi: the chief city of Xu, which he thought of taking in 219. Lü Meng told him it could be taken and not held.
@@ -222,17 +223,17 @@ export const SHU_STEPS: Step[] = [
 export const WU_STEPS: Step[] = [
   { id: `${WU_GROUP}-settle-the-south`, own: 7, gold: 40 },
   {
-    id: `${WU_GROUP}-build-the-fleet`,
-    unit: 'TowerShip',
-    count: 3,
-    gold: 50,
-  },
-  {
     id: `${WU_GROUP}-hold-the-yangtze`,
     of: Wu,
     cities: ['Jianye', 'Chaisang'],
     need: 'all',
     year: 208,
+    gold: 50,
+  },
+  {
+    id: `${WU_GROUP}-build-the-fleet`,
+    unit: 'TowerShip',
+    count: 3,
     gold: 60,
   },
   {

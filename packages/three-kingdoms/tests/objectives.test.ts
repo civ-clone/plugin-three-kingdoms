@@ -847,23 +847,20 @@ describe('three-kingdoms: the four storylines', (): void => {
     expect(gold(shu)).to.equal(150 + 350);
   });
 
-  it('take Wu up the river and north: seven cities, three Tower Ships, the Yangtze held in 208, Baidi and Xiapi', async (): Promise<void> => {
+  it('take Wu up the river and north: seven cities, the Yangtze held in 208, three Tower Ships, Baidi and Xiapi', async (): Promise<void> => {
     const { cityAt, completed, found, gold, playTo, raise, wu } = await setUp(
         Wu
       ),
       ids = idsOf(WU_STEPS);
 
-    // The fleet before its step is open: it counts once it is.
-    raise(wu, Units.TowerShip, 3);
-    playTo(2);
-    expect(completed).to.eql([]);
-
     found(wu, 1, 1);
     found(wu, 3, 1);
-    expect(completed).to.eql(ids.slice(0, 2));
+    expect(completed).to.eql(ids.slice(0, 1));
 
+    // The fleet before its step is open: it counts once it is.
+    raise(wu, Units.TowerShip, 3);
     playTo(turnOf(208) - 1);
-    expect(completed).to.have.lengthOf(2);
+    expect(completed).to.have.lengthOf(1);
     playTo(turnOf(208));
     expect(completed).to.eql(ids.slice(0, 3));
 
@@ -894,8 +891,8 @@ describe('three-kingdoms: the four storylines', (): void => {
       objectiveDefinitions(first.game)
     );
     loaded.raise(loaded.wu, Units.TowerShip, 3);
-    loaded.playTo(2);
-    expect(loaded.completed).to.eql(ids.slice(1, 2));
+    loaded.playTo(turnOf(208));
+    expect(loaded.completed).to.eql(ids.slice(1, 3));
     expect(first.completed).to.eql(ids.slice(0, 1));
   });
 });

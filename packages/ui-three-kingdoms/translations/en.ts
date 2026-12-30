@@ -127,7 +127,7 @@ i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-hebei-take-xuchang.story':
     'The Emperor Xian had been at Xuchang since 196, and Cao Cao ruled in his name. With Cao Cao’s army pinned at Guandu, Yuan Shao’s adviser Xu You urged a dash for the city, to bring the Emperor away.\n\nTake Xuchang.',
   'Objectives.three-kingdoms-hebei-take-xuchang.completed':
-    'Xuchang has fallen.\n\nYuan Shao would not hear of it, and Xu You went over to Cao Cao and told him where the northern army kept its grain, which was burned at Wuchao.',
+    'Xuchang has fallen.\n\nYuan Shao would not hear of a dash for the city, and his adviser Xu You went over to Cao Cao and told him where the northern army kept its grain, which was burned at Wuchao.',
 
   'Objectives.three-kingdoms-hebei-take-luoyang.title':
     'Return to the old capital',
@@ -160,7 +160,7 @@ i18next.addResources('en', 'default', {
 
   'Objectives.three-kingdoms-shu-hold-hanzhong.title': 'Hold Hanzhong',
   'Objectives.three-kingdoms-shu-hold-hanzhong.story':
-    'Hanzhong, the valley of the upper Han, is the gate between the west and the north, and one of Liu Bei’s officers warned him that without it there would be no west to hold. Nanzheng is its chief city.\n\nLet no rival hold Nanzheng when 210 comes.',
+    'Hanzhong, the valley of the upper Han, is the gate between the west and the north, and one of Liu Bei’s officers warned Zhuge Liang that without it there would be no west to hold. Nanzheng is its chief city.\n\nLet no rival hold Nanzheng when 210 comes.',
   'Objectives.three-kingdoms-shu-hold-hanzhong.completed':
     'The gate is shut.\n\nLiu Bei fought two years for Hanzhong until his general Huang Zhong killed Cao Cao’s commander at Mount Dingjun in 219, and that autumn he took the title of King of Hanzhong.',
 
@@ -181,10 +181,10 @@ i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-shu-take-luoyang.story':
     'Liu Bei claimed descent from the Han emperors. When Cao Pi put an end to their dynasty in 220 he took up its name, and in 227 Zhuge Liang wrote to his heir that the north must be won and the Han brought back to its old capital.\n\nTake Luoyang.',
   'Objectives.three-kingdoms-shu-take-luoyang.completed':
-    'Luoyang has fallen, and the Han has its capital again.\n\nZhuge Liang marched north five times and never came within sight of it, and died in camp on the Wuzhang Plains in 234.',
+    'Luoyang has fallen, and the usurpers have lost the old capital of the Han.\n\nZhuge Liang marched north five times and never came within sight of it, and died in camp on the Wuzhang Plains in 234.',
 });
 
-// Wu's: Sun Quan from 200 to 222.
+// Wu's: Sun Quan from 200 to 230.
 i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-wu-settle-the-south.title': 'Settle the south',
   'Objectives.three-kingdoms-wu-settle-the-south.story':
@@ -192,17 +192,17 @@ i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-wu-settle-the-south.completed':
     'The south is settled.\n\nSun Quan sent his generals into the hills year after year, and settled the people they brought down on the plains, as farmers and as soldiers.',
 
-  'Objectives.three-kingdoms-wu-build-the-fleet.title': 'Build the fleet',
-  'Objectives.three-kingdoms-wu-build-the-fleet.story':
-    'Wu’s wall was the Yangtze, and its army was a fleet. Sun Quan’s first wars were fought upstream on the water, against Huang Zu, whose men had killed his father.\n\nHave three Tower Ships: Shanyin can build them for the sea, while those of Wuxian and Chaisang can sail only their lakes.',
-  'Objectives.three-kingdoms-wu-build-the-fleet.completed':
-    'The fleet is built.\n\nIn the spring of 208 Sun Quan’s ships broke through the two great warships Huang Zu had moored across the river mouth at Xiakou, and he was killed as he fled.',
-
   'Objectives.three-kingdoms-wu-hold-the-yangtze.title': 'Hold the Yangtze',
   'Objectives.three-kingdoms-wu-hold-the-yangtze.story':
     'In 208 Cao Cao took Jing and its fleet, and wrote to Sun Quan that he would come hunting with him in Wu. Most of the court was for surrender, but at Chaisang Lu Su and Zhou Yu persuaded Sun Quan to fight.\n\nLet no rival hold Jianye or Chaisang when 208 comes.',
   'Objectives.three-kingdoms-wu-hold-the-yangtze.completed':
-    'The river is held.\n\nThat winter Zhou Yu and Liu Bei met the northern fleet at the Red Cliffs, where Huang Gai sailed in as if to desert, with ships full of oiled reeds, and set it alight at its moorings.',
+    'The river is held.\n\nIn the winter of 208 Zhou Yu and Liu Bei met Cao Cao’s fleet at the Red Cliffs, where Huang Gai sailed in as if to desert, with ships full of oiled reeds, and set it alight at its moorings.',
+
+  'Objectives.three-kingdoms-wu-build-the-fleet.title': 'Build the fleet',
+  'Objectives.three-kingdoms-wu-build-the-fleet.story':
+    'Wu’s wall was the Yangtze, and its strength was its ships. In 213 Cao Cao came down to the river again at Ruxu, saw how well Sun Quan’s fleet and camps were ordered, and went home.\n\nHave three Tower Ships: Shanyin can build them for the sea, while those of Wuxian and Chaisang can sail only their lakes.',
+  'Objectives.three-kingdoms-wu-build-the-fleet.completed':
+    'The fleet is built.\n\nIn 230 Sun Quan sent ten thousand men to sea to look for the islands of Yizhou and Danzhou, and they reached Yizhou, which was probably Taiwan.',
 
   'Objectives.three-kingdoms-wu-take-baidi.title': 'Close the gorges',
   'Objectives.three-kingdoms-wu-take-baidi.story':
