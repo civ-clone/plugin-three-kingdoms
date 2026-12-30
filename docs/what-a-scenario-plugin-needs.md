@@ -116,8 +116,10 @@ putting the four together:
   end, and its rewards are 50 to 150; Shu and Wu made half as much, and theirs are 40 to 100.
 - **Check that a step can be done where the power is.** Wu is asked for ships, and of its cities on water only one
   is on the sea: the other two are on lakes, which a ship can't leave. The step's text says which.
-- **Test it in the test's own process.** A bare `Game` with a rule that registers each new city, the calendar's
-  rules and the storyline is enough: seat the players, make the opening cities, `city.capture(player)`, and read
+- **Say what became of the city, not who did it,** where a destroyed city counts as taken (`orDestroyed`): anyone may
+  have destroyed it. "Ye has fallen" is true either way; "you have taken Ye" isn't.
+- **Test it in the test's own process.** A bare `Game` with a rule that registers each new city, the scenario's own
+  rules (core-scenario's `scenarioRules`) and the storyline is enough: seat the players, make the opening cities, `city.capture(player)`, and read
   `playerObjectivesOf(player, game)`. Two such games side by side show that neither reads the other, and `save`
   and `hydrate` into a third show the chain picking up where it was.
 

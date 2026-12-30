@@ -283,7 +283,9 @@ need a war declared, as the last of Wei's and of Hebei's does.
 - **A person has the storyline of the power they play**, and a computer player has none: it would do nothing about
   its objectives, and be paid for those that complete themselves. The rule that runs once everyone is seated asks whether
   the player's client is a computer player's, as Civilization's own rules do (`isHuman`). A loaded game assigns
-  nothing: the records are in the save and stay with the player, whoever plays it afterwards.
+  nothing: the records are in the save and stay with the player, whoever plays it afterwards. So a save loaded with a
+  computer in a person's place goes on with that person's storyline and pays for its steps, and a person who takes over
+  a computer's power has none.
 - **The text is the page's.** `ui-three-kingdoms/translations/en.ts` has, for each id, `Objectives.<id>.title`,
   `Objectives.<id>.story` (shown while it is the step in hand) and `Objectives.<id>.completed`.
 - **A save holds the records** and nothing of what a step asks. Until the storylines are defined again in a loaded
