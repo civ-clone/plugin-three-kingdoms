@@ -112,7 +112,7 @@ i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-wei-march-south.story':
     'In 208 Cao Cao, now chancellor, turned on the south. Jing surrendered to him without a battle and gave him a fleet on the Yangtze, with Sun Quan’s country downstream of it.\n\nTake any one of the cities Wu opened with.',
   'Objectives.three-kingdoms-wei-march-south.completed':
-    'You have taken a city of Wu’s, which Cao Cao never did.\n\nIn the winter of 208 Sun Quan’s commanders and Liu Bei met his fleet at the Red Cliffs and burned it at its moorings, and he went back north with the river uncrossed.',
+    'Wu has lost a city, as it never did to Cao Cao.\n\nIn the winter of 208 Sun Quan’s commanders and Liu Bei met his fleet at the Red Cliffs and burned it at its moorings, and he went back north with the river uncrossed.',
 });
 
 // Hebei's: the war Yuan Shao began in 200. He lost it, so what is said of each step done is how it went for him.
