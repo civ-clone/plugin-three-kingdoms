@@ -67,3 +67,5 @@ for (const scene of asked.length > 0 ? asked : scenes) {
   );
   console.log(scene);
 }
+
+fs.rmSync(work, { recursive: true });

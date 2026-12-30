@@ -1,7 +1,6 @@
 import { STORYLINES } from '@civ-clone/three-kingdoms/objectives';
 import { existsSync, readFileSync } from 'fs';
 import { expect } from 'chai';
-import { join } from 'path';
 
 // The page's bundler gives a `.jpg` as an address; here it's the file's own path.
 require.extensions['.jpg'] = (module, file): void => {
@@ -82,9 +81,42 @@ describe('ui-three-kingdoms: how the storylines are told', (): void => {
     });
   });
 
-  it('is registered by the page', (): void => {
-    expect(readFileSync(join(__dirname, '../page.ts'), 'utf8')).to.contain(
-      'scope.register(storyStyles, group, style)'
+  it('is registered by the page, each style as it is here', (): void => {
+    // The renderer's packages aren't installed here, so each registry the page reaches for is only a name.
+    const loader = require('module') as {
+        _load: (request: string, ...rest: unknown[]) => unknown;
+      },
+      load = loader._load,
+      registered: [unknown, string, unknown][] = [];
+
+    require.extensions['.png'] = (module, file): void => {
+      module.exports = { __esModule: true, default: file };
+    };
+    loader._load = (request, ...rest) =>
+      request.startsWith('@civ-clone/ui-')
+        ? new Proxy({}, { get: (_, name) => `${request} ${String(name)}` })
+        : load(request, ...rest);
+
+    try {
+      (require('../page') as { default: (scope: unknown) => void }).default({
+        register: (...entry: [unknown, string, unknown]) =>
+          void registered.push(entry),
+      });
+    } finally {
+      loader._load = load;
+    }
+
+    expect(
+      registered.filter(
+        ([registry]) =>
+          registry === '@civ-clone/ui-client/lib/stories storyStyles'
+      )
+    ).to.deep.equal(
+      Object.entries(storyStyles).map(([group, style]) => [
+        '@civ-clone/ui-client/lib/stories storyStyles',
+        group,
+        style,
+      ])
     );
   });
 });
