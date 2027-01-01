@@ -1,4 +1,5 @@
 import {
+  Alliance,
   AnswerAlliance,
   LeaveAlliance,
   ProposeAlliance,
@@ -291,6 +292,12 @@ export const mechanicsContribution: Contribution = {
   },
   tilesChangedBy: changes,
   requests: answers,
+  // An alliance's end is told here, with who ended it and how, and would be a broken treaty or a sneak attack besides.
+  untold: [
+    (notice) =>
+      notice.key().startsWith('Player.declaration-') &&
+      notice.data()?.declaration instanceof Alliance,
+  ],
   notifications: [
     [
       'officer:captured',
