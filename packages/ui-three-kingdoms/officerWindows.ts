@@ -150,6 +150,17 @@ const notNow = (give: GiveOrder): ShownLine[] =>
   give === null ? [{ kind: 'text', text: say('not-now') }] : [];
 
 /** One of the player's own. */
+// Several units of one kind in one place, with nobody in charge, are one choice: nothing tells them apart.
+const distinct = (posts: ReportedChoice[]): ReportedChoice[] => {
+  const shown = new Set<string>();
+
+  return posts.filter((choice): boolean => {
+    const text = JSON.stringify([postText(choice), choice.inCharge]);
+
+    return shown.has(text) ? false : Boolean(shown.add(text));
+  });
+};
+
 export const ownOfficerLines = (
   officer: ReportedOfficer,
   report: Report,
@@ -199,7 +210,7 @@ export const ownOfficerLines = (
                   kind: 'table' as const,
                   label: say('officers.send-to'),
                   columns: [say('officers.post'), say('officers.in-charge')],
-                  rows: posts.map((choice) => ({
+                  rows: distinct(posts).map((choice) => ({
                     cells: [
                       postText(choice),
                       choice.inCharge === null
@@ -232,7 +243,8 @@ export const prospectLines = (
   report: Report,
   give: GiveOrder
 ): ShownLine[] => {
-  const { canAsk, captor, chance, lord, officer: id, price } = prospect;
+  const { canAsk, captor, chance, lord, officer: id, price } = prospect,
+    dear = price > report.gold;
 
   return [
     {
@@ -245,7 +257,7 @@ export const prospectLines = (
       kind: 'fact',
       label: say('officers.price'),
       value: say('officers.price-of', { gold: report.gold, price }),
-      tone: price > report.gold ? 'negative' : null,
+      tone: dear ? 'negative' : null,
     },
     {
       kind: 'fact',
@@ -262,13 +274,13 @@ export const prospectLines = (
     ...(give === null
       ? []
       : [
-          ...(canAsk || price > report.gold
+          ...(canAsk
             ? []
             : [{ kind: 'text' as const, text: say('officers.asked') }]),
           {
             kind: 'command' as const,
             label: say('officers.ask', { price }),
-            disabled: !canAsk,
+            disabled: !canAsk || dear,
             run: () => give('PersuadeOfficer', { officer: id, price }),
           },
           ...(captor === null
@@ -281,7 +293,11 @@ export const prospectLines = (
                     title: say('officers.release-title', {
                       officer: officerName(id),
                     }),
-                    body: say('officers.release-body'),
+                    body: say(
+                      lord === null
+                        ? 'officers.release-body-lordless'
+                        : 'officers.release-body'
+                    ),
                   },
                   run: () => give('ReleaseOfficer', { officer: id }),
                 },

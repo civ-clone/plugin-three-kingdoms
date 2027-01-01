@@ -7,6 +7,7 @@ import {
   UNITS,
 } from '../registerContent';
 import { LANDMARKS } from '../landmarks';
+import { OFFICERS } from '../officerRoster';
 import { SWITCHED_OFF } from '../registerGlue';
 import { SHU_STEPS, WEI_STEPS, WU_STEPS } from '../objectives';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
@@ -112,6 +113,32 @@ const SAVE_AFTER = 41,
     before((): void => {
       played = play(seed, 'play', file, SAVE_AFTER);
       loaded = play(seed, 'load', file, LAST_TURN);
+    });
+
+    it('opens with everyone’s officers in their posts and the Emperor in Xuchang, and plays on with them', (): void => {
+      const { officers, emperor } = played.opening.mechanics,
+        { officers: after, depots } = loaded.last.mechanics;
+
+      expect(
+        ['Wei', 'Hebei', 'Shu', 'Wu'].map(
+          (civilization) =>
+            officers.filter(([, lord]: string[]) => lord === civilization)
+              .length
+        )
+      ).to.eql(
+        ['Wei', 'Hebei', 'Shu', 'Wu'].map(
+          (civilization) =>
+            OFFICERS.find(
+              ([CivilizationType]) => CivilizationType.name === civilization
+            )![1].length
+        )
+      );
+      expect(
+        officers.every(([, , , state]: string[]) => state === 'posted')
+      ).to.equal(true);
+      expect(emperor).to.eql([['emperor', 'Xuchang', 'Wei']]);
+      expect(after).to.not.be.empty;
+      expect(depots).to.not.be.empty;
     });
 
     it('loads every plugin of the set, and leaves only the scenario’s content in the game', (): void => {

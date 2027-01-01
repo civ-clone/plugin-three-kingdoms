@@ -367,13 +367,15 @@ i18next.addResources('en', 'default', {
   'ThreeKingdoms.officers.asking':
     'Our most cunning officer does the asking. The gold is spent whether or not they agree, and the units or city they lead may come with them.',
   'ThreeKingdoms.officers.asking-captive':
-    'A captive’s loyalty wears away, which makes them easier to win over. They may escape, if we lose them first.',
+    'A captive’s loyalty wears away, which makes them easier to win over.',
   'ThreeKingdoms.officers.asked': 'They can’t be asked again this turn.',
   'ThreeKingdoms.officers.ask': 'Ask them to join us ({{price, number}} gold)',
   'ThreeKingdoms.officers.release': 'Let them go',
   'ThreeKingdoms.officers.release-title': 'Let {{officer}} go?',
   'ThreeKingdoms.officers.release-body':
     'They will go back to whoever they serve, more loyal than before.',
+  'ThreeKingdoms.officers.release-body-lordless':
+    'They serve nobody, and anyone may ask them to join.',
   'ThreeKingdoms.officers.commander': 'Commander',
   'ThreeKingdoms.officers.governor': 'Governor',
   'ThreeKingdoms.officers.no-governor': 'Nobody governs this city.',
@@ -425,6 +427,8 @@ i18next.addResources('en', 'default', {
     'Whoever has the Emperor rules in his name. Their officers grow more loyal each turn, and the city he is in makes half as much gold and research again. He goes to whoever takes that city.',
   'ThreeKingdoms.emperor.nobody':
     'The Emperor is lost. Nobody rules in his name.',
+  'ThreeKingdoms.emperor.none':
+    'This game was begun before the Emperor had a part in it.',
   'ThreeKingdoms.emperor.holder': 'Held by',
   'ThreeKingdoms.emperor.city': 'City',
   'ThreeKingdoms.emperor.for': 'For',
@@ -475,6 +479,8 @@ i18next.addResources('en', 'notification', {
   'ThreeKingdoms.Officers.captured.body': `We have captured ${officer}. They may be won over in time.`,
   'ThreeKingdoms.Officers.captured.title_ours': `${officer} captured`,
   'ThreeKingdoms.Officers.captured.body_ours': `${nation} has captured ${officer}, who served us.`,
+  'ThreeKingdoms.Officers.lordless.title': `${officer} captured`,
+  'ThreeKingdoms.Officers.lordless.body': `We have captured ${officer}, whose lord is beaten. They may be won over.`,
   'ThreeKingdoms.Officers.killed.title': `${officer} killed`,
   'ThreeKingdoms.Officers.killed.body': `${officer}, who served us, has been killed.`,
   'ThreeKingdoms.Officers.escaped.title': `${officer} got away`,

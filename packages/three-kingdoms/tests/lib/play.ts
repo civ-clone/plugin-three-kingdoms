@@ -184,6 +184,7 @@ const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
   { save } = require('@civ-clone/core-save-game/save'),
   { hydrate } = require('@civ-clone/core-save-game/hydrate'),
   { typeNameOf } = require('@civ-clone/core-data-object/DataObject'),
+  { mechanicsOf } = require('../../register'),
   { treatyLevel } = require('@civ-clone/base-diplomacy/lib/treatyLevel'),
   Player = require('@civ-clone/core-player/Player').default,
   City = require('@civ-clone/core-city/City').default,
@@ -339,6 +340,46 @@ const snapshot = (): any => {
       .map((record: any) => [record.objective(), record.status()]),
     // How many landmarks are defined in the game, and how many keys of a player's data are `landmarks`.
     landmarks: landmarks(game).length,
+    // What the officers, the allies, the armies and the Emperor are up to.
+    mechanics: {
+      officers: mechanicsOf(game)
+        .officers.registry()
+        .entries()
+        .map((officer: any) => [
+          officer.officer(),
+          officer.player() && civilizationOf(officer.player()),
+          officer.captor() && civilizationOf(officer.captor()),
+          mechanicsOf(game).officers.stateOf(officer),
+          officer.loyalty(),
+        ]),
+      notes: mechanicsOf(game)
+        .alliances.notes()
+        .entries()
+        .map((note: any) => [
+          note.kind(),
+          civilizationOf(note.from()),
+          civilizationOf(note.to()),
+          note.turn(),
+        ]),
+      depots: mechanicsOf(game)
+        .supply.depots()
+        .map((depot: any) => [
+          depot.tile().x(),
+          depot.tile().y(),
+          civilizationOf(depot.player()),
+        ]),
+      short: (game.units.entries() as any[])
+        .map((unit) => [unit.id(), mechanicsOf(game).supply.turnsShort(unit)])
+        .filter(([, turns]) => turns > 0),
+      emperor: mechanicsOf(game)
+        .tokens.registry()
+        .entries()
+        .map((held: any) => [
+          held.token(),
+          held.city()?.name() ?? null,
+          held.player() && civilizationOf(held.player()),
+        ]),
+    },
     landmarkKeys: game.additionalData
       .getByType(Player)
       .filter((additionalData: any) => additionalData.key() === 'landmarks')

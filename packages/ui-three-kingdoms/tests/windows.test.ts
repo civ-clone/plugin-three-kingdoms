@@ -171,7 +171,7 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
         ...worker.matchAll(/notice\('([^']+)', \{\s*context: '([^']+)'/g),
       ];
 
-    expect(new Set(sent).size).to.equal(17);
+    expect(new Set(sent).size).to.equal(18);
     new Set(sent).forEach((key) =>
       ['title', 'body'].forEach((part) =>
         expect(
@@ -338,6 +338,11 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
         give
       ),
       dear = windows.officers.prospectLines(
+        prospect({ price: 300 }),
+        officerReport(),
+        give
+      ),
+      asked = windows.officers.prospectLines(
         prospect({ canAsk: false, price: 300 }),
         officerReport(),
         give
@@ -359,6 +364,8 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
     // One they can't pay for can't be asked, and isn't said to have been.
     expect(commands(dear)[0].disabled).to.equal(true);
     expect(words(dear).join()).to.not.include('again this turn');
+    expect(commands(asked)[0].disabled).to.equal(true);
+    expect(words(asked).join()).to.include('again this turn');
   });
 
   it('tells of the other powers, with a column for news only when there is some', (): void => {

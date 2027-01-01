@@ -1,3 +1,4 @@
+import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import {
   Alliance,
   AnswerAlliance,
@@ -161,6 +162,9 @@ const changes: TileChanges[] = [
 const notice = (key: string, data: { [key: string]: unknown }): Notification =>
   new Notification(`ThreeKingdoms.${key}`, data, true);
 
+const citiesOf = (player: Player | null): City[] =>
+  player === null ? [] : game.cities.getByPlayer(player);
+
 const tokensIn = (city: City): string[] =>
   tokens
     .registry()
@@ -282,7 +286,25 @@ export const mechanicsContribution: Contribution = {
     Unit: ['led', 'commander', 'cutOff'],
   },
   foreign: {
-    City: { tokens: tokensIn },
+    City: {
+      tokens: {
+        read: tokensIn,
+        // Where it was isn't told, but it was with whoever holds it, or whoever did.
+        changedBy: [
+          [
+            'held-token:moved',
+            (held: HeldToken): City[] => citiesOf(held.player()),
+          ],
+          [
+            'held-token:taken',
+            (held: HeldToken, before: Player | null): City[] => [
+              ...citiesOf(held.player()),
+              ...citiesOf(before),
+            ],
+          ],
+        ],
+      },
+    },
     Unit: {
       data: {
         leads: (unit: Unit): boolean => officers.inCharge(unit) !== null,
@@ -297,6 +319,34 @@ export const mechanicsContribution: Contribution = {
     (notice) =>
       notice.key().startsWith('Player.declaration-') &&
       notice.data()?.declaration instanceof Alliance,
+    // So is the end of the peace beside it, by an ally who turns on the player, or by somebody who comes to an ally's
+    //  help against them.
+    (notice) => {
+      if (notice.key() !== 'Player.declaration-expired') {
+        return false;
+      }
+
+      const { declaration, enemy, player } = notice.data() as {
+        declaration: unknown;
+        enemy: Player | undefined;
+        player: Player;
+      };
+
+      return (
+        declaration instanceof Peace &&
+        enemy !== undefined &&
+        (alliances.allied(enemy, player) ||
+          alliances
+            .notes()
+            .of('war')
+            .some(
+              (war) =>
+                war.from() === player &&
+                war.to() === enemy &&
+                war.against() !== null
+            ))
+      );
+    },
   ],
   notifications: [
     [
@@ -314,6 +364,14 @@ export const mechanicsContribution: Contribution = {
           ? notice('Officers.captured', { officer: officer.officer() })
           : null;
       },
+    ],
+    // Their lord is beaten, and whoever did it holds them. Any they held already are no news.
+    [
+      'officer:lordless',
+      (ctx, officer: Officer, captor: Player | null) =>
+        captor !== null && ctx.view.owns(captor)
+          ? notice('Officers.lordless', { officer: officer.officer() })
+          : null,
     ],
     [
       'officer:killed',

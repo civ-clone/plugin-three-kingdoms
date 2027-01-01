@@ -295,6 +295,26 @@ need a war declared, as the last of Wei's and of Hebei's does.
   process each have their own.
 - **A save made before a power had its storyline** loads with none for it.
 
+## Officers, supply, alliances and the Emperor
+
+Four packages bring the rules (`base-officer`, `base-supply`, `base-alliance` and `base-held-token`), and their READMEs say
+how each works. `registerOfficers.ts`, `registerSupply.ts`, `registerAlliances.ts` and `registerEmperor.ts` say what the scenario
+makes of them, and `mechanicsOf(game)` is what `ui-three-kingdoms` reads them from.
+
+- **Officers** are in `officerRoster.ts`, with who each serves as the game opens. Everyone starts in the post they'd do best
+  in, a person's too. A governor raises a city's production, gold and research, and asking a rival's officer to join costs gold.
+- **Supply** costs half as much by road or river and twice as much over hills and mountains, doesn't go by sea, and comes
+  from an ally's cities and depots as from a player's own. It is cut by whoever they are at war with, whether or not they can
+  see them: an army with no supply for no reason in sight has somebody in its way.
+- **Alliances** are for the four powers, not the barbarians. Going to war with an ally costs 15 loyalty of everyone who
+  serves whoever did it.
+- **The Emperor** opens in Xuchang. His city makes half as much gold and research again, the officers of whoever holds him
+  grow a little more loyal each turn, and he can be moved every 5 turns.
+- **A person** has Officers, Alliances and Emperor windows, a governor in the city screen, a banner on a commander's unit and a
+  mark on one that is cut off, and the supply lines with the tile icons (V). An army builds a depot with Shift+G, drawn by
+  `drawDepot.js`.
+- **A save made before these** loads with no officers and no Emperor, and plays on without them.
+
 ## The map
 
 100 by 84 square tiles with an edge on every side, four tiles to a degree: from 98°E to 123°E and from 21°N to

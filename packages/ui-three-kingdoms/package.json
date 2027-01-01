@@ -22,9 +22,12 @@
   },
   "peerDependencies": {
     "@civ-clone/base-alliance": "*",
+    "@civ-clone/base-diplomacy-declaration-alliance": "*",
+    "@civ-clone/base-diplomacy-declaration-peace": "*",
     "@civ-clone/base-held-token": "*",
     "@civ-clone/base-officer": "*",
     "@civ-clone/base-supply": "*",
+    "@civ-clone/civ1-treasury": "*",
     "@civ-clone/core-city": "*",
     "@civ-clone/core-civilization": "*",
     "@civ-clone/core-data-object": "*",

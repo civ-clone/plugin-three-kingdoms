@@ -13,7 +13,7 @@ export const emperorLines = (
 ): ShownLine[] => [
   { kind: 'text', text: say('emperor.intro') },
   ...(tokens.length === 0
-    ? [{ kind: 'text' as const, text: say('emperor.nobody') }]
+    ? [{ kind: 'text' as const, text: say('emperor.none') }]
     : []),
   ...tokens.flatMap(
     ({ cities, city, holder, isOwn, movesIn, token, turns }): ShownLine[] => [
