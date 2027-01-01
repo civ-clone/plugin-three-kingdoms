@@ -44,6 +44,15 @@ const load = (): Windows => {
       ? {}
       : own(request, ...rest);
 
+  // Another test may have loaded these already, with other stand-ins: afresh, and as they were once this has its own.
+  const cache = require.cache,
+    folder = resolve(__dirname, '..'),
+    others = Object.entries(cache).filter(
+      ([file]) => resolve(file, '..') === folder
+    );
+
+  others.forEach(([file]): void => void delete cache[file]);
+
   try {
     return {
       officers: require('../officerWindows'),
@@ -53,6 +62,7 @@ const load = (): Windows => {
     };
   } finally {
     loader._load = own;
+    others.forEach(([file, loaded]): void => void (cache[file] = loaded));
   }
 };
 
