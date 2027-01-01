@@ -6,8 +6,8 @@
  * tools/china.js says what each is made of, and why these and by these names.
  */
 export declare const LANDMARK_DATA: {
-    id: string;
-    kind: string;
-    tiles: string;
+  id: string;
+  kind: string;
+  tiles: string;
 }[];
 export default LANDMARK_DATA;

@@ -5,10 +5,10 @@ import { Officers } from '@civ-clone/base-officer';
 import { Supply } from '@civ-clone/base-supply';
 /** What runs a game's officers, alliances, supply and Emperor: for a page to ask, and to do what a person orders. */
 export type Mechanics = {
-    alliances: Alliances;
-    officers: Officers;
-    supply: Supply;
-    tokens: HeldTokens;
+  alliances: Alliances;
+  officers: Officers;
+  supply: Supply;
+  tokens: HeldTokens;
 };
 /** `game`'s, once the scenario is registered in it. */
 export declare const mechanicsOf: (game?: Game) => Mechanics;

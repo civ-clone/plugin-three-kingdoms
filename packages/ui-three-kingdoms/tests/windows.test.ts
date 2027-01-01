@@ -175,7 +175,10 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
     new Set(sent).forEach((key) =>
       ['title', 'body'].forEach((part) =>
         expect(
-          i18next.exists(`ThreeKingdoms.${key}.${part}`, { count: 2 }),
+          i18next.exists(`ThreeKingdoms.${key}.${part}`, {
+            ns: 'notification',
+            count: 2,
+          }),
           `${key}.${part}`
         ).to.equal(true)
       )
@@ -189,7 +192,9 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
     ].forEach(([key, context]) =>
       ['title', 'body'].forEach((part) =>
         expect(
-          i18next.exists(`ThreeKingdoms.${key}.${part}_${context}`),
+          i18next.exists(`ThreeKingdoms.${key}.${part}_${context}`, {
+            ns: 'notification',
+          }),
           `${key}.${part}_${context}`
         ).to.equal(true)
       )

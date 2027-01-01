@@ -4,140 +4,143 @@ import { FixedMap } from '@civ-clone/core-scenario';
  *  north. A tile is some 25 km across.
  */
 export declare const PROJECTION: {
-    west: number;
-    north: number;
-    tilesPerDegree: number;
+  west: number;
+  north: number;
+  tilesPerDegree: number;
 };
 /** The tile a longitude (degrees east) and a latitude (degrees north) fall in. */
-export declare const tileAt: (longitude: number, latitude: number) => {
-    x: number;
-    y: number;
+export declare const tileAt: (
+  longitude: number,
+  latitude: number
+) => {
+  x: number;
+  y: number;
 };
 /**
  * The cities the scenario opens with: where each stood, and the tile it is on. That is the tile its place falls
  *  in, or the one beside it where a river runs through that one.
  */
 export declare const sites: {
-    Xuchang: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Luoyang: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Chenliu: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Xiapi: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Wancheng: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Ye: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Nanpi: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Jinyang: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Ji: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Linzi: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Chengdu: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Nanzheng: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Jiangzhou: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Langzhong: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Baidi: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Jianye: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Wuxian: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Shanyin: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Chaisang: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
-    Nanchang: {
-        longitude: number;
-        latitude: number;
-        x: number;
-        y: number;
-    };
+  Xuchang: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Luoyang: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Chenliu: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Xiapi: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Wancheng: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Ye: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Nanpi: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Jinyang: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Ji: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Linzi: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Chengdu: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Nanzheng: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Jiangzhou: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Langzhong: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Baidi: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Jianye: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Wuxian: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Shanyin: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Chaisang: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
+  Nanchang: {
+    longitude: number;
+    latitude: number;
+    x: number;
+    y: number;
+  };
 };
 /**
  * China at the end of the Han: 100 by 84 square tiles with an edge on every side, from 98°E to 123°E and

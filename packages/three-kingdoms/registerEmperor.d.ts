@@ -1,7 +1,7 @@
 import { HeldTokens } from '@civ-clone/base-held-token';
 import Game from '@civ-clone/core-game/Game';
 /** The Emperor Xian's id. */
-export declare const EMPEROR = "emperor";
+export declare const EMPEROR = 'emperor';
 /** What the city the court is in makes besides, of gold and of research: half as much again. */
 export declare const COURT = 0.5;
 /** How many turns there must be between moving him and moving him again. */

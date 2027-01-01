@@ -1,10 +1,10 @@
 import { LandmarkDefinition } from '@civ-clone/core-landmark';
 import Game from '@civ-clone/core-game/Game';
 /** What every landmark's id begins with. */
-export declare const LANDMARK_PREFIX = "three-kingdoms-";
+export declare const LANDMARK_PREFIX = 'three-kingdoms-';
 /** The id of the rule that defines the landmarks once everyone is seated. */
 export declare const LANDMARK_RULES: {
-    define: string;
+  define: string;
 };
 /** What a landmark can be here: core-landmark takes any word, and these are the ones the map has. */
 export declare const LANDMARK_KINDS: string[];
