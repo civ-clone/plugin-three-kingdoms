@@ -31,8 +31,8 @@ const registerOfficers = (game) => {
             treasury.subtract(gold);
             return true;
         },
-        // A quarter of what they have.
-        spare: (player) => game.playerTreasuries.getByPlayerAndType(player, Yields_3.Gold).value() / 4,
+        // Half of what they have.
+        spare: (player) => game.playerTreasuries.getByPlayerAndType(player, Yields_3.Gold).value() / 2,
         automatic: (player) => !(0, isHuman_1.default)(player, game.clients),
     });
     game.classes.register(base_officer_1.Officer);

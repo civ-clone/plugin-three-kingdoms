@@ -9,6 +9,8 @@ const registerCivilizations_1 = __importDefault(require("./registerCivilizations
 const registerContent_1 = __importDefault(require("./registerContent"));
 const registerGlue_1 = __importDefault(require("./registerGlue"));
 const landmarks_1 = __importDefault(require("./landmarks"));
+const registerAlliances_1 = __importDefault(require("./registerAlliances"));
+const registerEmperor_1 = __importDefault(require("./registerEmperor"));
 const registerOfficers_1 = __importDefault(require("./registerOfficers"));
 const registerSupply_1 = __importDefault(require("./registerSupply"));
 const objectives_1 = __importDefault(require("./objectives"));
@@ -26,10 +28,11 @@ const register = (game = defaultGame_1.defaultGame) => {
     (0, registerCivilizations_1.default)(game);
     (0, registerContent_1.default)(game);
     (0, registerGlue_1.default)(game);
-    if (process.env.NO_OFFICERS === undefined)
-        (0, registerOfficers_1.default)(game);
-    if (process.env.NO_SUPPLY === undefined)
-        (0, registerSupply_1.default)(game);
+    if (process.env.NO_MECHANICS === undefined) {
+        const officers = (0, registerOfficers_1.default)(game);
+        (0, registerSupply_1.default)(game, (0, registerAlliances_1.default)(game, officers));
+        (0, registerEmperor_1.default)(game);
+    }
     (0, objectives_1.default)(game);
     (0, landmarks_1.default)(game);
 };

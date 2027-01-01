@@ -4,6 +4,8 @@ import registerCivilizations from './registerCivilizations';
 import registerContent from './registerContent';
 import registerGlue from './registerGlue';
 import registerLandmarks from './landmarks';
+import registerAlliances from './registerAlliances';
+import registerEmperor from './registerEmperor';
 import registerOfficers from './registerOfficers';
 import registerSupply from './registerSupply';
 import registerStory from './objectives';
@@ -25,8 +27,12 @@ export const register = (game: Game = defaultGame): void => {
   registerCivilizations(game);
   registerContent(game);
   registerGlue(game);
-  if (process.env.NO_OFFICERS === undefined) registerOfficers(game);
-  if (process.env.NO_SUPPLY === undefined) registerSupply(game);
+  if (process.env.NO_MECHANICS === undefined) {
+    const officers = registerOfficers(game);
+
+    registerSupply(game, registerAlliances(game, officers));
+    registerEmperor(game);
+  }
   registerStory(game);
   registerLandmarks(game);
 };

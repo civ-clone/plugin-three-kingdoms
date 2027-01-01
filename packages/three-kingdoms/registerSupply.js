@@ -11,9 +11,7 @@ const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
 const Priority_1 = __importDefault(require("@civ-clone/core-rule/Priority"));
 const TileImprovements_1 = require("@civ-clone/civ1-world/TileImprovements");
 const Priority_2 = __importDefault(require("@civ-clone/core-strategy/Rules/Priority"));
-const registerGlue_1 = require("./registerGlue");
 const isHuman_1 = __importDefault(require("@civ-clone/civ1-difficulty/isHuman"));
-const treatyLevel_1 = __importDefault(require("@civ-clone/base-diplomacy/lib/treatyLevel"));
 /** What carrying grain on to `tile` costs: half by road or river, and twice as much over hills and mountains. */
 const stepCost = (game) => (tile) => !tile.isLand()
     ? null
@@ -27,9 +25,11 @@ const stepCost = (game) => (tile) => !tile.isLand()
             : 1;
 exports.stepCost = stepCost;
 /** The scenario's supply lines: base-supply's rules, cut by whoever a player is at war with. */
-const registerSupply = (game) => {
+const registerSupply = (game, alliances) => {
     const supply = new base_supply_1.Supply(game, {
-        isEnemy: (player, other) => (0, treatyLevel_1.default)((0, registerGlue_1.diplomacyDependencies)(game), player, other) === 0,
+        isEnemy: (player, other) => alliances.atWar(player, other),
+        // An ally's cities and depots feed an army as its own do.
+        shares: (player, other) => alliances.allied(player, other),
         stepCost: (0, exports.stepCost)(game),
         automatic: (player) => !(0, isHuman_1.default)(player, game.clients),
     });

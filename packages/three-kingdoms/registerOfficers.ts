@@ -40,9 +40,9 @@ export const registerOfficers = (game: Game): Officers => {
 
       return true;
     },
-    // A quarter of what they have.
+    // Half of what they have.
     spare: (player: Player): number =>
-      game.playerTreasuries.getByPlayerAndType(player, Gold).value() / 4,
+      game.playerTreasuries.getByPlayerAndType(player, Gold).value() / 2,
     automatic: (player: Player): boolean => !isHuman(player, game.clients),
   });
 
