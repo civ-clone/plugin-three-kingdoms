@@ -278,3 +278,252 @@ i18next.addResources('en', 'default', {
   'Landmarks.three-kingdoms-south-china-sea.name': 'South China Sea',
   'Landmarks.three-kingdoms-gulf-of-tonkin.name': 'Gulf of Tonkin',
 });
+
+// The officers, alliances, supply lines and Emperor (`showMechanics.ts`).
+const nation = '$t({{civilization}}.nation, { "ns": "civilization" })',
+  other = '$t({{other}}.nation, { "ns": "civilization" })',
+  officer = '$t(ThreeKingdoms.officer.{{officer}}, { "ns": "default" })',
+  share = 'number(style: percent; maximumFractionDigits: 0)';
+
+i18next.addResources('en', 'default', {
+  'ThreeKingdoms.officer.xiahou-dun': 'Xiahou Dun',
+  'ThreeKingdoms.officer.cao-ren': 'Cao Ren',
+  'ThreeKingdoms.officer.zhang-liao': 'Zhang Liao',
+  'ThreeKingdoms.officer.xu-huang': 'Xu Huang',
+  'ThreeKingdoms.officer.xun-yu': 'Xun Yu',
+  'ThreeKingdoms.officer.guo-jia': 'Guo Jia',
+  'ThreeKingdoms.officer.cheng-yu': 'Cheng Yu',
+  'ThreeKingdoms.officer.yan-liang': 'Yan Liang',
+  'ThreeKingdoms.officer.wen-chou': 'Wen Chou',
+  'ThreeKingdoms.officer.zhang-he': 'Zhang He',
+  'ThreeKingdoms.officer.gao-lan': 'Gao Lan',
+  'ThreeKingdoms.officer.tian-feng': 'Tian Feng',
+  'ThreeKingdoms.officer.ju-shou': 'Ju Shou',
+  'ThreeKingdoms.officer.xu-you': 'Xu You',
+  'ThreeKingdoms.officer.guan-yu': 'Guan Yu',
+  'ThreeKingdoms.officer.zhang-fei': 'Zhang Fei',
+  'ThreeKingdoms.officer.zhao-yun': 'Zhao Yun',
+  'ThreeKingdoms.officer.mi-zhu': 'Mi Zhu',
+  'ThreeKingdoms.officer.jian-yong': 'Jian Yong',
+  'ThreeKingdoms.officer.sun-qian': 'Sun Qian',
+  'ThreeKingdoms.officer.zhou-yu': 'Zhou Yu',
+  'ThreeKingdoms.officer.cheng-pu': 'Cheng Pu',
+  'ThreeKingdoms.officer.huang-gai': 'Huang Gai',
+  'ThreeKingdoms.officer.taishi-ci': 'Taishi Ci',
+  'ThreeKingdoms.officer.lu-su': 'Lu Su',
+  'ThreeKingdoms.officer.zhang-zhao': 'Zhang Zhao',
+
+  'ThreeKingdoms.token.emperor': 'The Emperor',
+
+  'ThreeKingdoms.not-now': 'We can only give orders on our own turn.',
+
+  'ThreeKingdoms.officers.title': 'Officers',
+  'ThreeKingdoms.officers.intro':
+    'An officer can lead an army or govern a city. Choose one to send them somewhere, or to ask them to join us.',
+  'ThreeKingdoms.officers.none': 'Nobody serves us.',
+  'ThreeKingdoms.officers.name': 'Name',
+  'ThreeKingdoms.officers.command': 'Command',
+  'ThreeKingdoms.officers.governance': 'Governance',
+  'ThreeKingdoms.officers.guile': 'Guile',
+  'ThreeKingdoms.officers.loyalty': 'Loyalty',
+  'ThreeKingdoms.officers.post': 'Post',
+  'ThreeKingdoms.officers.serves': 'Serves',
+  'ThreeKingdoms.officers.price': 'Cost to ask',
+  'ThreeKingdoms.officers.chance': 'Chance',
+  'ThreeKingdoms.officers.captives': 'Our captives',
+  'ThreeKingdoms.officers.others': 'Others who might join us',
+  'ThreeKingdoms.officers.nobody': 'Nobody',
+  'ThreeKingdoms.officers.no-post': 'None',
+  'ThreeKingdoms.officers.held-by': 'Held by {{captor}}',
+  'ThreeKingdoms.officers.governor-of': 'Governor of {{city}}',
+  'ThreeKingdoms.officers.leads-in_one': '{{unit}} in {{city}}',
+  'ThreeKingdoms.officers.leads-in_other':
+    '{{unit}} in {{city}} ({{count, number}} units there)',
+  'ThreeKingdoms.officers.leads-afield_one': '{{unit}} in the field',
+  'ThreeKingdoms.officers.leads-afield_other':
+    '{{unit}} in the field ({{count, number}} units there)',
+  'ThreeKingdoms.officers.share': `{{share, ${share}}}`,
+  'ThreeKingdoms.officers.command-does': `{{value, number}}: units with them or beside them fight {{share, ${share}}} stronger`,
+  'ThreeKingdoms.officers.governance-does': `{{value, number}}: a city they govern makes {{share, ${share}}} more`,
+  'ThreeKingdoms.officers.guile-does':
+    '{{value, number}}: helps us win over others’ officers',
+  'ThreeKingdoms.officers.idle':
+    'With no post, an officer grows less loyal each turn.',
+  'ThreeKingdoms.officers.held':
+    'They can do nothing for us until their captor lets them go, or they join them.',
+  'ThreeKingdoms.officers.nowhere':
+    'There is no other post for them in this city.',
+  'ThreeKingdoms.officers.nowhere-yet':
+    'They can be sent to any of our cities next turn.',
+  'ThreeKingdoms.officers.elsewhere':
+    'To send them to another city, relieve them of their post now, and give them a new one from next turn.',
+  'ThreeKingdoms.officers.nowhere-afield':
+    'In the field, an officer can only move to another unit on the same tile. Bring the army into a city to send them elsewhere.',
+  'ThreeKingdoms.officers.send-to': 'Send them to',
+  'ThreeKingdoms.officers.in-charge': 'In charge now',
+  'ThreeKingdoms.officers.call-back': 'Relieve them of their post',
+  'ThreeKingdoms.officers.price-of':
+    '{{price, number}} gold (we have {{gold, number}})',
+  'ThreeKingdoms.officers.asking':
+    'Our most cunning officer does the asking. The gold is spent whether or not they agree, and the units or city they lead may come with them.',
+  'ThreeKingdoms.officers.asking-captive':
+    'A captive’s loyalty wears away, which makes them easier to win over. They may escape, if we lose them first.',
+  'ThreeKingdoms.officers.asked': 'They can’t be asked again this turn.',
+  'ThreeKingdoms.officers.ask': 'Ask them to join us ({{price, number}} gold)',
+  'ThreeKingdoms.officers.release': 'Let them go',
+  'ThreeKingdoms.officers.release-title': 'Let {{officer}} go?',
+  'ThreeKingdoms.officers.release-body':
+    'They will go back to whoever they serve, more loyal than before.',
+  'ThreeKingdoms.officers.commander': 'Commander',
+  'ThreeKingdoms.officers.governor': 'Governor',
+  'ThreeKingdoms.officers.no-governor': 'Nobody governs this city.',
+  'ThreeKingdoms.officers.governs': `+{{share, ${share}}} production, gold and research`,
+
+  'ThreeKingdoms.alliances.title': 'Alliances',
+  'ThreeKingdoms.alliances.intro':
+    'Allies call each other to war when they are attacked, and supply each other’s armies. Choose a power to ask for an alliance, or to answer one.',
+  'ThreeKingdoms.alliances.none': 'We haven’t met any other powers.',
+  'ThreeKingdoms.alliances.power': 'Power',
+  'ThreeKingdoms.alliances.relation': 'With us',
+  'ThreeKingdoms.alliances.allies': 'Allies',
+  'ThreeKingdoms.alliances.news': 'News',
+  'ThreeKingdoms.alliances.relation-ally': 'Allied',
+  'ThreeKingdoms.alliances.relation-peace': 'Not at war',
+  'ThreeKingdoms.alliances.relation-war': 'At war',
+  'ThreeKingdoms.alliances.no-allies': 'None',
+  'ThreeKingdoms.alliances.waits': 'Waits for our answer',
+  'ThreeKingdoms.alliances.asked': 'We are waiting for their answer.',
+  'ThreeKingdoms.alliances.betrayed': 'Has broken an alliance',
+  'ThreeKingdoms.alliances.betrayed-them':
+    'They have gone to war with an ally before.',
+  'ThreeKingdoms.alliances.offer': '{{them}} offers us an alliance',
+  'ThreeKingdoms.alliances.offer-body_one':
+    'We have this turn to answer. If we don’t, they will take it as a no.',
+  'ThreeKingdoms.alliances.offer-body_other':
+    'We have {{count, number}} turns to answer. If we don’t, they will take it as a no.',
+  'ThreeKingdoms.alliances.offer-accept': 'Accept',
+  'ThreeKingdoms.alliances.offer-refuse': 'Refuse',
+  'ThreeKingdoms.alliances.call': '{{them}} calls us to war with {{against}}',
+  'ThreeKingdoms.alliances.call-body_one':
+    '{{against}} has attacked our ally. We have this turn to answer. If we don’t join them, our alliance is over.',
+  'ThreeKingdoms.alliances.call-body_other':
+    '{{against}} has attacked our ally. We have {{count, number}} turns to answer. If we don’t join them, our alliance is over.',
+  'ThreeKingdoms.alliances.call-accept': 'Go to war with {{against}}',
+  'ThreeKingdoms.alliances.call-refuse': 'Refuse, and end our alliance',
+  'ThreeKingdoms.alliances.willing': 'They would welcome an alliance.',
+  'ThreeKingdoms.alliances.unwilling':
+    'They see no reason to ally with us now.',
+  'ThreeKingdoms.alliances.may-answer': 'They will give us their own answer.',
+  'ThreeKingdoms.alliances.propose': 'Propose an alliance',
+  'ThreeKingdoms.alliances.leave': 'End our alliance',
+  'ThreeKingdoms.alliances.leave-title': 'End our alliance with {{them}}?',
+  'ThreeKingdoms.alliances.leave-body':
+    'We will be at peace with them. Ending it openly is no betrayal.',
+
+  'ThreeKingdoms.emperor.title': 'The Emperor',
+  'ThreeKingdoms.emperor.intro':
+    'Whoever has the Emperor rules in his name. Their officers grow more loyal each turn, and the city he is in makes half as much gold and research again. He goes to whoever takes that city.',
+  'ThreeKingdoms.emperor.nobody':
+    'The Emperor is lost. Nobody rules in his name.',
+  'ThreeKingdoms.emperor.holder': 'Held by',
+  'ThreeKingdoms.emperor.city': 'City',
+  'ThreeKingdoms.emperor.for': 'For',
+  'ThreeKingdoms.emperor.turns_one': '{{count, number}} turn',
+  'ThreeKingdoms.emperor.turns_other': '{{count, number}} turns',
+  'ThreeKingdoms.emperor.move': 'Move him to',
+  'ThreeKingdoms.emperor.stays_one':
+    'Once moved, he can’t be moved again until next turn.',
+  'ThreeKingdoms.emperor.stays_other':
+    'Once moved, he can’t be moved again for {{count, number}} turns.',
+  'ThreeKingdoms.emperor.moves-in_one': 'He can be moved again next turn.',
+  'ThreeKingdoms.emperor.moves-in_other':
+    'He can be moved again in {{count, number}} turns.',
+  'ThreeKingdoms.emperor.badge': 'Court',
+
+  'ThreeKingdoms.supply.title': 'Supply',
+  'ThreeKingdoms.supply.reaches': 'In supply',
+  'ThreeKingdoms.supply.beyond': 'Out of supply',
+  'ThreeKingdoms.supply.cut-off_one': 'Cut off for {{count, number}} turn',
+  'ThreeKingdoms.supply.cut-off_other': 'Cut off for {{count, number}} turns',
+  'ThreeKingdoms.supply.weaker_one': `Cut off for {{count, number}} turn, −{{weaker, ${share}}}`,
+  'ThreeKingdoms.supply.weaker_other': `Cut off for {{count, number}} turns, −{{weaker, ${share}}}`,
+
+  'ThreeKingdoms.notice.Officers': 'See our officers',
+  'ThreeKingdoms.notice.Alliances': 'See our alliances',
+  'ThreeKingdoms.notice.Emperor': 'See the Emperor',
+
+  'Civilopedia.name.Officer': 'Officers',
+  'Civilopedia.text.Officer': `An officer leads an army or governs a city. Their command makes the units with them and beside them stronger, by {{command, ${share}}} a point, and their governance makes a city’s production, gold and research greater, by {{governance, ${share}}} a point. An officer with no post grows less loyal. When an army is beaten or a city falls, its officer may be killed, captured or get away. A disloyal officer can be won over, and may bring their army or city with them.`,
+  'Civilopedia.name.Depot': 'Depot',
+  'Civilopedia.text.Depot': `A store of grain for an army in the field. Supply goes {{range, number}} tiles from a city, less far over hills and mountains and further by road and river, and as far again from each depot it reaches. An enemy army across the way cuts it off. An army that is cut off lives on what it carries for {{carried, number}} turns, and then grows {{weaker, ${share}}} weaker each turn, to {{weakest, ${share}}} at most. A depot must be at least {{apart, number}} tiles from our cities and our other depots. An enemy who reaches one takes it.`,
+});
+
+i18next.addResources('en', 'unit', {
+  'Action.BuildDepot.name': 'Build a Depot',
+  'Action.BuildDepot.icon': 'G',
+  'Busy.BuildingDepot.name': 'Building a depot',
+  'Busy.BuildingDepot.icon': 'G',
+  'Improvement.Depot.name': 'Depot',
+});
+
+i18next.addResources('en', 'world', {
+  'Improvement.Depot.name': 'Depot',
+});
+
+i18next.addResources('en', 'notification', {
+  'ThreeKingdoms.Officers.captured.title': `${officer} captured`,
+  'ThreeKingdoms.Officers.captured.body': `We have captured ${officer}. They may be won over in time.`,
+  'ThreeKingdoms.Officers.captured.title_ours': `${officer} captured`,
+  'ThreeKingdoms.Officers.captured.body_ours': `${nation} has captured ${officer}, who served us.`,
+  'ThreeKingdoms.Officers.killed.title': `${officer} killed`,
+  'ThreeKingdoms.Officers.killed.body': `${officer}, who served us, has been killed.`,
+  'ThreeKingdoms.Officers.escaped.title': `${officer} got away`,
+  'ThreeKingdoms.Officers.escaped.body': `${officer} got away from the fighting, and needs a new post.`,
+  'ThreeKingdoms.Officers.released.title': `${officer} released`,
+  'ThreeKingdoms.Officers.released.body': `${nation} has let ${officer} go. They are back with us, and need a post.`,
+  'ThreeKingdoms.Officers.turned.title': `${officer} joins us`,
+  'ThreeKingdoms.Officers.turned.body': `${officer} now serves us.`,
+  'ThreeKingdoms.Officers.turned.title_against': `${officer} has left us`,
+  'ThreeKingdoms.Officers.turned.body_against': `${officer} has gone over to ${nation}.`,
+  'ThreeKingdoms.Officers.refused.title': `${officer} refuses`,
+  'ThreeKingdoms.Officers.refused.body': `${officer} won’t join us. We can ask again next turn.`,
+  'ThreeKingdoms.Alliances.made.title': `Allied with ${nation}`,
+  'ThreeKingdoms.Alliances.made.body': `We are now allied with ${nation}.`,
+  'ThreeKingdoms.Alliances.made.title_others': `${nation} and ${other} are allied`,
+  'ThreeKingdoms.Alliances.made.body_others': `${nation} and ${other} have made an alliance.`,
+  'ThreeKingdoms.Alliances.ended.title': `No longer allied with ${nation}`,
+  'ThreeKingdoms.Alliances.ended.body': `Our alliance with ${nation} is over.`,
+  'ThreeKingdoms.Alliances.betrayed.title': `${nation} has betrayed us`,
+  'ThreeKingdoms.Alliances.betrayed.body': `${nation} has broken our alliance and gone to war with us.`,
+  'ThreeKingdoms.Alliances.betrayed.title_others': `${nation} has betrayed ${other}`,
+  'ThreeKingdoms.Alliances.betrayed.body_others': `${nation} has broken its alliance with ${other} and gone to war.`,
+  'ThreeKingdoms.Alliances.joined.title': `${nation} joins our war`,
+  'ThreeKingdoms.Alliances.joined.body': `${nation} has gone to war with ${other} for us.`,
+  'ThreeKingdoms.Alliances.joined.title_against': `${nation} goes to war with us`,
+  'ThreeKingdoms.Alliances.joined.body_against': `${nation} has gone to war with us for its ally, ${other}.`,
+  'ThreeKingdoms.Alliances.declined.title': `${nation} declines`,
+  'ThreeKingdoms.Alliances.declined.body': `${nation} doesn’t want an alliance with us.`,
+  'ThreeKingdoms.Alliances.asked.title': `An alliance proposed to ${nation}`,
+  'ThreeKingdoms.Alliances.asked.body': `We have asked ${nation} for an alliance, and wait for an answer.`,
+  'ThreeKingdoms.Emperor.taken.title': `${nation} has the Emperor`,
+  'ThreeKingdoms.Emperor.taken.body': `${nation} holds the Emperor in {{city}}, and rules in his name.`,
+  'ThreeKingdoms.Emperor.taken.title_ours': 'We have the Emperor',
+  'ThreeKingdoms.Emperor.taken.body_ours':
+    'The Emperor is ours, in {{city}}. We rule in his name.',
+  'ThreeKingdoms.Emperor.taken.title_lost': 'We have lost the Emperor',
+  'ThreeKingdoms.Emperor.taken.body_lost': `${nation} has taken the Emperor from us, and holds him in {{city}}.`,
+  'ThreeKingdoms.Emperor.moved.title': 'The Emperor has been moved',
+  'ThreeKingdoms.Emperor.moved.body': `${nation} has moved the Emperor to {{city}}.`,
+  'ThreeKingdoms.Emperor.lost.title': 'The Emperor is lost',
+  'ThreeKingdoms.Emperor.lost.body': 'Nobody rules in his name any longer.',
+  'ThreeKingdoms.Supply.cut-off.title_one': '{{count, number}} unit cut off',
+  'ThreeKingdoms.Supply.cut-off.title_other': '{{count, number}} units cut off',
+  'ThreeKingdoms.Supply.cut-off.body_one':
+    'One of our units is out of supply. It can live on what it carries for {{turns, number}} turns, and then it grows weaker.',
+  'ThreeKingdoms.Supply.cut-off.body_other':
+    '{{count, number}} of our units are out of supply. They can live on what they carry for {{turns, number}} turns, and then they grow weaker.',
+  'ThreeKingdoms.Supply.depot-taken.title': 'Depot taken',
+  'ThreeKingdoms.Supply.depot-taken.body': `We have taken a depot from ${nation}, and it now supplies us.`,
+  'ThreeKingdoms.Supply.depot-taken.title_ours': 'Depot lost',
+  'ThreeKingdoms.Supply.depot-taken.body_ours': `${nation} has taken one of our depots.`,
+});

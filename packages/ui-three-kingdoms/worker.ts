@@ -3,6 +3,7 @@ import Attribute from '@civ-clone/core-civilization/Attribute';
 import type { BuildingStyle } from '@civ-clone/ui-worker-client/workerRules';
 import { instance as attributeRegistryInstance } from '@civ-clone/core-civilization/AttributeRegistry';
 import { contribute } from '@civ-clone/ui-worker-client/contributions';
+import { mechanicsContribution } from './mechanics';
 
 /** The tradition the four powers' cities are built in on the 3D map. */
 export const buildingStyle: BuildingStyle = 'eastern';
@@ -17,4 +18,7 @@ export const buildingStyle: BuildingStyle = 'eastern';
 
 // A player's own objectives (core-objective's `objectives` key of their data) are sent to them again whenever they
 //  change: a step of Wei's storyline is done when a city changes hands, which can be in anyone's turn.
-contribute('@civ-clone/ui-three-kingdoms', { playerKeys: ['objectives'] });
+contribute('@civ-clone/ui-three-kingdoms', {
+  ...mechanicsContribution,
+  playerKeys: ['objectives'],
+});

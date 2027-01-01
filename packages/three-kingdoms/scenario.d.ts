@@ -1,14 +1,11 @@
 import { Position, Scenario } from '@civ-clone/core-scenario';
 /** The first year, how many turns a year has, and the year the game ends with. */
-export declare const FIRST_YEAR = 200,
-  TURNS_PER_YEAR = 2,
-  LAST_YEAR = 280;
+export declare const FIRST_YEAR = 200, TURNS_PER_YEAR = 2, LAST_YEAR = 280;
 /**
  * How many citizens a capital opens with, and every other city. A capture takes a citizen from the city, and destroys
  *  a city that has only one: at these sizes a city can change hands twice and still stand.
  */
-export declare const CAPITAL_SIZE = 4,
-  CITY_SIZE = 3;
+export declare const CAPITAL_SIZE = 4, CITY_SIZE = 3;
 /** How many of each opening city's tiles have a road as the game opens. */
 export declare const ROADS_PER_CITY = 3;
 /**
@@ -30,9 +27,9 @@ export declare const WHOLE_MAP_SEEN = false;
  *  other's.
  */
 export declare const HOME_SEEN: {
-  city: number;
-  road: number;
-  fade: number;
+    city: number;
+    road: number;
+    fade: number;
 };
 /**
  * The tiles a power has seen as the game opens, given its opening cities and the tiles of the roads between them.
@@ -46,10 +43,7 @@ export declare const HOME_SEEN: {
  *
  * Sea counts as land does.
  */
-export declare const homeRegion: (
-  cities: Position[],
-  roads?: Position[]
-) => Position[];
+export declare const homeRegion: (cities: Position[], roads?: Position[]) => Position[];
 /**
  * The scenario: four powers on the map of China, each with five cities where they stood, in 200, the year Cao Cao
  *  and Yuan Shao fought for the north at Guandu and Sun Quan succeeded his brother. Wei and Hebei open at war across
@@ -64,8 +58,5 @@ export declare const homeRegion: (
  */
 export declare const scenario: Scenario;
 /** What each power has seen as the game opens, by its civilization: see `homeRegion`. */
-export declare const HOME_REGIONS: Map<
-  typeof import('@civ-clone/core-civilization/Civilization').Civilization,
-  Position[]
->;
+export declare const HOME_REGIONS: Map<typeof import("@civ-clone/core-civilization/Civilization").Civilization, Position[]>;
 export default scenario;
