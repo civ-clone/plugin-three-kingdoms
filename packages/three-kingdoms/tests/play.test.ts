@@ -161,8 +161,8 @@ const SAVE_AFTER = 41,
         expect(player.advances, who).to.eql(
           seat.advances!.map((Advance) => typeNameOf(Advance)).sort()
         );
-        // What it was given, and at most a first turn's taxes.
-        expect(player.gold, who).to.be.within(150, 160);
+        // What it was given, and at most a first turn's taxes: more where there are governors and the Emperor's court.
+        expect(player.gold, who).to.be.within(150, 165);
         expect(
           player.cities.map(({ trade, research, ...city }: any) => city),
           who

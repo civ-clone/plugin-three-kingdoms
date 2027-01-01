@@ -392,7 +392,7 @@ export const scenario: Scenario = {
   ],
   // Everyone has met. In Civilization two who have met with no treaty are at war, so every pair has one.
   relations: [
-    { between: [Wei, Hebei], treaty: 'war' },
+    { between: [Hebei, Wei], treaty: 'war' },
     { between: [Wei, Shu], treaty: 'peace' },
     { between: [Wei, Wu], treaty: 'peace' },
     { between: [Hebei, Shu], treaty: 'peace' },

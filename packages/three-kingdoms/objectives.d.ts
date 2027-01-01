@@ -2,43 +2,38 @@ import { ObjectiveDefinition } from '@civ-clone/core-objective';
 import { Seat } from '@civ-clone/core-scenario';
 import Game from '@civ-clone/core-game/Game';
 /** The group each power's storyline is assigned by, and what each of its ids begins with. */
-export declare const WEI_GROUP = 'three-kingdoms-wei',
-  HEBEI_GROUP = 'three-kingdoms-hebei',
-  SHU_GROUP = 'three-kingdoms-shu',
-  WU_GROUP = 'three-kingdoms-wu';
+export declare const WEI_GROUP = "three-kingdoms-wei", HEBEI_GROUP = "three-kingdoms-hebei", SHU_GROUP = "three-kingdoms-shu", WU_GROUP = "three-kingdoms-wu";
 /** The ids of the rules the storylines add. */
 export declare const OBJECTIVE_RULES: {
-  assign: string;
-  cityCreated: string;
-  cityDestroyed: string;
-  cityCaptured: string;
-  cityTransferred: string;
+    assign: string;
+    cityCreated: string;
+    cityDestroyed: string;
+    cityCaptured: string;
+    cityTransferred: string;
 };
 /** One step of a storyline, before its cities are in a game: what it asks, and what it gives. */
 export type Step = {
-  id: string;
-  gold: number;
-} & (
-  | {
-      /** The power whose opening cities the step names. */
-      of: Seat['civilization'];
-      /** Their names as the scenario opens them: all of that power's, if not given. */
-      cities?: string[];
-      /** Whether every one of them is wanted (`all`), or any one (`any`). */
-      need: 'all' | 'any';
-      /** The year the step waits for, if it waits for one. */
-      year?: number;
-    }
-  /** How many cities the player is to have, wherever they are. */
-  | {
-      own: number;
-    }
-  /** How many of one of the scenario's units the player is to have at once, by its class's name. */
-  | {
-      unit: 'Crossbowman' | 'TowerShip';
-      count: number;
-    }
-);
+    id: string;
+    gold: number;
+} & ({
+    /** The power whose opening cities the step names. */
+    of: Seat['civilization'];
+    /** Their names as the scenario opens them: all of that power's, if not given. */
+    cities?: string[];
+    /** Whether every one of them is wanted (`all`), or any one (`any`). */
+    need: 'all' | 'any';
+    /** The year the step waits for, if it waits for one. */
+    year?: number;
+}
+/** How many cities the player is to have, wherever they are. */
+ | {
+    own: number;
+}
+/** How many of one of the scenario's units the player is to have at once, by its class's name. */
+ | {
+    unit: 'Crossbowman' | 'TowerShip';
+    count: number;
+});
 /**
  * Wei's storyline, from the history of 200 to 208: five steps, each open once the one before is done. Its title and
  *  its story are the UI package's, by its id (`Objectives.<id>.title`, `.story` and `.completed`).
@@ -108,9 +103,9 @@ export declare const SHU_STEPS: Step[];
 export declare const WU_STEPS: Step[];
 /** A power's storyline: whose player is set it, the group it is assigned by, and its steps in order. */
 export type Storyline = {
-  civilization: Seat['civilization'];
-  group: string;
-  steps: Step[];
+    civilization: Seat['civilization'];
+    group: string;
+    steps: Step[];
 };
 /** Every storyline: one for each of the four powers. */
 export declare const STORYLINES: Storyline[];
@@ -125,10 +120,7 @@ export declare const STORYLINES: Storyline[];
  *  answer is a game's own: the same city has another id in another new game, and the same id after a save and a
  *  load.
  */
-export declare const storyObjectives: (
-  game: Game,
-  { group, steps }: Storyline
-) => ObjectiveDefinition[] | null;
+export declare const storyObjectives: (game: Game, { group, steps }: Storyline) => ObjectiveDefinition[] | null;
 /**
  * Defines the storylines in `game`, from the cities that are in it, and says whether it did. It is called once the
  *  opening is placed in a new game, and again once a save has been loaded: a save holds each player's records and
