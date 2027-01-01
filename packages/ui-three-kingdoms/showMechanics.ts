@@ -116,8 +116,8 @@ const tokensIn = (city: unknown): string[] => (city as ToldCity).tokens ?? [];
 /** The note an action asks the player to answer, as it's sent with it. */
 type SentNote = {
   kind: ReturnType<AllianceNote['kind']>;
-  from: { civilization: { _: string } };
-  against: { civilization: { _: string } } | null;
+  fromCivilization: string;
+  againstCivilization: string | null;
 };
 
 // Where each group of the scenario's notices leads, by the start of its key.
@@ -181,16 +181,17 @@ export const showMechanics = (scope: GameScope): void => {
     leavesQueueOnceOpened: true,
     holdsAutoEndTurn: true,
     title: ({ value }) => {
-      const { against, from, kind } = value as unknown as SentNote;
+      const { againstCivilization, fromCivilization, kind } =
+        value as unknown as SentNote;
 
       return say(`alliances.${kind}`, {
-        against: against ? nationName(against.civilization._) : '',
-        them: nationName(from.civilization._),
+        against: againstCivilization ? nationName(againstCivilization) : '',
+        them: nationName(fromCivilization),
       });
     },
     activate: ({ value }, { transport }) =>
       void openPower(
-        (value as unknown as SentNote).from.civilization._,
+        (value as unknown as SentNote).fromCivilization,
         transport
       ),
   });
