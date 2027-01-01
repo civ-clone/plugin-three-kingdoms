@@ -97,6 +97,9 @@ const answers: Answers = {
   }),
 };
 
+const citiesOf = (player: Player | null): City[] =>
+  player === null ? [] : game.cities.getByPlayer(player);
+
 // A commander's army is stronger on their tile and on each beside it.
 const round = (...tiles: Tile[]): Tile[] => [
   ...new Set(tiles.flatMap((tile) => [tile, ...tile.getNeighbours()])),
@@ -140,20 +143,14 @@ const changes: TileChanges[] = [
     (viewer, player: Player, tiles: Tile[]): Tile[] =>
       viewer.knowsAs(player) ? tiles : [],
   ],
-  // Where it was isn't told, but it was with the same player.
+  // Where it was isn't told, but it was with whoever holds it, or whoever did.
   ...['held-token:moved', 'held-token:taken'].map(
     (event): TileChanges => [
       event,
-      (viewer, held: HeldToken): Tile[] => {
-        const holder = held.player();
-
-        return holder === null
-          ? []
-          : game.cities
-              .getByPlayer(holder)
-              .map((city) => city.tile())
-              .filter((tile) => viewer.seen(tile.x(), tile.y()));
-      },
+      (viewer, held: HeldToken, before: Player | null = null): Tile[] =>
+        [...citiesOf(held.player()), ...citiesOf(before)]
+          .map((city) => city.tile())
+          .filter((tile) => viewer.seen(tile.x(), tile.y())),
       { ours: true },
     ]
   ),
@@ -161,9 +158,6 @@ const changes: TileChanges[] = [
 
 const notice = (key: string, data: { [key: string]: unknown }): Notification =>
   new Notification(`ThreeKingdoms.${key}`, data, true);
-
-const citiesOf = (player: Player | null): City[] =>
-  player === null ? [] : game.cities.getByPlayer(player);
 
 const tokensIn = (city: City): string[] =>
   tokens
