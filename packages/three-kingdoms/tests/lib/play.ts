@@ -218,6 +218,10 @@ const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
     ROAD_ON_RIVER,
   } = require('../../registerContent');
 
+// The engine rolls its own dice, seeded from the clock as it is loaded. A game loaded from a save goes on with that
+//  game's.
+defaultGame.rng.restore(Number(process.env.THREE_KINGDOMS_SEED ?? 1) >>> 0, 0);
+
 const game = defaultGame,
   named = (value: unknown): string =>
     value ? typeNameOf((value as object).constructor) : '',

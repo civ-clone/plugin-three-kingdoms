@@ -9,6 +9,8 @@ const registerCivilizations_1 = __importDefault(require("./registerCivilizations
 const registerContent_1 = __importDefault(require("./registerContent"));
 const registerGlue_1 = __importDefault(require("./registerGlue"));
 const landmarks_1 = __importDefault(require("./landmarks"));
+const registerOfficers_1 = __importDefault(require("./registerOfficers"));
+const registerSupply_1 = __importDefault(require("./registerSupply"));
 const objectives_1 = __importDefault(require("./objectives"));
 const registered = new WeakSet();
 /**
@@ -24,6 +26,10 @@ const register = (game = defaultGame_1.defaultGame) => {
     (0, registerCivilizations_1.default)(game);
     (0, registerContent_1.default)(game);
     (0, registerGlue_1.default)(game);
+    if (process.env.NO_OFFICERS === undefined)
+        (0, registerOfficers_1.default)(game);
+    if (process.env.NO_SUPPLY === undefined)
+        (0, registerSupply_1.default)(game);
     (0, objectives_1.default)(game);
     (0, landmarks_1.default)(game);
 };

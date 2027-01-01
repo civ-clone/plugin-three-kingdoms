@@ -4,6 +4,8 @@ import registerCivilizations from './registerCivilizations';
 import registerContent from './registerContent';
 import registerGlue from './registerGlue';
 import registerLandmarks from './landmarks';
+import registerOfficers from './registerOfficers';
+import registerSupply from './registerSupply';
 import registerStory from './objectives';
 
 const registered = new WeakSet<Game>();
@@ -23,6 +25,8 @@ export const register = (game: Game = defaultGame): void => {
   registerCivilizations(game);
   registerContent(game);
   registerGlue(game);
+  if (process.env.NO_OFFICERS === undefined) registerOfficers(game);
+  if (process.env.NO_SUPPLY === undefined) registerSupply(game);
   registerStory(game);
   registerLandmarks(game);
 };
