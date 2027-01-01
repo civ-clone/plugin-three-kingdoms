@@ -149,7 +149,6 @@ const skillLines = (
 const notNow = (give: GiveOrder): ShownLine[] =>
   give === null ? [{ kind: 'text', text: say('not-now') }] : [];
 
-/** One of the player's own. */
 // Several units of one kind in one place, with nobody in charge, are one choice: nothing tells them apart.
 const distinct = (posts: ReportedChoice[]): ReportedChoice[] => {
   const shown = new Set<string>();
@@ -161,6 +160,7 @@ const distinct = (posts: ReportedChoice[]): ReportedChoice[] => {
   });
 };
 
+/** One of the player's own. */
 export const ownOfficerLines = (
   officer: ReportedOfficer,
   report: Report,

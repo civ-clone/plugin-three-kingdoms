@@ -337,8 +337,15 @@ export const mechanicsContribution: Contribution = {
               (war) =>
                 war.from() === player &&
                 war.to() === enemy &&
-                war.against() !== null
-            ))
+                war.against() !== null &&
+                // One since made up was another.
+                war.turn() === game.turn.value()
+            ) ||
+          // Called on, and gone to war without answering.
+          alliances
+            .notes()
+            .of('call')
+            .some((call) => call.to() === enemy && call.against() === player))
       );
     },
   ],
@@ -359,11 +366,11 @@ export const mechanicsContribution: Contribution = {
           : null;
       },
     ],
-    // Their lord is beaten, and whoever did it holds them. Any they held already are no news.
+    // Their lord is beaten, and whoever did it holds them: those held already are no news.
     [
       'officer:lordless',
-      (ctx, officer: Officer, captor: Player | null) =>
-        captor !== null && ctx.view.owns(captor)
+      (ctx, officer: Officer, captor: Player | null, before: Player | null) =>
+        captor !== null && captor !== before && ctx.view.owns(captor)
           ? notice('Officers.lordless', { officer: officer.officer() })
           : null,
     ],
