@@ -15,7 +15,7 @@
     "workspace": "node tools/write-workspace.js"
   },
   "devDependencies": {
-    "@civ-clone/base-alliance": "file:/private/tmp/claude-501/s/869800558234/scratchpad/pack/civ-clone-base-alliance-0.1.1.tgz",
+    "@civ-clone/base-alliance": "^0.1.1",
     "@civ-clone/base-civilization-barbarian": "^0.1.1",
     "@civ-clone/base-diplomacy": "^0.1.15",
     "@civ-clone/base-diplomacy-interaction-contact": "^0.1.3",
