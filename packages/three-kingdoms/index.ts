@@ -1,8 +1,8 @@
-import register from './register';
+import register, { mechanicsOf } from './register';
 
 // The plugin loader imports this for its side effects, after Civilization's rules: everything goes into the default
 //  game.
 register();
 
-export { register };
+export { mechanicsOf, register };
 export default register;

@@ -154,7 +154,8 @@ describe('three-kingdoms: the description', (): void => {
     );
 
     expect(treaties).to.have.members([
-      'Wei-Hebei: war',
+      // Yuan Shao marched on Cao Cao: whoever starts a war has no allies come to help.
+      'Hebei-Wei: war',
       'Wei-Shu: peace',
       'Wei-Wu: peace',
       'Hebei-Shu: peace',

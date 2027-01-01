@@ -21,6 +21,11 @@ import civ2Lancer from './art/civ2/lancer.png';
 import civ2Migrants from './art/civ2/migrants.png';
 import civ2TowerShip from './art/civ2/towership.png';
 import crossbowman from './art/crossbowman.png';
+import depot from './art/depot.png';
+import hexDepot from './art/hex/depot.png';
+import isoDepot from './art/iso/depot.png';
+import civ1Depot from './art/civ1/depot.png';
+import civ2Depot from './art/civ2/depot.png';
 import halberdier from './art/halberdier.png';
 import hexCrossbowman from './art/hex/crossbowman.png';
 import hexHalberdier from './art/hex/halberdier.png';
@@ -36,6 +41,7 @@ import lancer from './art/lancer.png';
 import { landmarkLooks } from '@civ-clone/ui-map/lib/landmarkLooks';
 import migrants from './art/migrants.png';
 import { storyStyles as ownStoryStyles } from './stories';
+import { showMechanics } from './showMechanics';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { storyStyles } from '@civ-clone/ui-client/lib/stories';
 import towerShip from './art/towership.png';
@@ -95,6 +101,15 @@ const importedArt: { [pack: string]: { [sprite: string]: string } } = {
   },
 };
 
+// A depot's picture on its tile, a tile's size in each pack (`tools/drawDepot.js`).
+const depotArt: { [pack: string]: string } = {
+  'civ1-pixelart': depot,
+  'hex-pixelart': hexDepot,
+  'iso-pixelart': isoDepot,
+  civ1: civ1Depot,
+  civ2: civ2Depot,
+};
+
 // Where Civilization II's shield, in the owner's colour, goes on each of its units: beside the figure, where the
 //  picture is clear (behind the soldiers, the horse and the ship, and in front of the Migrants, whose cart is behind
 //  them), and far enough in for the second shield of a stack behind it.
@@ -109,8 +124,10 @@ const civ2Anchors = {
 // The scenario's page part, started with each game that has it. Its units have pictures of their own on the 2D maps, in
 //  each pixel-art pack and in Civilization's and Civilization II's imported sets, and its two buildings have theirs in
 //  the city screen. On a pack that has none of them, a unit is a disc in its player's colours with its initial. On the
-//  3D map each is drawn from built-in parts (`looks.ts`) wherever the model set has no model of its own for it.
+//  3D map each is drawn from built-in parts (`looks.ts`) wherever the model set has no model of its own for it. Its
+//  officers, alliances, supply lines and Emperor have windows and marks of their own (`showMechanics.ts`).
 export default (scope: GameScope): void => {
+  showMechanics(scope);
   Object.entries(ownUnitLooks).forEach(([unit, look]) =>
     scope.register(unitLooks, unit, look)
   );
@@ -133,6 +150,12 @@ export default (scope: GameScope): void => {
     scope.register(pluginArt, `three-kingdoms-${pack}`, {
       packs: [pack],
       sprites,
+    })
+  );
+  Object.entries(depotArt).forEach(([pack, picture]) =>
+    scope.register(pluginArt, `three-kingdoms-depot-${pack}`, {
+      packs: [pack],
+      sprites: { 'improvements/depot': picture },
     })
   );
   scope.register(pluginArt, 'three-kingdoms-civ1', {

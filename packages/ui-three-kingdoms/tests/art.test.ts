@@ -314,10 +314,11 @@ describe('ui-three-kingdoms: how the pictures are registered', (): void => {
       ...page.matchAll(/scope\.register\(\s*pluginArt,\s*([^,]+),/g),
     ].map(([, id]) => id.trim());
 
-    // The buildings', each pixel-art pack's (one call, an id a pack), and each imported set's.
+    // The buildings', each pixel-art pack's (one call, an id a pack), a depot's in each pack, and each imported set's.
     expect(ids).to.deep.equal([
       "'three-kingdoms-buildings'",
       '`three-kingdoms-${pack}`',
+      '`three-kingdoms-depot-${pack}`',
       "'three-kingdoms-civ1'",
       "'three-kingdoms-civ2'",
     ]);
@@ -328,7 +329,7 @@ describe('ui-three-kingdoms: how the pictures are registered', (): void => {
       list.trim()
     );
 
-    expect(named).to.have.length(4);
+    expect(named).to.have.length(5);
 
     named
       // One registration is made for each pack of `art`, whose keys are checked above.

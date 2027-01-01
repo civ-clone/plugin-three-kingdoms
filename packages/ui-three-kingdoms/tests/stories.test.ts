@@ -82,7 +82,8 @@ describe('ui-three-kingdoms: how the storylines are told', (): void => {
   });
 
   it('is registered by the page, each style as it is here', (): void => {
-    // The renderer's packages aren't installed here, so each registry the page reaches for is only a name.
+    // The renderer's packages aren't installed here, so each registry the page reaches for is only a name, and each
+    //  function it calls as it starts does nothing.
     const loader = require('module') as {
         _load: (request: string, ...rest: unknown[]) => unknown;
       },
@@ -94,7 +95,19 @@ describe('ui-three-kingdoms: how the storylines are told', (): void => {
     };
     loader._load = (request, ...rest) =>
       request.startsWith('@civ-clone/ui-')
-        ? new Proxy({}, { get: (_, name) => `${request} ${String(name)}` })
+        ? new Proxy(
+            {},
+            {
+              get: (_, name) =>
+                [
+                  'registerReport',
+                  'registerPlayerAction',
+                  'improvementIcon',
+                ].includes(String(name))
+                  ? (): void => undefined
+                  : `${request} ${String(name)}`,
+            }
+          )
         : load(request, ...rest);
 
     try {
