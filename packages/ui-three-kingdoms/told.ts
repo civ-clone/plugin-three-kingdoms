@@ -1,6 +1,7 @@
 import type { OfficerReport, ReportedChoice } from '@civ-clone/base-officer';
 import type { ReportedPower } from '@civ-clone/base-alliance';
 import type { ReportedToken } from '@civ-clone/base-held-token';
+import type { WhyCutOff } from '@civ-clone/base-supply';
 
 // What the worker part answers the page part's questions with, each by the name it is asked under. Types alone, so that
 //  the page's script takes none of the game's rules in.
@@ -35,7 +36,26 @@ export type ToldUnit = {
   /** Who that is, by id. */
   commander?: string | null;
   /** For how many turns it has been cut off, and how much weaker that makes it, as a share. */
-  cutOff?: { turns: number; weaker: number } | null;
+  cutOff?: { turns: number; weaker: number; why: ToldWhyCutOff } | null;
+};
+
+/** One of the eight ways of the compass. */
+export type Way = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw';
+
+/** Where something is from a unit: how many tiles off, and which way, where the map's grid has one. */
+export type Off = { tiles: number; way: Way | null };
+
+/** Why a unit is cut off as things are now, and what would bring it back into supply. */
+export type ToldWhyCutOff = {
+  /** As base-supply has it (`WhyCutOff`), or `fed` where supply comes again and it is only to be counted, or `sea`. */
+  reason: WhyCutOff['reason'] | 'fed' | 'sea';
+  /** The nearest enemy in the way whose tile the player has seen, or null where they've seen none of them. */
+  enemy: (Off & { civilization: string; city: string | null }) | null;
+  /** How many more enemies there are in the way. */
+  more: number;
+  /** Where supply comes nearest, and where a depot would bring it. */
+  nearest: Off | null;
+  depot: Off | null;
 };
 
 export type ToldCity = {

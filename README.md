@@ -311,7 +311,7 @@ makes of them, and `mechanicsOf(game)` is what `ui-three-kingdoms` reads them fr
 - **The Emperor** opens in Xuchang. His city makes half as much gold and research again, the officers of whoever holds him
   grow a little more loyal each turn, and he can be moved every 5 turns.
 - **A person** has Officers, Alliances and Emperor windows, a governor in the city screen, a banner on a commander's unit and a
-  mark on one that is cut off, and the supply lines with the tile icons (V). An army builds a depot with Shift+G, drawn by
+  mark on one that is cut off (its card says why, and what to do about it, from `whyCutOff.ts` and `supplyHints.ts`), and the supply lines with the tile icons (V). An army builds a depot with Shift+G, drawn by
   `drawDepot.js`.
 - **A save made before these** loads with no officers and no Emperor, and plays on without them.
 
