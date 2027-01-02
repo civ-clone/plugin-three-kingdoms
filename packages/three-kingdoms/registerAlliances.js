@@ -12,8 +12,9 @@ const isHuman_1 = __importDefault(require("@civ-clone/civ1-difficulty/isHuman"))
 /** What going to war with an ally costs in the loyalty of everyone who serves whoever did it. */
 exports.BETRAYAL = -15;
 /** The scenario's alliances: base-alliance's rules, with officers who think less of a lord who breaks his word. */
-const registerAlliances = (game, officers) => {
+const registerAlliances = (game, officers, options = {}) => {
     const alliances = new base_alliance_1.Alliances(game, (0, registerGlue_1.diplomacyDependencies)(game), {
+        ...options,
         automatic: (player) => !(0, isHuman_1.default)(player, game.clients),
         mayAlly: (player) => !(0, isBarbarian_1.default)(player),
     });

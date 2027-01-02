@@ -1,6 +1,13 @@
 import { Hebei, Shu, Wei, Wu } from './Civilizations';
 import Civilization from '@civ-clone/core-civilization/Civilization';
 import { OfficerDefinition } from '@civ-clone/base-officer';
+import { Position } from '@civ-clone/core-scenario';
+
+/** An officer, and the tile they open at their post on: its city, or a unit there. Without one they go where they'd do best. */
+export type PlacedOfficer = OfficerDefinition & { at?: Position };
+
+/** Who serves each power as a game opens. */
+export type OfficerRoster = readonly [typeof Civilization, PlacedOfficer[]][];
 
 // [id, command, governance, guile, loyalty]. The skills are my own reading of each one's record, out of 10: first
 //  guesses. Those who in the event changed sides within a few years open the least loyal.

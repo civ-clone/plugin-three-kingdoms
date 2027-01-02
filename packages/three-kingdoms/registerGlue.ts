@@ -1,6 +1,9 @@
 import {
   ScenarioError,
+  Position,
+  Scenario,
   ScenarioGlue,
+  Seat,
   Treaty,
   endRefused,
   placeOpening,
@@ -33,7 +36,7 @@ import Seated from '@civ-clone/civ1-player/Rules/Seated';
 import Tile from '@civ-clone/core-world/Tile';
 import World from '@civ-clone/core-world/World';
 import makeContact from '@civ-clone/base-diplomacy-interaction-contact/makeContact';
-import scenario, { HOME_REGIONS, WHOLE_MAP_SEEN } from './scenario';
+import chinaScenario, { HOME_REGIONS, WHOLE_MAP_SEEN } from './scenario';
 
 /**
  * The rules of Civilization's that the scenario switches off, by id. `disableById` throws for an id that isn't
@@ -87,18 +90,37 @@ export const diplomacyDependencies = (game: Game): Dependencies => ({
 /** The id of the rule that places the opening position. */
 export const OPENING_RULE = 'three-kingdoms:players/seated/opening';
 
+/** Where and when a game is played, and what its rules leave out of Civilization's. */
+export type Opening = {
+  scenario: Scenario;
+  /** What each power has seen as the game opens, by its civilization, or `null` when everyone has seen it all. */
+  seen: Map<Seat['civilization'], Position[]> | null;
+  /** The rules of Civilization's that are switched off, by id. */
+  switchedOff: readonly string[];
+};
+
+/** China in 200: the whole country, from `scenario`. */
+export const CHINA_OPENING: Opening = {
+  scenario: chinaScenario,
+  seen: WHOLE_MAP_SEEN ? null : HOME_REGIONS,
+  switchedOff: SWITCHED_OFF,
+};
+
 /**
  * The scenario tied to Civilization's rules: its map, start tiles and calendar (core-scenario's rules), Civilization's
  *  random start switched off, and the opening position placed once everyone is seated.
  *
  * A bad description throws here, as the plugin loads.
  */
-export const registerGlue = (game: Game): void => {
+export const registerGlue = (
+  game: Game,
+  { scenario, seen, switchedOff }: Opening = CHINA_OPENING
+): void => {
   const rules = game.rules;
 
   rules.register(...scenarioRules(scenario, game));
 
-  SWITCHED_OFF.forEach((id) => rules.disableById(id));
+  switchedOff.forEach((id) => rules.disableById(id));
 
   const diplomacy = (): Dependencies => diplomacyDependencies(game),
     glue: ScenarioGlue = {
@@ -124,8 +146,8 @@ export const registerGlue = (game: Game): void => {
         try {
           placeOpening(scenario, game, world, players, glue);
 
-          // What everyone opens having seen, as a unit's sight would show it: the whole map (`WHOLE_MAP_SEEN`), or
-          //  each power's own country (`HOME_REGIONS`), a neighbour's city included where it stands near enough.
+          // What everyone opens having seen, as a unit's sight would show it: the whole map, or each power's own
+          //  country, a neighbour's city included where it stands near enough.
           players.forEach((player: Player): void => {
             const [playerWorld] = game.playerWorlds.getBy('player', player),
               seat = seatOf(scenario, player);
@@ -135,9 +157,9 @@ export const registerGlue = (game: Game): void => {
             }
 
             const unseen = (
-              WHOLE_MAP_SEEN
+              seen === null
                 ? world.entries()
-                : (HOME_REGIONS.get(seat.civilization) ?? []).map(
+                : (seen.get(seat.civilization) ?? []).map(
                     ({ x, y }): Tile => world.get(x, y)
                   )
             ).filter((tile: Tile): boolean => !playerWorld.includes(tile));

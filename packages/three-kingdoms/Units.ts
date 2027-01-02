@@ -1,4 +1,6 @@
 import Fortifiable from '@civ-clone/base-unit-type-fortifiable/Fortifiable';
+import Land from '@civ-clone/base-unit-type-land/Land';
+import Naval from '@civ-clone/base-unit-type-naval/Naval';
 import NavalTransport from '@civ-clone/base-unit-type-naval-transport/NavalTransport';
 import Worker from '@civ-clone/base-unit-type-worker/Worker';
 
@@ -20,3 +22,9 @@ export class Lancer extends Fortifiable {}
 
 /** A tower ship, the decked warship of the great rivers: it carries troops. */
 export class TowerShip extends NavalTransport {}
+
+/** People on the road with what they can carry: they fight nobody, and are safe once they come to a city of their own. */
+export class Refugees extends Land {}
+
+/** A boat piled with reeds and oil, to be set alight and sent at ships at anchor. */
+export class FireBoat extends Naval {}

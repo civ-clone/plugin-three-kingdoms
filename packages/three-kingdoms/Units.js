@@ -3,8 +3,10 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.TowerShip = exports.Lancer = exports.Crossbowman = exports.Halberdier = exports.Migrants = void 0;
+exports.FireBoat = exports.Refugees = exports.TowerShip = exports.Lancer = exports.Crossbowman = exports.Halberdier = exports.Migrants = void 0;
 const Fortifiable_1 = __importDefault(require("@civ-clone/base-unit-type-fortifiable/Fortifiable"));
+const Land_1 = __importDefault(require("@civ-clone/base-unit-type-land/Land"));
+const Naval_1 = __importDefault(require("@civ-clone/base-unit-type-naval/Naval"));
 const NavalTransport_1 = __importDefault(require("@civ-clone/base-unit-type-naval-transport/NavalTransport"));
 const Worker_1 = __importDefault(require("@civ-clone/base-unit-type-worker/Worker"));
 // The scenario's own units. Class names are what saves, sprites and translations go by, so none is a name another
@@ -30,4 +32,12 @@ exports.Lancer = Lancer;
 class TowerShip extends NavalTransport_1.default {
 }
 exports.TowerShip = TowerShip;
+/** People on the road with what they can carry: they fight nobody, and are safe once they come to a city of their own. */
+class Refugees extends Land_1.default {
+}
+exports.Refugees = Refugees;
+/** A boat piled with reeds and oil, to be set alight and sent at ships at anchor. */
+class FireBoat extends Naval_1.default {
+}
+exports.FireBoat = FireBoat;
 //# sourceMappingURL=Units.js.map

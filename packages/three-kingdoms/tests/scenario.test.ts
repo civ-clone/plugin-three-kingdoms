@@ -78,7 +78,10 @@ describe('three-kingdoms: the description', (): void => {
   it('is declared to the host as it is: the same seats in the same order, and the same grid', (): void => {
     // What the host's Scenarios menu reads, before any of this package is loaded.
     const declared = JSON.parse(
-      readFileSync(resolve(__dirname, '../package.json'), 'utf8')
+      readFileSync(
+        resolve(__dirname, '../../setting-china/package.json'),
+        'utf8'
+      )
     )['civ-clone'].set;
 
     expect(declared.id).to.equal(scenario.id);

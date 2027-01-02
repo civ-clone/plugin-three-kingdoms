@@ -69,7 +69,7 @@ const [mode, file, turnsAsked] = process.argv.slice(2),
     '@civ-clone/simple-ai-client',
     '@civ-clone/simple-world-generator',
     '@civ-clone/simple-world-path',
-    '@civ-clone/three-kingdoms',
+    '@civ-clone/three-kingdoms-china',
   ];
 
 // What web-renderer leaves out of every set (`civ-clone.excludes`): tools that are reached through dependencies.

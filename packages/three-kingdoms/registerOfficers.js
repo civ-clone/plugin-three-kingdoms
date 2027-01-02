@@ -17,7 +17,7 @@ const isHuman_1 = __importDefault(require("@civ-clone/civ1-difficulty/isHuman"))
 /** The id of the rule that brings everyone's officers in, once the opening position is placed. */
 exports.OFFICERS_RULE = 'three-kingdoms:players/seated/officers';
 /** The scenario's officers: base-officer's rules with the scenario's people, its money and its capitals. */
-const registerOfficers = (game) => {
+const registerOfficers = (game, roster = officerRoster_1.OFFICERS) => {
     const officers = new base_officer_1.Officers(game, {
         governs: [Yields_1.Production, Yields_3.Gold, Yields_2.Research],
         isCapital: (city) => game.cityImprovements
@@ -40,9 +40,20 @@ const registerOfficers = (game) => {
     game.classes.register(base_officer_1.Officer);
     game.rules.register(...(0, base_officer_1.officerRules)(game, officers, 'three-kingdoms'), new Seated_1.default(exports.OFFICERS_RULE, new Low_1.default(), new Effect_1.default((world, players) => players.forEach((player) => {
         var _a;
-        const [, people = []] = (_a = officerRoster_1.OFFICERS.find(([CivilizationType]) => player.civilization() instanceof CivilizationType)) !== null && _a !== void 0 ? _a : [];
-        people.forEach((definition) => {
-            officers.add(definition, player);
+        const [, people = []] = (_a = roster.find(([CivilizationType]) => player.civilization() instanceof CivilizationType)) !== null && _a !== void 0 ? _a : [];
+        people.forEach(({ at, ...definition }) => {
+            const officer = officers.add(definition, player), city = at === undefined
+                ? null
+                : game.cities.getByTile(world.get(at.x, at.y)), [unit] = at === undefined || city !== null
+                ? []
+                : game.units
+                    .getByTile(world.get(at.x, at.y))
+                    .filter((other) => other.player() === player &&
+                    officers.inCharge(other) === null), post = city !== null && city !== void 0 ? city : unit;
+            // Straight to their post, as the story has them there: nobody is sent to the field from nowhere in play.
+            if (post !== undefined && post.player() === player) {
+                officer.setPost(post);
+            }
         });
         // Each where they'd do best, for a person as for a computer player: a person moves them from there.
         officers.manage(player);

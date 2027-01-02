@@ -1,5 +1,6 @@
 import {
   AllianceNote,
+  AllianceOptions,
   Alliances,
   Betrayed,
   allianceRules,
@@ -18,9 +19,11 @@ export const BETRAYAL = -15;
 /** The scenario's alliances: base-alliance's rules, with officers who think less of a lord who breaks his word. */
 export const registerAlliances = (
   game: Game,
-  officers: Officers
+  officers: Officers,
+  options: Pick<AllianceOptions, 'numbers' | 'willing'> = {}
 ): Alliances => {
   const alliances = new Alliances(game, diplomacyDependencies(game), {
+    ...options,
     automatic: (player: Player): boolean => !isHuman(player, game.clients),
     mayAlly: (player: Player): boolean => !isBarbarian(player),
   });

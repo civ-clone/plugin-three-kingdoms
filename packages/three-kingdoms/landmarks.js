@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerLandmarks = exports.defineMapLandmarks = exports.LANDMARKS = exports.LANDMARK_KINDS = exports.LANDMARK_RULES = exports.LANDMARK_PREFIX = void 0;
+exports.registerLandmarks = exports.defineMapLandmarks = exports.CHINA_LANDMARKS = exports.LANDMARKS = exports.landmarksOf = exports.LANDMARK_KINDS = exports.LANDMARK_RULES = exports.LANDMARK_PREFIX = void 0;
 const core_landmark_1 = require("@civ-clone/core-landmark");
 const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
 const landmarkData_1 = __importDefault(require("./landmarkData"));
@@ -23,20 +23,13 @@ exports.LANDMARK_KINDS = [
     'plateau',
     'plain',
     'basin',
+    'marsh',
     'lake',
     'sea',
     'gulf',
 ];
-/**
- * The map's landmarks: its great rivers, ranges, plateaus, plains, basins, lakes and seas, each an id, a kind and
- *  the tiles it covers. `tools/make-map.js` works the tiles out from the map it makes (`landmarkData.ts`, which is
- *  committed and not edited by hand), and `tools/china.js` says what each is made of.
- *
- * They have no names here: `ui-three-kingdoms` words each by its id (`Landmarks.<id>.name`).
- *
- * A tile can be in several: the tiles where the Yellow River crosses the North China Plain are in both.
- */
-exports.LANDMARKS = landmarkData_1.default.map(({ id, kind, tiles }) => ({
+/** Landmarks as `tools/make-map.js` writes them, as core-landmark takes them. */
+const landmarksOf = (data) => data.map(({ id, kind, tiles }) => ({
     id,
     kind,
     tiles: tiles
@@ -47,6 +40,25 @@ exports.LANDMARKS = landmarkData_1.default.map(({ id, kind, tiles }) => ({
         return { x: x, y: y };
     }),
 }));
+exports.landmarksOf = landmarksOf;
+/**
+ * The map's landmarks: its great rivers, ranges, plateaus, plains, basins, lakes and seas, each an id, a kind and
+ *  the tiles it covers. `tools/make-map.js` works the tiles out from the map it makes (`landmarkData.ts`, which is
+ *  committed and not edited by hand), and `tools/china.js` says what each is made of.
+ *
+ * They have no names here: `ui-three-kingdoms` words each by its id (`Landmarks.<id>.name`).
+ *
+ * A tile can be in several: the tiles where the Yellow River crosses the North China Plain are in both.
+ */
+exports.LANDMARKS = (0, exports.landmarksOf)(landmarkData_1.default);
+/** China's. */
+exports.CHINA_LANDMARKS = {
+    landmarks: exports.LANDMARKS,
+    width: map_1.default.width,
+    height: map_1.default.height,
+};
+// Which a game has, of those the landmarks were added to.
+const landmarksIn = new WeakMap();
 /**
  * Defines the map's landmarks in `game`. It is called once everyone is seated in a new game, and again once a save
  *  has been loaded: core-landmark saves nothing, as a scenario's landmarks are the same every time. Calling it again
@@ -55,7 +67,11 @@ exports.LANDMARKS = landmarkData_1.default.map(({ id, kind, tiles }) => ({
  * A host that loads a save into a game the plugin was never added to (`register`) calls this itself, with that
  *  game, after hydrating.
  */
-const defineMapLandmarks = (game) => (0, core_landmark_1.defineLandmarks)(game, exports.LANDMARKS, { width: map_1.default.width, height: map_1.default.height });
+const defineMapLandmarks = (game) => {
+    var _a;
+    const { landmarks, width, height } = (_a = landmarksIn.get(game)) !== null && _a !== void 0 ? _a : exports.CHINA_LANDMARKS;
+    (0, core_landmark_1.defineLandmarks)(game, landmarks, { width, height });
+};
 exports.defineMapLandmarks = defineMapLandmarks;
 // The games the landmarks were added to, held weakly, for the rule and the listener to find the one they are for.
 let games = [];
@@ -83,7 +99,8 @@ const gameOf = (players) => {
  *  them in every game of that engine's that has players by then, of those this was called with: call it with such
  *  a game too, as `register` does.
  */
-const registerLandmarks = (game) => {
+const registerLandmarks = (game, landmarks = exports.CHINA_LANDMARKS) => {
+    landmarksIn.set(game, landmarks);
     // This game, once, and without those that are gone.
     games = [
         ...games.filter((held) => {

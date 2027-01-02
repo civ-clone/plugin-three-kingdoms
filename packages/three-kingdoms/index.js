@@ -32,13 +32,26 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.register = exports.mechanicsOf = void 0;
+exports.register = exports.mechanicsOf = exports.settingOf = exports.settings = void 0;
 const register_1 = __importStar(require("./register"));
 exports.register = register_1.default;
 Object.defineProperty(exports, "mechanicsOf", { enumerable: true, get: function () { return register_1.mechanicsOf; } });
-// The plugin loader imports this for its side effects, after Civilization's rules: everything goes into the default
-//  game.
-(0, register_1.default)();
+const setting_1 = __importDefault(require("./redCliffs/setting"));
+// What a set's own package opens in a game: the whole of China, or a chapter of the campaign. Loading this package
+//  registers nothing, as every set has it.
+exports.settings = [register_1.CHINA, setting_1.default];
+/** The setting of this id. */
+const settingOf = (id) => {
+    const found = exports.settings.find((setting) => setting.id === id);
+    if (found === undefined) {
+        throw new TypeError(`The Three Kingdoms has no setting '${id}'.`);
+    }
+    return found;
+};
+exports.settingOf = settingOf;
 exports.default = register_1.default;
 //# sourceMappingURL=index.js.map

@@ -2,6 +2,7 @@ import {
   Depot,
   Shortage,
   Supply,
+  SupplyNumbers,
   SupplyStrategy,
   supplyRules,
 } from '@civ-clone/base-supply';
@@ -38,8 +39,13 @@ export const stepCost =
       : 1;
 
 /** The scenario's supply lines: base-supply's rules, cut by whoever a player is at war with. */
-export const registerSupply = (game: Game, alliances: Alliances): Supply => {
+export const registerSupply = (
+  game: Game,
+  alliances: Alliances,
+  numbers: Partial<SupplyNumbers> = {}
+): Supply => {
   const supply = new Supply(game, {
+    numbers,
     // Not by one that has quietly dropped its peace, until it strikes: a line cut for no reason would give it away.
     isEnemy: (player: Player, other: Player): boolean =>
       alliances.atWar(player, other) &&

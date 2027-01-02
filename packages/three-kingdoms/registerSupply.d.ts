@@ -1,4 +1,4 @@
-import { Supply } from '@civ-clone/base-supply';
+import { Supply, SupplyNumbers } from '@civ-clone/base-supply';
 import { Alliances } from '@civ-clone/base-alliance';
 import Game from '@civ-clone/core-game/Game';
 import Tile from '@civ-clone/core-world/Tile';
@@ -7,6 +7,7 @@ export declare const stepCost: (game: Game) => (tile: Tile) => number | null;
 /** The scenario's supply lines: base-supply's rules, cut by whoever a player is at war with. */
 export declare const registerSupply: (
   game: Game,
-  alliances: Alliances
+  alliances: Alliances,
+  numbers?: Partial<SupplyNumbers>
 ) => Supply;
 export default registerSupply;

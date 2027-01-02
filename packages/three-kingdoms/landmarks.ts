@@ -23,10 +23,30 @@ export const LANDMARK_KINDS = [
   'plateau',
   'plain',
   'basin',
+  'marsh',
   'lake',
   'sea',
   'gulf',
 ];
+
+/** Landmarks as `tools/make-map.js` writes them, as core-landmark takes them. */
+export const landmarksOf = (
+  data: readonly { id: string; kind: string; tiles: string }[]
+): LandmarkDefinition[] =>
+  data.map(
+    ({ id, kind, tiles }): LandmarkDefinition => ({
+      id,
+      kind,
+      tiles: tiles
+        .trim()
+        .split(/\s+/)
+        .map((tile: string) => {
+          const [x, y] = tile.split(',').map(Number);
+
+          return { x: x!, y: y! };
+        }),
+    })
+  );
 
 /**
  * The map's landmarks: its great rivers, ranges, plateaus, plains, basins, lakes and seas, each an id, a kind and
@@ -37,20 +57,24 @@ export const LANDMARK_KINDS = [
  *
  * A tile can be in several: the tiles where the Yellow River crosses the North China Plain are in both.
  */
-export const LANDMARKS: LandmarkDefinition[] = LANDMARK_DATA.map(
-  ({ id, kind, tiles }): LandmarkDefinition => ({
-    id,
-    kind,
-    tiles: tiles
-      .trim()
-      .split(/\s+/)
-      .map((tile: string) => {
-        const [x, y] = tile.split(',').map(Number);
+export const LANDMARKS: LandmarkDefinition[] = landmarksOf(LANDMARK_DATA);
 
-        return { x: x!, y: y! };
-      }),
-  })
-);
+/** A map's landmarks, and how big the map is. */
+export type Landmarks = {
+  landmarks: LandmarkDefinition[];
+  width: number;
+  height: number;
+};
+
+/** China's. */
+export const CHINA_LANDMARKS: Landmarks = {
+  landmarks: LANDMARKS,
+  width: map.width,
+  height: map.height,
+};
+
+// Which a game has, of those the landmarks were added to.
+const landmarksIn = new WeakMap<Game, Landmarks>();
 
 /**
  * Defines the map's landmarks in `game`. It is called once everyone is seated in a new game, and again once a save
@@ -60,8 +84,11 @@ export const LANDMARKS: LandmarkDefinition[] = LANDMARK_DATA.map(
  * A host that loads a save into a game the plugin was never added to (`register`) calls this itself, with that
  *  game, after hydrating.
  */
-export const defineMapLandmarks = (game: Game): void =>
-  defineLandmarks(game, LANDMARKS, { width: map.width, height: map.height });
+export const defineMapLandmarks = (game: Game): void => {
+  const { landmarks, width, height } = landmarksIn.get(game) ?? CHINA_LANDMARKS;
+
+  defineLandmarks(game, landmarks, { width, height });
+};
 
 // The games the landmarks were added to, held weakly, for the rule and the listener to find the one they are for.
 let games: WeakRef<Game>[] = [];
@@ -93,7 +120,12 @@ const gameOf = (players: Player[]): Game | null =>
  *  them in every game of that engine's that has players by then, of those this was called with: call it with such
  *  a game too, as `register` does.
  */
-export const registerLandmarks = (game: Game): void => {
+export const registerLandmarks = (
+  game: Game,
+  landmarks: Landmarks = CHINA_LANDMARKS
+): void => {
+  landmarksIn.set(game, landmarks);
+
   // This game, once, and without those that are gone.
   games = [
     ...games.filter((held: WeakRef<Game>): boolean => {

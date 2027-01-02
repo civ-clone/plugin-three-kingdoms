@@ -18,6 +18,7 @@ import World from '@civ-clone/core-world/World';
 import Yield from '@civ-clone/core-yield/Yield';
 import YieldModifier from '@civ-clone/core-city/Rules/YieldModifier';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
+import { Position } from '@civ-clone/core-scenario';
 import { sites } from './map';
 
 /** The Emperor Xian's id. */
@@ -32,8 +33,13 @@ export const MOVE_EVERY = 5;
 /**
  * The Emperor, whom Cao Cao brought to Xuchang in 196. Whoever holds him rules in his name: their officers grow a
  *  little more loyal each turn, past what they'd otherwise be content with, and the city he is in gains by the court.
+ *
+ * `at` is where he is as the game opens: nowhere, with `null`, in a game played out of his sight.
  */
-export const registerEmperor = (game: Game): HeldTokens => {
+export const registerEmperor = (
+  game: Game,
+  at: Position | null = sites.Xuchang
+): HeldTokens => {
   const tokens = new HeldTokens(game, {
     moveEvery: MOVE_EVERY,
     automatic: (player: Player): boolean => !isHuman(player, game.clients),
@@ -83,8 +89,8 @@ export const registerEmperor = (game: Game): HeldTokens => {
       'three-kingdoms:players/seated/emperor',
       new Low(),
       new Effect((world: World): void => {
-        const { x, y } = sites.Xuchang,
-          city = game.cities.getByTile(world.get(x, y));
+        const city =
+          at === null ? null : game.cities.getByTile(world.get(at.x, at.y));
 
         if (city !== null) {
           tokens.add(EMPEROR, city);

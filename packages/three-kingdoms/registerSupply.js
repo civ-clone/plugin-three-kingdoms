@@ -28,8 +28,9 @@ const stepCost = (game) => (tile) => !tile.isLand()
             : 1;
 exports.stepCost = stepCost;
 /** The scenario's supply lines: base-supply's rules, cut by whoever a player is at war with. */
-const registerSupply = (game, alliances) => {
+const registerSupply = (game, alliances, numbers = {}) => {
     const supply = new base_supply_1.Supply(game, {
+        numbers,
         // Not by one that has quietly dropped its peace, until it strikes: a line cut for no reason would give it away.
         isEnemy: (player, other) => alliances.atWar(player, other) &&
             !alliances.hidesWar(other, player) &&

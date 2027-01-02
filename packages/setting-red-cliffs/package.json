@@ -1,0 +1,62 @@
+{
+  "name": "@civ-clone/three-kingdoms-red-cliffs",
+  "version": "0.2.0",
+  "description": "Red Cliffs, the chapter for 208 of the Three Kingdoms campaign for civ-clone: a rule set of its own on Civilization’s rules, which neither New Game nor the Scenarios menu lists. What it is made of is in @civ-clone/three-kingdoms.",
+  "main": "index.js",
+  "repository": "git@github.com:civ-clone/plugin-three-kingdoms.git",
+  "author": "dom111 <dom111@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "civilization",
+    "civ-clone-plugin"
+  ],
+  "civ-clone": {
+    "set": {
+      "id": "three-kingdoms-red-cliffs",
+      "extends": "civ1",
+      "plugins": [
+        "@civ-clone/three-kingdoms-red-cliffs"
+      ],
+      "offered": false,
+      "scenario": {
+        "listed": false,
+        "seats": [
+          {
+            "civilization": "Shu",
+            "leader": "LiuBei",
+            "choosable": true
+          },
+          {
+            "civilization": "Wei",
+            "leader": "CaoCao",
+            "choosable": false
+          },
+          {
+            "civilization": "Wu",
+            "leader": "SunQuan",
+            "choosable": false
+          }
+        ],
+        "topologyId": "square"
+      }
+    },
+    "conflicts": [
+      "@civ-clone/city-states",
+      "@civ-clone/civilizations",
+      "@civ-clone/culture",
+      "@civ-clone/deals",
+      "@civ-clone/great-people",
+      "@civ-clone/natural-wonders",
+      "@civ-clone/promotions",
+      "@civ-clone/religion",
+      "@civ-clone/skeleton",
+      "@civ-clone/strategic-resources",
+      "@civ-clone/upgrades",
+      "@civ-clone/three-kingdoms-china"
+    ]
+  },
+  "peerDependencies": {
+    "@civ-clone/core-game": "^0.1.20",
+    "@civ-clone/three-kingdoms": "^0.2.0"
+  }
+}

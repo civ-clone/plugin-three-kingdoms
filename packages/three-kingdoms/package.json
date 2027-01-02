@@ -1,7 +1,7 @@
 {
   "name": "@civ-clone/three-kingdoms",
-  "version": "0.1.0",
-  "description": "Three Kingdoms, a scenario for civ-clone set in China from 200 to 280: four powers (Wei, Shu, Wu and Hebei) on a map of the country, each opening with five cities where they stood, with units, buildings and a short list of advances of the period in place of Civilization’s. A rule set of its own, built on Civilization’s rules and @civ-clone/core-scenario, which New Game doesn’t list. An early version: the balance is a placeholder.",
+  "version": "0.2.0",
+  "description": "What every game of the Three Kingdoms is made of, for civ-clone: the powers, people, units and buildings of China from 200 to 280, and what decides a game of them. The scenario and each chapter of the campaign is a package of its own that opens this one’s description of it: loading this one registers nothing.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/plugin-three-kingdoms.git",
   "author": "dom111 <dom111@users.noreply.github.com>",
@@ -12,58 +12,25 @@
     "civ-clone-plugin"
   ],
   "civ-clone": {
-    "set": {
+    "campaign": {
       "id": "three-kingdoms",
-      "extends": "civ1",
-      "plugins": [
-        "@civ-clone/three-kingdoms"
-      ],
-      "offered": false,
-      "scenario": {
-        "seats": [
-          {
-            "civilization": "Wei",
-            "leader": "CaoCao",
-            "choosable": true
-          },
-          {
-            "civilization": "Hebei",
-            "leader": "YuanShao",
-            "choosable": true
-          },
-          {
-            "civilization": "Shu",
-            "leader": "LiuBei",
-            "choosable": true
-          },
-          {
-            "civilization": "Wu",
-            "leader": "SunQuan",
-            "choosable": true
-          }
-        ],
-        "topologyId": "square"
-      }
-    },
-    "conflicts": [
-      "@civ-clone/city-states",
-      "@civ-clone/civilizations",
-      "@civ-clone/culture",
-      "@civ-clone/deals",
-      "@civ-clone/great-people",
-      "@civ-clone/natural-wonders",
-      "@civ-clone/promotions",
-      "@civ-clone/religion",
-      "@civ-clone/skeleton",
-      "@civ-clone/strategic-resources",
-      "@civ-clone/upgrades"
-    ]
+      "chapters": [
+        {
+          "id": "red-cliffs",
+          "set": "three-kingdoms-red-cliffs",
+          "seat": "Shu"
+        }
+      ]
+    }
   },
   "peerDependencies": {
-    "@civ-clone/base-alliance": "^0.1.1",
+    "@civ-clone/base-alliance": "^0.1.2",
+    "@civ-clone/base-battle": "^0.1.2",
+    "@civ-clone/base-city-lifecycle": "^0.1.4",
     "@civ-clone/base-civilization-barbarian": "^0.1.1",
     "@civ-clone/base-diplomacy": "^0.1.15",
     "@civ-clone/base-diplomacy-interaction-contact": "^0.1.3",
+    "@civ-clone/base-fire-attack": "^0.1.0",
     "@civ-clone/base-government-unit-support": "^0.1.0",
     "@civ-clone/base-held-token": "^0.1.1",
     "@civ-clone/base-leader-trait-aggression": "^0.1.1",
@@ -81,12 +48,15 @@
     "@civ-clone/base-terrain-ocean": "^0.1.0",
     "@civ-clone/base-terrain-plains": "^0.1.0",
     "@civ-clone/base-terrain-river": "^0.1.0",
+    "@civ-clone/base-terrain-swamp": "^0.1.0",
+    "@civ-clone/base-unit-action-move": "^0.1.0",
     "@civ-clone/base-unit-trait-carries": "^0.1.0",
     "@civ-clone/base-unit-trait-fortifies": "^0.1.0",
     "@civ-clone/base-unit-trait-founds-cities": "^0.1.0",
     "@civ-clone/base-unit-trait-terraforms": "^0.1.0",
     "@civ-clone/base-unit-type-fortifiable": "^0.1.0",
     "@civ-clone/base-unit-type-land": "^0.1.0",
+    "@civ-clone/base-unit-type-naval": "^0.1.0",
     "@civ-clone/base-unit-type-naval-transport": "^0.1.3",
     "@civ-clone/base-unit-type-worker": "^0.1.0",
     "@civ-clone/civ1-barbarians": "*",
