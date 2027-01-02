@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.turnsToSouthEast = exports.windOn = exports.SPELLS = exports.SOUTH_EAST = exports.NORTH_WEST = void 0;
+exports.turnsLeftOfSouthEast = exports.turnsToSouthEast = exports.windOn = exports.SPELLS = exports.SOUTH_EAST = exports.NORTH_WEST = void 0;
 /** A north-west wind, which blows all winter, and the south-east wind Cao Cao's people had been told not to expect. */
 exports.NORTH_WEST = 'se', exports.SOUTH_EAST = 'nw';
 /**
@@ -25,4 +25,10 @@ const turnsToSouthEast = (turn) => {
         : next[0] - turn;
 };
 exports.turnsToSouthEast = turnsToSouthEast;
+/** How many more turns the south-east wind blows for, this one counted, or `null` when it isn't blowing. */
+const turnsLeftOfSouthEast = (turn) => {
+    const now = exports.SPELLS.find(([first, last]) => turn >= first && turn <= last);
+    return now === undefined ? null : now[1] - turn + 1;
+};
+exports.turnsLeftOfSouthEast = turnsLeftOfSouthEast;
 //# sourceMappingURL=wind.js.map

@@ -11,14 +11,39 @@ existing game.
 **This is an early version.** The map is the real country, [drawn from geography](#the-map). The balance is a placeholder,
 and so are the things listed [below](#whats-placeholder).
 
-| Package             | What it is                                                                                                                                                                                                        |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `three-kingdoms`    | The rule set and everything played: the scenario's description for [`@civ-clone/core-scenario`](https://github.com/civ-clone/core-scenario), its civilizations, units and buildings, and the glue to Civilization |
-| `ui-three-kingdoms` | The renderer's part: the names, the Civilopedia's pages, the units' and buildings' pictures on the 2D maps, what they are drawn as on the 3D map, and the tradition its cities are built in there                 |
+| Package              | What it is                                                                                                                                                                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `three-kingdoms`     | What every game of it is made of: the civilizations, units and buildings, the scenario's and each chapter's description for [`@civ-clone/core-scenario`](https://github.com/civ-clone/core-scenario), and the glue to Civilization. Loading it registers nothing. It also lists the campaign |
+| `setting-china`      | `@civ-clone/three-kingdoms-china`, the scenario: a rule set of its own, which opens the whole country from 200                                                                                                                                                                               |
+| `setting-red-cliffs` | `@civ-clone/three-kingdoms-red-cliffs`, the campaign's chapter for 208: another                                                                                                                                                                                                              |
+| `ui-three-kingdoms`  | The renderer's part, for both: the names, the Civilopedia's pages, the units' and buildings' pictures on the 2D maps, what they are drawn as on the 3D map, the stories, and the tradition its cities are built in there                                                                     |
+
+## The campaign
+
+Civilization's rules, played as chapters of the history, each its own rule set that no menu lists but the campaign's
+(civ-clone/web-renderer#2545). Nothing carries over from one to the next. One is made so far.
+
+**Red Cliffs, 208** (`packages/three-kingdoms/redCliffs/`) is Liu Bei's: four steps, each once the one before is done.
+
+1. **The people.** Eight groups of Refugees are on the road, and Cao Cao's horsemen are on their heels. Three must reach
+   Xiakou, in the ships waiting on the Han.
+2. **The envoy.** Zhuge Liang goes to Chaisang, and Sun Quan is won over: an alliance, a war, and four Fire Boats.
+3. **The fire.** Ten ships lie moored at Wulin. Six must go before the army crosses, on turn 32. Fire goes downwind
+   ([`base-fire-attack`](https://github.com/civ-clone/base-fire-attack)), and the wind is from the south-east for four
+   turns in January, in February and in March (`wind.ts`): it is told of four turns before.
+4. **The south.** The four commanderies, by the end of September 209.
+
+It is lost with no town left, too few people, or the time gone. A turn is five days. What the computer's armies do is
+worked out afresh every turn (`orders.ts`, on [`base-battle`](https://github.com/civ-clone/base-battle)'s orders), so a
+save carries on. The map is Jing, 60 by 66 tiles, made by `npm run map` as the country's is. What is bent of history is
+said in `scenario.ts`.
+
+`tests/redCliffs.play.test.ts` plays it through: `tests/lib/redCliffsPilot.ts` wins it as a person might, and one who does
+nothing loses.
 
 ## The rule set
 
-A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own, which `three-kingdoms` declares in its
+A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own, which `setting-china` declares in its
 `package.json`, and which the renderer finds as it finds any plugin:
 
 ```json
@@ -26,7 +51,7 @@ A scenario isn't ticked in New Game as an add-on is. It is a rule set of its own
   "set": {
     "id": "three-kingdoms",
     "extends": "civ1",
-    "plugins": ["@civ-clone/three-kingdoms"],
+    "plugins": ["@civ-clone/three-kingdoms-china"],
     "offered": false,
     "scenario": {
       "seats": [{ "civilization": "Wei", "leader": "CaoCao", "choosable": true }, "…"],

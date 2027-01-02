@@ -4,6 +4,7 @@ import type {
   ReportedProspect,
 } from '@civ-clone/base-officer';
 import { OFFICERS } from '@civ-clone/three-kingdoms/officerRoster';
+import { OFFICERS as RED_CLIFFS_OFFICERS } from '@civ-clone/three-kingdoms/redCliffs/officers';
 import type { ReportedPower } from '@civ-clone/base-alliance';
 import type { Told, ToldWhyCutOff } from '../told';
 import { expect } from 'chai';
@@ -166,13 +167,17 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
     iconsShown = true;
   });
 
-  it('has a name for every officer of the scenario, and for nobody else', (): void => {
+  it('has a name for every officer of the scenario and the chapter, and for nobody else', (): void => {
     const named = (i18next.getResourceBundle('en', 'default') as any)
       .ThreeKingdoms.officer;
 
-    expect(Object.keys(named)).to.have.members(
-      OFFICERS.flatMap(([, people]) => people.map(({ id }) => id))
-    );
+    expect(Object.keys(named)).to.have.members([
+      ...new Set(
+        [...OFFICERS, ...RED_CLIFFS_OFFICERS].flatMap(([, people]) =>
+          people.map(({ id }) => id)
+        )
+      ),
+    ]);
   });
 
   it('has the words for every notice the worker part sends, each with a title and a body', (): void => {
@@ -220,6 +225,7 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
       'emperorWindow',
       'showMechanics',
       'supplyHints',
+      'windHints',
     ].forEach((file) =>
       [
         ...readFileSync(resolve(__dirname, `../${file}.ts`), 'utf8').matchAll(

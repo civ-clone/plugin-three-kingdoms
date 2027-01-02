@@ -121,6 +121,38 @@ unit('towership', [
   '..bbbbbbbbb..',
   'ttBBBBBBBBBtt',
 ]);
+// An old man on a staff, and a woman with a child by the hand and a bundle on her back.
+unit('refugees', [
+  '.............',
+  '..ww...kk....',
+  '..ss..skkrr..',
+  '.bww..ssrrrr.',
+  '.bwwg..trrrr.',
+  '.swwwg.tttrr.',
+  '.b.wwg.ttt...',
+  '.b.wgg.ttt.k.',
+  '.b.wwg.tttss.',
+  '.b.wwg.ttt.B.',
+  '.b.wwg.ttt.B.',
+  '.b.k.k.k.k.k.',
+  'bbbsbsbsbsbsb',
+]);
+// A small boat heaped with reeds, alight, and the water.
+unit('fireboat', [
+  '........gg.gg',
+  '......r.ggg..',
+  '.....rr..g...',
+  '...r.ryr.r...',
+  '.B.rrryyrrr..',
+  '.BBryryyyyr..',
+  '.k.ryyywyyyr.',
+  '.kyyyyyyyyyy.',
+  '.ksysysysysy.',
+  'b.yyyyyyyyyyb',
+  'bbbbbbbbbbbbb',
+  '..bdbdbdbdb..',
+  'ttBBrBBBrBBtt',
+]);
 // A building's picture for the city screen: 18 by 10 and a whole picture, as that set's are, under a bright sky with
 //  a cloud or two, on a strip of dark grass.
 const building = (name, rows) =>

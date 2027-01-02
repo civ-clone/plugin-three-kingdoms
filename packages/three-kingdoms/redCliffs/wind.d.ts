@@ -10,3 +10,5 @@ export declare const SPELLS: readonly [number, number][];
 export declare const windOn: (turn: number) => Wind;
 /** How many turns before the next spell starts, or `null` when one is blowing or there are no more. */
 export declare const turnsToSouthEast: (turn: number) => number | null;
+/** How many more turns the south-east wind blows for, this one counted, or `null` when it isn't blowing. */
+export declare const turnsLeftOfSouthEast: (turn: number) => number | null;

@@ -60,7 +60,9 @@ describe('ui-three-kingdoms: the units’ pictures on the 2D maps', (): void => 
   });
 
   it('imports no picture that isn’t there, and leaves none unused', (): void => {
-    const stories = fs.readFileSync(path.join(root, 'stories.ts'), 'utf8'),
+    const stories = ['stories.ts', 'campaigns.ts']
+        .map((file) => fs.readFileSync(path.join(root, file), 'utf8'))
+        .join('\n'),
       imported = [
         ...`${page}\n${stories}`.matchAll(
           /from '\.\/(art\/[\w/-]+\.(?:png|jpg))';/g

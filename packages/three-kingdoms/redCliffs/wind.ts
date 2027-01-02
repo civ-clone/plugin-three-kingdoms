@@ -28,3 +28,10 @@ export const turnsToSouthEast = (turn: number): number | null => {
     ? null
     : next[0] - turn;
 };
+
+/** How many more turns the south-east wind blows for, this one counted, or `null` when it isn't blowing. */
+export const turnsLeftOfSouthEast = (turn: number): number | null => {
+  const now = SPELLS.find(([first, last]) => turn >= first && turn <= last);
+
+  return now === undefined ? null : now[1] - turn + 1;
+};

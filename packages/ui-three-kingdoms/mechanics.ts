@@ -278,7 +278,7 @@ export const mechanicsContribution: Contribution = {
   ],
   ownerOnly: {
     City: ['governor'],
-    Unit: ['led', 'commander', 'cutOff'],
+    Unit: ['led', 'commander', 'cutOff', 'wind'],
   },
   foreign: {
     City: {

@@ -1,3 +1,6 @@
+import { CHAPTERS, CAMPAIGN } from './lib/campaign';
+import { ID } from '@civ-clone/three-kingdoms/redCliffs/scenario';
+import { OBJECTIVES } from '@civ-clone/three-kingdoms/redCliffs/story';
 import { STORYLINES } from '@civ-clone/three-kingdoms/objectives';
 import { existsSync, readFileSync } from 'fs';
 import { expect } from 'chai';
@@ -7,7 +10,12 @@ require.extensions['.jpg'] = (module, file): void => {
   module.exports = { __esModule: true, default: file };
 };
 
-const { storyStyles } = require('../stories') as typeof import('../stories');
+const { storyStyles } = require('../stories') as typeof import('../stories'),
+  { default: campaignStyles } =
+    require('../campaigns') as typeof import('../campaigns');
+
+// Everyone with steps of their own: the scenario's four powers, and the chapter's Liu Bei.
+const TOLD = [...STORYLINES, { group: ID, steps: OBJECTIVES }];
 
 // WCAG's contrast between two colours, `#rrggbb` each.
 const luminance = (colour: string): number =>
@@ -41,18 +49,18 @@ const sizeOf = (file: string): [number, number] => {
 describe('ui-three-kingdoms: how the storylines are told', (): void => {
   it('has a style for each power’s steps and no others, each with a seal of its own', (): void => {
     expect(Object.keys(storyStyles)).to.have.members(
-      STORYLINES.map(({ group }) => group)
+      TOLD.map(({ group }) => group)
     );
-    STORYLINES.forEach(({ group }) =>
+    TOLD.forEach(({ group }) =>
       expect(storyStyles[group]!.topics).to.deep.equal([`objective/${group}-`])
     );
     expect(
       new Set(Object.values(storyStyles).map(({ seal }) => seal!.text)).size
-    ).to.equal(4);
+    ).to.equal(5);
   });
 
   it('has a picture of its own for every step, 1280 by 512, and none for anything else', (): void => {
-    const files = STORYLINES.flatMap(({ group, steps }) => {
+    const files = TOLD.flatMap(({ group, steps }) => {
       const pictures = storyStyles[group]!.pictures!;
 
       expect(Object.keys(pictures)).to.have.members(
@@ -62,7 +70,13 @@ describe('ui-three-kingdoms: how the storylines are told', (): void => {
       return Object.values(pictures).map(({ src }) => src);
     });
 
-    expect(new Set(files).size).to.equal(20);
+    files.push(
+      ...campaignStyles.flatMap(({ pictures }) =>
+        Object.values(pictures!).map(({ src }) => src)
+      )
+    );
+
+    expect(new Set(files).size).to.equal(20 + 4 + 4);
     files.forEach((file) => {
       expect(existsSync(file), file).to.equal(true);
       expect(sizeOf(file), file).to.deep.equal([1280, 512]);
@@ -71,14 +85,29 @@ describe('ui-three-kingdoms: how the storylines are told', (): void => {
     });
   });
 
-  it('is written in colours that can be read, the seal and a button’s white words on its red too', (): void => {
-    Object.values(storyStyles).forEach(({ colours }) => {
-      const { paper, ink, accent } = colours!;
+  it('has a picture for the campaign, and for each chapter before it is played, when it is won and when it is lost', (): void => {
+    expect(
+      campaignStyles.flatMap(({ pictures }) => Object.keys(pictures!))
+    ).to.have.members([
+      `campaign/${CAMPAIGN}`,
+      ...CHAPTERS.flatMap(({ id }) =>
+        ['briefing', 'won', 'lost'].map(
+          (when) => `campaign/${CAMPAIGN}/${id}/${when}`
+        )
+      ),
+    ]);
+  });
 
-      expect(contrast(ink, paper)).to.be.above(7);
-      expect(contrast(accent, paper)).to.be.above(4.5);
-      expect(contrast('#ffffff', accent)).to.be.above(4.5);
-    });
+  it('is written in colours that can be read, the seal and a button’s white words on its red too', (): void => {
+    [...Object.values(storyStyles), ...campaignStyles].forEach(
+      ({ colours }) => {
+        const { paper, ink, accent } = colours!;
+
+        expect(contrast(ink, paper)).to.be.above(7);
+        expect(contrast(accent, paper)).to.be.above(4.5);
+        expect(contrast('#ffffff', accent)).to.be.above(4.5);
+      }
+    );
   });
 
   it('is registered by the page, each style as it is here', (): void => {

@@ -162,6 +162,7 @@ describe('three-kingdoms: the map’s landmarks', (): void => {
       ['plateau', 3],
       ['plain', 4],
       ['basin', 3],
+      ['marsh', 0],
       ['lake', 5],
       ['sea', 4],
       ['gulf', 1],

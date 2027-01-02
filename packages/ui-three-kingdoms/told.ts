@@ -37,6 +37,8 @@ export type ToldUnit = {
   commander?: string | null;
   /** For how many turns it has been cut off, and how much weaker that makes it, as a share. */
   cutOff?: { turns: number; weaker: number; why: ToldWhyCutOff } | null;
+  /** The wind, for a boat that is to be lit. */
+  wind?: ToldWind | null;
 };
 
 /** One of the eight ways of the compass. */
@@ -64,6 +66,18 @@ export type ToldWhyCutOff = {
   /** Where supply comes nearest, and where a depot would bring it. */
   nearest: Off | null;
   depot: Off | null;
+};
+
+/** The wind, on the card of a boat that is to be lit (`redCliffs.ts`). */
+export type ToldWind = {
+  /** Where it comes from, or null in a calm. */
+  from: Way | null;
+  /** How many more turns it is from the south-east for, this one counted, or null where it isn't. */
+  left: number | null;
+  /** How many turns until it next is, or null where it is now, or won't be again. */
+  until: number | null;
+  /** On how many tiles the boat would set an enemy's ships alight if it were lit where it is. */
+  reaches: number;
 };
 
 export type ToldCity = {

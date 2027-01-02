@@ -13,6 +13,8 @@ import civ1Halberdier from './art/civ1/halberdier.png';
 import civ1Lancer from './art/civ1/lancer.png';
 import civ1Migrants from './art/civ1/migrants.png';
 import civ1TowerShip from './art/civ1/towership.png';
+import civ1Refugees from './art/civ1/refugees.png';
+import civ1FireBoat from './art/civ1/fireboat.png';
 import civ2AncestralShrine from './art/civ2/ancestralshrine.png';
 import civ2BeaconTower from './art/civ2/beacontower.png';
 import civ2Crossbowman from './art/civ2/crossbowman.png';
@@ -20,6 +22,8 @@ import civ2Halberdier from './art/civ2/halberdier.png';
 import civ2Lancer from './art/civ2/lancer.png';
 import civ2Migrants from './art/civ2/migrants.png';
 import civ2TowerShip from './art/civ2/towership.png';
+import civ2Refugees from './art/civ2/refugees.png';
+import civ2FireBoat from './art/civ2/fireboat.png';
 import crossbowman from './art/crossbowman.png';
 import depot from './art/depot.png';
 import hexDepot from './art/hex/depot.png';
@@ -32,11 +36,15 @@ import hexHalberdier from './art/hex/halberdier.png';
 import hexLancer from './art/hex/lancer.png';
 import hexMigrants from './art/hex/migrants.png';
 import hexTowerShip from './art/hex/towership.png';
+import hexRefugees from './art/hex/refugees.png';
+import hexFireBoat from './art/hex/fireboat.png';
 import isoCrossbowman from './art/iso/crossbowman.png';
 import isoHalberdier from './art/iso/halberdier.png';
 import isoLancer from './art/iso/lancer.png';
 import isoMigrants from './art/iso/migrants.png';
 import isoTowerShip from './art/iso/towership.png';
+import isoRefugees from './art/iso/refugees.png';
+import isoFireBoat from './art/iso/fireboat.png';
 import lancer from './art/lancer.png';
 import { landmarkLooks } from '@civ-clone/ui-map/lib/landmarkLooks';
 import migrants from './art/migrants.png';
@@ -45,6 +53,8 @@ import { showMechanics } from './showMechanics';
 import { pluginArt } from '@civ-clone/ui-assets/lib/pluginArt';
 import { storyStyles } from '@civ-clone/ui-client/lib/stories';
 import towerShip from './art/towership.png';
+import refugees from './art/refugees.png';
+import fireBoat from './art/fireboat.png';
 import { unitLooks } from '@civ-clone/ui-map/lib/unitLooks';
 
 // Each pixel-art pack's unit sprites, by the pack's id and the sprite's name in the pack (the unit's class in lower
@@ -58,6 +68,8 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
     'units/crossbowman': crossbowman,
     'units/lancer': lancer,
     'units/towership': towerShip,
+    'units/refugees': refugees,
+    'units/fireboat': fireBoat,
   },
   'hex-pixelart': {
     'units/migrants': hexMigrants,
@@ -65,6 +77,8 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
     'units/crossbowman': hexCrossbowman,
     'units/lancer': hexLancer,
     'units/towership': hexTowerShip,
+    'units/refugees': hexRefugees,
+    'units/fireboat': hexFireBoat,
   },
   'iso-pixelart': {
     'units/migrants': isoMigrants,
@@ -72,6 +86,8 @@ const art: { [pack: string]: { [sprite: string]: string } } = {
     'units/crossbowman': isoCrossbowman,
     'units/lancer': isoLancer,
     'units/towership': isoTowerShip,
+    'units/refugees': isoRefugees,
+    'units/fireboat': isoFireBoat,
   },
 };
 
@@ -87,6 +103,8 @@ const importedArt: { [pack: string]: { [sprite: string]: string } } = {
     'units/crossbowman': civ1Crossbowman,
     'units/lancer': civ1Lancer,
     'units/towership': civ1TowerShip,
+    'units/refugees': civ1Refugees,
+    'units/fireboat': civ1FireBoat,
     'city-improvements/beacontower': civ1BeaconTower,
     'city-improvements/ancestralshrine': civ1AncestralShrine,
   },
@@ -96,6 +114,8 @@ const importedArt: { [pack: string]: { [sprite: string]: string } } = {
     'units/crossbowman': civ2Crossbowman,
     'units/lancer': civ2Lancer,
     'units/towership': civ2TowerShip,
+    'units/refugees': civ2Refugees,
+    'units/fireboat': civ2FireBoat,
     'city-improvements/beacontower': civ2BeaconTower,
     'city-improvements/ancestralshrine': civ2AncestralShrine,
   },
@@ -119,6 +139,8 @@ const civ2Anchors = {
   'units/crossbowman': { shield: { x: 8, y: 11 } },
   'units/lancer': { shield: { x: 6, y: 4 } },
   'units/towership': { shield: { x: 4, y: 4 } },
+  'units/refugees': { shield: { x: 4, y: 12 } },
+  'units/fireboat': { shield: { x: 4, y: 4 } },
 };
 
 // The scenario's page part, started with each game that has it. Its units have pictures of their own on the 2D maps, in
