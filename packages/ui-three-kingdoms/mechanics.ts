@@ -36,6 +36,7 @@ import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import { MOVE_EVERY } from '@civ-clone/three-kingdoms/registerEmperor';
 import { mechanicsOf } from '@civ-clone/three-kingdoms/register';
 import { typeNameOf } from '@civ-clone/core-data-object/DataObject';
+import { whyCutOff } from './whyCutOff';
 
 // What the page is sent of the scenario's officers, alliances, supply lines and Emperor, and what acts on a person's
 //  orders about them. Every order is checked here against what the player is told, as it may come from anyone's page.
@@ -129,7 +130,7 @@ const changes: TileChanges[] = [
       viewer.owns(city.player()) ? [city.tile()] : [],
     { ours: true },
   ],
-  ...['supply:short', 'supply:restored'].map(
+  ...['supply:short', 'supply:restored', 'supply:changed'].map(
     (event): TileChanges => [
       event,
       (viewer, unit: Unit): Tile[] =>
@@ -538,14 +539,23 @@ export const mechanicsContribution: Contribution = {
     ['held-token:lost', () => notice('Emperor.lost', {})],
     [
       'supply:cut-off',
-      (ctx, player: Player, units: Unit[]) =>
-        ctx.view.owns(player)
-          ? notice('Supply.cut-off', {
-              count: units.length,
-              turns: supply.numbers.carried,
-              unit: units[0],
-            })
-          : null,
+      (ctx, player: Player, units: Unit[]) => {
+        if (!ctx.view.owns(player)) {
+          return null;
+        }
+
+        const [reason, ...others] = new Set(
+          units.map((unit) => whyCutOff(game, supply, unit).reason)
+        );
+
+        return notice('Supply.cut-off', {
+          count: units.length,
+          // Where it's the same for them all. Each says its own on its card.
+          ...(others.length === 0 ? { context: reason } : {}),
+          turns: supply.numbers.carried,
+          unit: units[0],
+        });
+      },
     ],
     [
       'supply:depot-taken',
@@ -601,7 +611,13 @@ game.additionalData.register(
   new AdditionalData(Unit, 'cutOff', (unit: Unit): ToldUnit['cutOff'] => {
     const turns = supply.turnsShort(unit);
 
-    return turns === 0 ? null : { turns, weaker: supply.weakness(unit) };
+    return turns === 0
+      ? null
+      : {
+          turns,
+          weaker: supply.weakness(unit),
+          why: whyCutOff(game, supply, unit),
+        };
   }),
   new AdditionalData(City, 'governor', (city: City): ToldCity['governor'] => {
     const officer = officers.inCharge(city);

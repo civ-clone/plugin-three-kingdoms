@@ -5,7 +5,7 @@ import type {
 } from '@civ-clone/base-officer';
 import { OFFICERS } from '@civ-clone/three-kingdoms/officerRoster';
 import type { ReportedPower } from '@civ-clone/base-alliance';
-import type { Told } from '../told';
+import type { Told, ToldWhyCutOff } from '../told';
 import { expect } from 'chai';
 import i18next from 'i18next';
 import { readFileSync } from 'fs';
@@ -16,6 +16,7 @@ type Windows = {
   alliances: typeof import('../allianceWindows');
   emperor: typeof import('../emperorWindow');
   marks: typeof import('../showMechanics');
+  hints: typeof import('../supplyHints');
 };
 
 // The renderer's packages aren't installed here. What the windows say needs only its words, which are looked up as it
@@ -59,6 +60,7 @@ const load = (): Windows => {
       alliances: require('../allianceWindows'),
       emperor: require('../emperorWindow'),
       marks: require('../showMechanics'),
+      hints: require('../supplyHints'),
     };
   } finally {
     loader._load = own;
@@ -217,10 +219,11 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
       'allianceWindows',
       'emperorWindow',
       'showMechanics',
+      'supplyHints',
     ].forEach((file) =>
       [
         ...readFileSync(resolve(__dirname, `../${file}.ts`), 'utf8').matchAll(
-          /'((?:officers|alliances|emperor|supply)\.[a-z-]+|not-now)'/g
+          /'((?:officers|alliances|emperor|supply)\.[a-z.-]+|not-now)'/g
         ),
       ].forEach(([, key]) =>
         expect(
@@ -483,6 +486,71 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
     );
     expect(cutOffText(unit({ turns: 4, weaker: 0.1 }))).to.equal(
       'Cut off for 4 turns, −10%'
+    );
+  });
+
+  it('says why an army is cut off, and what to do about it', (): void => {
+    const { fixText, whyText } = windows.hints,
+      told = (given: Partial<ToldWhyCutOff>): ToldWhyCutOff => ({
+        reason: 'far',
+        enemy: null,
+        more: 0,
+        unseen: false,
+        nearest: null,
+        depot: null,
+        ...given,
+      });
+    const west = { tiles: 3, way: 'w' } as const,
+      wei = { ...west, kind: 'army', civilization: 'Wei', city: '' } as const,
+      said = (given: Partial<ToldWhyCutOff>): (string | null)[] => [
+        whyText(told(given)),
+        fixText(told(given)),
+      ];
+
+    expect(
+      said({ reason: 'blocked', enemy: wei, nearest: west })
+    ).to.deep.equal([
+      'Wei’s army is in the way, 3 tiles west.',
+      'Drive them off. Go back to supply, 3 tiles west.',
+    ]);
+    expect(
+      said({
+        reason: 'blocked',
+        enemy: { ...wei, kind: 'city', city: 'Ye' },
+        more: 2,
+      })
+    ).to.deep.equal([
+      'Ye, which Wei holds, is in the way, 3 tiles west. So are 2 more.',
+      'Take it.',
+    ]);
+    expect(
+      said({
+        reason: 'blocked',
+        enemy: { ...wei, kind: 'depot' },
+        unseen: true,
+      })
+    ).to.deep.equal([
+      'Wei’s depot is in the way, 3 tiles west. So is an enemy we can’t see.',
+      'Take it, or burn it.',
+    ]);
+    expect(said({ reason: 'blocked' })).to.deep.equal([
+      'An enemy we can’t see is in the way.',
+      'Look for them behind us.',
+    ]);
+    expect(
+      said({ depot: { tiles: 1, way: 'ne' }, nearest: { tiles: 1, way: null } })
+    ).to.deep.equal([
+      'Too far from our cities and depots.',
+      'Build a depot 1 tile north-east. Go back to supply, 1 tile away.',
+    ]);
+    // The same place said once.
+    expect(said({ depot: west, nearest: { ...west } })[1]).to.equal(
+      'Build a depot 3 tiles west.'
+    );
+    expect(said({ reason: 'fed' })[1]).to.equal(null);
+
+    (['no-way', 'no-city', 'sea', 'fed'] as const).forEach((reason) =>
+      expect(said({ reason }).join(' ')).to.not.include('supply.')
     );
   });
 

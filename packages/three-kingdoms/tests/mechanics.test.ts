@@ -9,7 +9,7 @@ import { Road } from '@civ-clone/civ1-world/TileImprovements';
 import { expect } from 'chai';
 import { registerEmperor } from '../registerEmperor';
 import { registerOfficers } from '../registerOfficers';
-import { stepCost } from '../registerSupply';
+import { registerSupply, stepCost } from '../registerSupply';
 
 // What the scenario adds of its own to the mechanics' packages, which test the rest.
 describe('three-kingdoms: what the scenario asks of its officers, armies and allies', (): void => {
@@ -57,6 +57,22 @@ describe('three-kingdoms: what the scenario asks of its officers, armies and all
 
     tokens.holderOf = (): Player => cao;
     expect([change(cao), change(yuan)]).to.eql([before[0] + 1, before[1]]);
+  });
+
+  it('isn’t cut by one who has quietly dropped a peace, which would give it away', (): void => {
+    const { alliances, cao, game, yuan } = setUp(),
+      supply = registerSupply(game, alliances),
+      enemies = (): boolean[] => [
+        supply.isEnemy(cao, yuan),
+        supply.isEnemy(yuan, cao),
+      ];
+    let hidden: Player | null = null;
+
+    alliances.atWar = (): boolean => true;
+    alliances.hidesWar = (player: Player): boolean => player === hidden;
+    expect(enemies()).to.eql([true, true]);
+    hidden = yuan;
+    expect(enemies()).to.eql([false, false]);
   });
 
   it('carries grain half as dearly by road and river, twice as dearly over hills, and never by sea', (): void => {

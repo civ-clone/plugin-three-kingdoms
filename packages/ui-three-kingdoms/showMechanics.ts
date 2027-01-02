@@ -21,6 +21,7 @@ import {
 } from '@civ-clone/ui-assets/lib/unitActionIcon';
 import { improvementLooks } from '@civ-clone/ui-map/lib/improvementLooks';
 import noticeLinks from '@civ-clone/ui-client/lib/noticeLinks';
+import { fixText, whyText } from './supplyHints';
 import { openEmperor } from './emperorWindow';
 import { playerActions } from '@civ-clone/ui-client/lib/playerActions';
 import { registerPlayerAction } from '@civ-clone/ui-client/lib/playerActionBehaviours';
@@ -138,7 +139,7 @@ const leads: [string, (data: any, transport: Transport) => unknown][] = [
  *  - a report for each but supply, in the Game menu, where every order about them is given;
  *  - an ally's call or a power's offer in the end-turn queue, for the player to answer or to leave;
  *  - a banner on a commander and a paler one on the army beside them, as a campaign's leaders have, and an empty sack
- *    on an army that is cut off, each said on the unit's card too;
+ *    on an army that is cut off, each said on the unit's card too, with why it is and what to do about it;
  *  - where the player's supply comes, on the map while its icons are shown (`v`), and in a tile's tooltip;
  *  - a city's governor in the city screen, and a badge on the plate of the city the Emperor is in;
  *  - a depot's order, its picture and its shape.
@@ -232,6 +233,26 @@ export const showMechanics = (scope: GameScope): void => {
         : null;
     },
   });
+
+  // Why an army is cut off, and what to do about it, under how long it has been.
+  (
+    [
+      ['why', 41, whyText],
+      ['fix', 42, fixText],
+    ] as const
+  ).forEach(([name, order, text]) =>
+    scope.register(unitDetailRows, `three-kingdoms-cut-off-${name}`, {
+      order,
+      row: (unit) => {
+        const cutOff = cutOffOf(unit),
+          value = cutOff ? text(cutOff.why) : null;
+
+        return value === null
+          ? null
+          : { label: say(`supply.${name}-label`), value };
+      },
+    })
+  );
 
   scope.register(tileMarks, 'three-kingdoms-supply', {
     order: 90,
