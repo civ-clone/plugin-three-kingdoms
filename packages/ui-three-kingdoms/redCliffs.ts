@@ -59,6 +59,13 @@ export const windNotice = (turn: number): Notification | null => {
     : null;
 };
 
+// The wind, if it is already where a fire wants it: whoever has only now been given boats wasn't told as it turned.
+const windNow = (): object => {
+  const left = turnsLeftOfSouthEast(game.turn.value());
+
+  return left === null ? {} : { context: 'wind', count: left };
+};
+
 /** The wind as a boat's card has it, and how many tiles of an enemy's ships are downwind of it. */
 export const windFor = (fire: Fire, unit: Unit, turn: number): ToldWind => {
   const wind = fire.wind(turn);
@@ -92,10 +99,10 @@ export const redCliffsNotifications: NonNullable<
       ARRIVALS.includes(id) &&
       // The boats are for whoever has them to send; the rest is too much to hide.
       (id !== 'fire-boats' || ctx.view.owns(player))
-        ? notice(
-            id,
-            ctx.view.owns(player) && unit !== undefined ? { unit } : {}
-          )
+        ? notice(id, {
+            ...(ctx.view.owns(player) && unit !== undefined ? { unit } : {}),
+            ...(id === 'fire-boats' ? windNow() : {}),
+          })
         : null,
   ],
   [ARMY_CROSSED, (ctx) => notice('army-crossed')],

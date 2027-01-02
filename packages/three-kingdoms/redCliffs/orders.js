@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerChapterOrders = exports.crossTheRiver = exports.orderFor = exports.isBroken = exports.CHASED_FROM = exports.CHASED_UNTIL = exports.ARMY_CROSSED = void 0;
+exports.registerChapterOrders = exports.breakCamp = exports.crossTheRiver = exports.orderFor = exports.isBroken = exports.CHASED_FROM = exports.CHASED_UNTIL = exports.ARMY_CROSSED = void 0;
 const scenario_1 = require("./scenario");
 const places_1 = require("./places");
 const Units_1 = require("../Units");
@@ -54,12 +54,15 @@ const weiOrder = (game, unit) => {
     const turn = game.turn.value(), here = unit.tile(), tile = ({ x, y }) => here.map().get(x, y), broken = (0, exports.isBroken)(game);
     if (unit instanceof Units_1.TowerShip) {
         const to = berth(game, unit, broken ? places_1.JIANGLING_ROADS : places_1.MOORINGS, broken ? scenario_1.SHIPS : places_1.SHIPS_ON_A_TILE);
-        return to === null || to === here
-            ? // Chained together at their moorings they go for nobody, so a boat can wait beside them for the wind.
-                hold(broken ? 0.5 : NEVER)
-            : broken
-                ? { type: 'withdraw', to }
-                : { type: 'advance', to, odds: NEVER };
+        return to === null
+            ? // Somebody else is at the moorings.
+                hold(0.5)
+            : to === here
+                ? // Chained together there they go for nobody, so a boat can wait beside them for the wind.
+                    hold(broken ? 0.5 : NEVER)
+                : broken
+                    ? { type: 'withdraw', to }
+                    : { type: 'advance', to, odds: NEVER };
     }
     if (game.cities.getByTile(here) !== null) {
         return hold(0.6, true);
@@ -136,12 +139,18 @@ const crossTheRiver = (game, wei) => {
     game.engine.emit(exports.ARMY_CROSSED, wei, army);
 };
 exports.crossTheRiver = crossTheRiver;
-/** The chapter's orders, and the crossing, into `game`. */
+/** The army breaks camp, to go back to Jiangling: soldiers who have dug in are asked for no orders until they are roused. */
+const breakCamp = (game, wei) => game.units
+    .getByPlayer(wei)
+    .filter((unit) => !unit.destroyed() && isOn(unit.tile(), places_1.CAMP))
+    .forEach((unit) => unit.activate());
+exports.breakCamp = breakCamp;
+/** The chapter's orders, the crossing, and the camp broken if there is to be none, into `game`. */
 const registerChapterOrders = (game) => {
     (0, base_battle_1.registerOrders)(game, scenario_1.ID, (unit) => (0, exports.orderFor)(game, unit));
     game.rules.register(new TurnStart_1.default(`${scenario_1.ID}:player/turn-start/cross-the-river`, new Criterion_1.default((player) => player.civilization() instanceof Civilizations_1.Wei &&
         game.turn.value() >= scenario_1.ARMY_CROSSES &&
-        !(0, exports.isBroken)(game)), new Effect_1.default((player) => (0, exports.crossTheRiver)(game, player))));
+        !(0, exports.isBroken)(game)), new Effect_1.default((player) => (0, exports.crossTheRiver)(game, player))), new TurnStart_1.default(`${scenario_1.ID}:player/turn-start/break-camp`, new Criterion_1.default((player) => player.civilization() instanceof Civilizations_1.Wei && (0, exports.isBroken)(game)), new Effect_1.default((player) => (0, exports.breakCamp)(game, player))));
 };
 exports.registerChapterOrders = registerChapterOrders;
 exports.default = exports.registerChapterOrders;

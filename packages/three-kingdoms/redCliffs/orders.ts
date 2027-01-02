@@ -95,8 +95,11 @@ const weiOrder = (game: Game, unit: Unit): Order => {
       broken ? SHIPS : SHIPS_ON_A_TILE
     );
 
-    return to === null || to === here
-      ? // Chained together at their moorings they go for nobody, so a boat can wait beside them for the wind.
+    return to === null
+      ? // Somebody else is at the moorings.
+        hold(0.5)
+      : to === here
+      ? // Chained together there they go for nobody, so a boat can wait beside them for the wind.
         hold(broken ? 0.5 : NEVER)
       : broken
       ? { type: 'withdraw', to }
@@ -212,7 +215,16 @@ export const crossTheRiver = (game: Game, wei: Player): void => {
   game.engine.emit(ARMY_CROSSED, wei, army);
 };
 
-/** The chapter's orders, and the crossing, into `game`. */
+/** The army breaks camp, to go back to Jiangling: soldiers who have dug in are asked for no orders until they are roused. */
+export const breakCamp = (game: Game, wei: Player): void =>
+  game.units
+    .getByPlayer(wei)
+    .filter(
+      (unit: Unit): boolean => !unit.destroyed() && isOn(unit.tile(), CAMP)
+    )
+    .forEach((unit: Unit): void => unit.activate());
+
+/** The chapter's orders, the crossing, and the camp broken if there is to be none, into `game`. */
 export const registerChapterOrders = (game: Game): void => {
   registerOrders(game, ID, (unit: Unit): Order | null => orderFor(game, unit));
 
@@ -226,6 +238,14 @@ export const registerChapterOrders = (game: Game): void => {
           !isBroken(game)
       ),
       new Effect((player: Player): void => crossTheRiver(game, player))
+    ),
+    new TurnStart(
+      `${ID}:player/turn-start/break-camp`,
+      new Criterion(
+        (player: Player): boolean =>
+          player.civilization() instanceof Wei && isBroken(game)
+      ),
+      new Effect((player: Player): void => breakCamp(game, player))
     )
   );
 };

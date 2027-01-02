@@ -197,6 +197,20 @@ describe('red-cliffs: what a game played well never comes to', function (): void
     }
   });
 
+  it('has ships with no mooring left to go to fight as any would', async (): Promise<void> => {
+    expect((await scene('no-room-at-the-moorings')).scene).to.include({
+      type: 'hold',
+      odds: 0.5,
+    });
+  });
+
+  it('has the army break camp once the fleet has burnt', async (): Promise<void> => {
+    expect((await scene('the-fleet-burnt')).scene).to.deep.equal({
+      before: 4,
+      after: 0,
+    });
+  });
+
   it('has the army leave what it dug on the north bank', async (): Promise<void> => {
     const { before, after } = (await scene('dug-in-and-crossed')).scene;
 

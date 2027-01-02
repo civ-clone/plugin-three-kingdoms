@@ -140,6 +140,15 @@ describe('ui-three-kingdoms: what is told of Red Cliffs', (): void => {
       ...scenario.arrivals!.map(({ id }) => id),
       'fire-boats',
     ]);
+    [1, 3].forEach((count) =>
+      expect(
+        i18next.t('ThreeKingdoms.RedCliffs.fire-boats.body', {
+          ns: 'notification',
+          context: 'wind',
+          count,
+        })
+      ).to.include(count === 1 ? 'this turn only' : `for ${count} turns`)
+    );
     expect(said(handler('red-cliffs:army-crossed', []))).to.equal(
       'army-crossed'
     );

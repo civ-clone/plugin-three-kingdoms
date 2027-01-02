@@ -13,6 +13,8 @@ export declare const isBroken: (game: Game) => boolean;
 export declare const orderFor: (game: Game, unit: Unit) => Order | null;
 /** Cao Cao's army goes over the river in its ships, once it has waited long enough and has the ships for it. */
 export declare const crossTheRiver: (game: Game, wei: Player) => void;
-/** The chapter's orders, and the crossing, into `game`. */
+/** The army breaks camp, to go back to Jiangling: soldiers who have dug in are asked for no orders until they are roused. */
+export declare const breakCamp: (game: Game, wei: Player) => void;
+/** The chapter's orders, the crossing, and the camp broken if there is to be none, into `game`. */
 export declare const registerChapterOrders: (game: Game) => void;
 export default registerChapterOrders;

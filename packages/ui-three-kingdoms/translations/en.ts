@@ -577,6 +577,10 @@ i18next.addResources('en', 'notification', {
   'ThreeKingdoms.RedCliffs.fire-boats.title': 'Fire Boats at Fankou',
   'ThreeKingdoms.RedCliffs.fire-boats.body':
     'Huang Gai has made Fire Boats ready for us at Fankou, just down the river from Xiakou. Our own towns on the water can build more.',
+  'ThreeKingdoms.RedCliffs.fire-boats.body_wind_one':
+    'Huang Gai has made Fire Boats ready for us at Fankou, just down the river from Xiakou. The wind is in the south-east now, but for this turn only.',
+  'ThreeKingdoms.RedCliffs.fire-boats.body_wind_other':
+    'Huang Gai has made Fire Boats ready for us at Fankou, just down the river from Xiakou. The wind is in the south-east now, for {{count, number}} turns, and our own towns on the water can build more.',
   'ThreeKingdoms.RedCliffs.army-crossed.title': 'Cao Cao crosses the river',
   'ThreeKingdoms.RedCliffs.army-crossed.body':
     'Cao Cao’s army is on the south bank, and marches on Xiakou.',
@@ -700,7 +704,7 @@ i18next.addResources('en', 'default', {
   'Campaign.three-kingdoms.chapters.red-cliffs.won':
     'The four commanderies of the south are Liu Bei’s. After twenty-five years of borrowed towns, he has a country of his own.\n\nCao Cao never came so near to having all of it again. From here Liu Bei went west into the basin of Shu, and by 222 there were three rulers in China, each calling himself emperor or soon to, and none able to bring down the other two.',
   'Campaign.three-kingdoms.chapters.red-cliffs.lost':
-    'Liu Bei has nowhere left to stand, or no time left to find it.\n\nIt was as near as that in 208. Get the people to the ships first, and never mind a fight with the horsemen; go to Sun Quan as soon as they are safe; and have the Fire Boats in place before the wind turns, for it will not wait for them.',
+    'Too many of his people are lost, or Liu Bei has nowhere left to stand, or no time left to find it.\n\nIt was as near as that in 208. Get the people to the ships first, and never mind a fight with the horsemen; go to Sun Quan as soon as they are safe; and have the Fire Boats in place before the wind turns, for it will not wait for them.',
 
   'Objectives.three-kingdoms-red-cliffs-bring-the-people.title':
     'Bring the people to Xiakou',
