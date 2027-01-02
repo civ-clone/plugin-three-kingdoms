@@ -50,9 +50,17 @@ export type ToldWhyCutOff = {
   /** As base-supply has it (`WhyCutOff`), or `fed` where supply comes again and it is only to be counted, or `sea`. */
   reason: WhyCutOff['reason'] | 'fed' | 'sea';
   /** The nearest enemy in the way whose tile the player has seen, or null where they've seen none of them. */
-  enemy: (Off & { civilization: string; city: string | null }) | null;
-  /** How many more enemies there are in the way. */
+  enemy:
+    | (Off & {
+        kind: 'army' | 'city' | 'depot';
+        civilization: string;
+        city: string;
+      })
+    | null;
+  /** How many more of those there are in the way. */
   more: number;
+  /** Whether any in the way is where the player has never seen. */
+  unseen: boolean;
   /** Where supply comes nearest, and where a depot would bring it. */
   nearest: Off | null;
   depot: Off | null;

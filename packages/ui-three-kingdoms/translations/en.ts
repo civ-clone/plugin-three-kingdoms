@@ -457,6 +457,9 @@ i18next.addResources('en', 'default', {
     '{{nation}}’s army is in the way, {{where}}.',
   'ThreeKingdoms.supply.why.city':
     '{{city}}, which {{nation}} holds, is in the way, {{where}}.',
+  'ThreeKingdoms.supply.why.depot':
+    '{{nation}}’s depot is in the way, {{where}}.',
+  'ThreeKingdoms.supply.why.unseen-too': 'So is an enemy we can’t see.',
   'ThreeKingdoms.supply.why.unseen': 'An enemy we can’t see is in the way.',
   'ThreeKingdoms.supply.why.more_one': 'So is {{count, number}} more.',
   'ThreeKingdoms.supply.why.more_other': 'So are {{count, number}} more.',
@@ -470,10 +473,11 @@ i18next.addResources('en', 'default', {
   'ThreeKingdoms.supply.fix-label': 'To do',
   'ThreeKingdoms.supply.fix.army': 'Drive them off.',
   'ThreeKingdoms.supply.fix.city': 'Take it.',
+  'ThreeKingdoms.supply.fix.depot': 'Take it, or burn it.',
   'ThreeKingdoms.supply.fix.unseen': 'Look for them behind us.',
   'ThreeKingdoms.supply.fix.no-way': 'Take a city here, or leave by ship.',
   'ThreeKingdoms.supply.fix.no-city': 'Take a city.',
-  'ThreeKingdoms.supply.fix.depot': 'Build a depot {{where}}.',
+  'ThreeKingdoms.supply.fix.build': 'Build a depot {{where}}.',
   'ThreeKingdoms.supply.fix.back': 'Go back to supply, {{where}}.',
   'ThreeKingdoms.supply.off_one': '{{count, number}} tile {{way}}',
   'ThreeKingdoms.supply.off_other': '{{count, number}} tiles {{way}}',
@@ -564,13 +568,13 @@ i18next.addResources('en', 'notification', {
   'ThreeKingdoms.Supply.cut-off.body_other':
     '{{count, number}} of our units are out of supply. They can live on what they carry for {{turns, number}} turns, and then they grow weaker.',
   'ThreeKingdoms.Supply.cut-off.body_blocked_one':
-    'An enemy has cut one of our units off from supply. It can live on what it carries for {{turns, number}} turns, and then it grows weaker. Drive them off, or go back to where supply comes. Its card says more.',
+    'An enemy has cut one of our units off from supply. It can live on what it carries for {{turns, number}} turns, and then it grows weaker. Its card says what to do.',
   'ThreeKingdoms.Supply.cut-off.body_blocked_other':
-    'The enemy has cut {{count, number}} of our units off from supply. They can live on what they carry for {{turns, number}} turns, and then they grow weaker. Drive them off, or go back to where supply comes. Each unit’s card says more.',
+    'The enemy has cut {{count, number}} of our units off from supply. They can live on what they carry for {{turns, number}} turns, and then they grow weaker. Each unit’s card says what to do.',
   'ThreeKingdoms.Supply.cut-off.body_far_one':
-    'One of our units has gone further than supply comes. It can live on what it carries for {{turns, number}} turns, and then it grows weaker. Build a depot on the way to it, or bring it back. Its card says more.',
+    'One of our units has gone further than supply comes. It can live on what it carries for {{turns, number}} turns, and then it grows weaker. Its card says what to do.',
   'ThreeKingdoms.Supply.cut-off.body_far_other':
-    '{{count, number}} of our units have gone further than supply comes. They can live on what they carry for {{turns, number}} turns, and then they grow weaker. Build a depot on the way to them, or bring them back. Each unit’s card says more.',
+    '{{count, number}} of our units have gone further than supply comes. They can live on what they carry for {{turns, number}} turns, and then they grow weaker. Each unit’s card says what to do.',
   'ThreeKingdoms.Supply.depot-taken.title': 'Depot taken',
   'ThreeKingdoms.Supply.depot-taken.body': `We have taken a depot from ${nation}, and it now supplies us.`,
   'ThreeKingdoms.Supply.depot-taken.title_ours': 'Depot lost',

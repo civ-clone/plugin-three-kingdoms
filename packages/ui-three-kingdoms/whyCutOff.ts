@@ -13,7 +13,8 @@ const WAYS: Way[] = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
 export const offFrom = (from: Tile, to: Tile): Off => {
   const topology = from.map().topology(),
     at = [from.x(), from.y(), to.x(), to.y()] as const,
-    step = topology.logicalDelta(...at);
+    // Only a square grid's own ways are the compass's.
+    step = topology.id() === 'square' ? topology.logicalDelta(...at) : null;
 
   return {
     tiles: topology.steps(...at),
@@ -26,9 +27,41 @@ export const offFrom = (from: Tile, to: Tile): Off => {
   };
 };
 
+// Whose what is on `at` that `player`'s supply can't pass. Others may be there who aren't in its way, such as an ally with
+//  an enemy's army at their depot.
+const enemyOn = (
+  game: Game,
+  supply: Supply,
+  player: Player,
+  at: Tile
+): { kind: 'army' | 'city' | 'depot'; civilization: string; city: string } => {
+  const city = game.cities.getByTile(at),
+    isEnemy = (other?: Player): other is Player =>
+      other !== undefined && supply.isEnemy(player, other),
+    army = game.units
+      .getByTile(at)
+      .find((unit) => unit.attack().value() > 0 && isEnemy(unit.player()))
+      ?.player(),
+    depot = supply.depotAt(at)?.player(),
+    [kind, holder] = isEnemy(city?.player())
+      ? (['city', city!.player()] as const)
+      : army !== undefined
+      ? (['army', army] as const)
+      : (['depot', depot] as const);
+
+  return {
+    kind,
+    civilization:
+      holder === undefined
+        ? ''
+        : typeNameOf(holder.civilization().sourceClass()),
+    city: kind === 'city' ? city!.name() : '',
+  };
+};
+
 /**
  * Why `unit` is cut off, as its own player is told it. An enemy on a tile they've never seen is counted, and no more
- *  said of it: that something cuts the line is no secret, as the line is on their map, but who and where is.
+ *  said of it than that they're there: that something cuts the line is no secret, as the line is on their map, but who and where is.
  */
 export const whyCutOff = (
   game: Game,
@@ -46,36 +79,26 @@ export const whyCutOff = (
       reason: tile.isLand() ? 'fed' : 'sea',
       enemy: null,
       more: 0,
+      unseen: false,
       nearest: null,
       depot: null,
     };
   }
 
   const seen = game.playerWorlds.getByPlayer(player),
-    enemyAt = (at: Tile): { civilization: string; city: string | null } => {
-      const city = game.cities.getByTile(at),
-        holder: Player | undefined =
-          city?.player() ??
-          supply.depotAt(at)?.player() ??
-          game.units.getByTile(at)[0]?.player();
-
-      return {
-        civilization:
-          holder === undefined
-            ? ''
-            : typeNameOf(holder.civilization().sourceClass()),
-        city: city?.name() ?? null,
-      };
-    },
-    known = why.blockers.find((at) => seen?.getByTile(at) != null);
+    known = why.blockers.filter((at) => seen.getByTile(at) !== null);
 
   return {
     reason: why.reason,
     enemy:
-      known === undefined
+      known.length === 0
         ? null
-        : { ...offFrom(tile, known), ...enemyAt(known) },
-    more: Math.max(0, why.blockers.length - 1),
+        : {
+            ...offFrom(tile, known[0]!),
+            ...enemyOn(game, supply, player, known[0]!),
+          },
+    more: Math.max(0, known.length - 1),
+    unseen: known.length < why.blockers.length,
     nearest: off(why.nearest),
     depot: off(why.depot),
   };

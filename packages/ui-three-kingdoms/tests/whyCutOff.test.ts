@@ -19,6 +19,7 @@ describe('ui-three-kingdoms: why an army is cut off, and what to do about it', (
           [10, 7],
           [13, 7],
           [13, 10],
+          [13, 13],
           [10, 13],
           [7, 13],
           [7, 10],
@@ -27,70 +28,133 @@ describe('ui-three-kingdoms: why an army is cut off, and what to do about it', (
         ] as const
       ).map(([x, y]) => offFrom(tile(10, 10), tile(x, y)))
     ).to.deep.equal(
-      ['n', 'ne', 'e', 's', 'sw', 'w', 'nw', 'e'].map((way) => ({
+      ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw', 'e'].map((way) => ({
         tiles: 3,
         way,
       }))
     );
   });
 
+  it('should give no way on a grid whose own ways aren’t the compass’s', (): void => {
+    const staggered = {
+        id: () => 'staggered-iso',
+        logicalDelta: () => [1, 1],
+        steps: () => 2,
+      },
+      on = (x: number): any => ({
+        ...tile(x, 0),
+        map: () => ({ topology: () => staggered }),
+      });
+
+    expect(offFrom(on(0), on(2))).to.deep.equal({ tiles: 2, way: null });
+  });
+
   describe('what the worker sends', (): void => {
     const near = tile(6, 4),
       far = tile(3, 4),
-      wei = {
-        civilization: () => ({ sourceClass: () => class Wei {} }),
-      },
+      wei: any = { civilization: () => ({ sourceClass: () => class Wei {} }) },
+      shu: any = { civilization: () => ({ sourceClass: () => class Shu {} }) },
+      unit = (player: unknown, attack = 1): any => ({
+        player: () => player,
+        attack: () => ({ value: () => attack }),
+      }),
       send = (
         why: object | null,
-        { seen = [near, far], city = null as any, land = true } = {}
+        {
+          seen = [near, far],
+          city = null as any,
+          units = [unit(wei)],
+          depot = null as any,
+          land = true,
+        } = {}
       ): ToldWhyCutOff =>
         whyCutOff(
           {
             playerWorlds: {
               getByPlayer: () => ({
-                getByTile: (at: unknown) =>
-                  seen.includes(at) ? { tile: at } : null,
+                getByTile: (at: any) => (seen.includes(at) ? {} : null),
               }),
             },
             cities: { getByTile: () => city },
-            units: { getByTile: () => [{ player: () => wei }] },
+            units: { getByTile: () => units },
           } as any,
-          { why: () => why, depotAt: () => null } as any,
+          {
+            why: () => why,
+            depotAt: () => depot,
+            isEnemy: (_: unknown, other: unknown) => other === wei,
+          } as any,
           { tile: () => tile(9, 4, land), player: () => ({}) } as any
         ),
       blocked = {
         reason: 'blocked',
         blockers: [near, far],
-        nearest: null,
-        depot: null,
+        nearest: tile(9, 6),
+        depot: tile(8, 5),
+      },
+      goTo = {
+        nearest: { tiles: 2, way: 's' },
+        depot: { tiles: 1, way: 'sw' },
       };
 
-    it('should name the nearest enemy in the way, and count the others', (): void => {
+    it('should name the nearest enemy in the way, count the others, and say where to go', (): void => {
       expect(send(blocked)).to.deep.equal({
+        ...goTo,
         reason: 'blocked',
-        enemy: { tiles: 3, way: 'w', civilization: 'Wei', city: null },
+        enemy: {
+          tiles: 3,
+          way: 'w',
+          kind: 'army',
+          civilization: 'Wei',
+          city: '',
+        },
         more: 1,
-        nearest: null,
-        depot: null,
+        unseen: false,
       });
-      expect(
-        send(blocked, { city: { name: () => 'Ye', player: () => wei } }).enemy
-          ?.city
-      ).to.equal('Ye');
     });
 
-    it('should say nothing of who or where an enemy is that hasn’t been seen', (): void => {
+    it('should say whose is in the way of all that is there', (): void => {
+      const who = (there: Parameters<typeof send>[1]): unknown[] => {
+        const { kind, civilization, city } = send(blocked, there).enemy!;
+
+        return [kind, civilization, city];
+      };
+
+      expect(
+        who({ city: { name: () => 'Ye', player: () => wei } })
+      ).to.deep.equal(['city', 'Wei', 'Ye']);
+      expect(who({ depot: { player: () => wei }, units: [] })).to.deep.equal([
+        'depot',
+        'Wei',
+        '',
+      ]);
+      // At the depot of one who isn't an enemy, with someone else there who isn't either, nor can fight.
+      expect(
+        who({
+          depot: { player: () => shu },
+          units: [unit(shu), unit(wei, 0), unit(wei)],
+        })
+      ).to.deep.equal(['army', 'Wei', '']);
+    });
+
+    it('should say nothing of who, where or how many they are that haven’t been seen', (): void => {
       expect(send(blocked, { seen: [] })).to.deep.equal({
+        ...goTo,
         reason: 'blocked',
         enemy: null,
-        more: 1,
-        nearest: null,
-        depot: null,
+        more: 0,
+        unseen: true,
       });
-      expect(send(blocked, { seen: [far] }).enemy?.tiles).to.equal(6);
+
+      const some = send(blocked, { seen: [far] });
+
+      expect([some.enemy?.tiles, some.more, some.unseen]).to.deep.equal([
+        6,
+        0,
+        true,
+      ]);
     });
 
-    it('should say where supply comes again, or that it’s at sea', (): void => {
+    it('should say when supply comes again, or that it’s at sea', (): void => {
       expect(send(null).reason).to.equal('fed');
       expect(send(null, { land: false }).reason).to.equal('sea');
     });

@@ -495,12 +495,13 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
         reason: 'far',
         enemy: null,
         more: 0,
+        unseen: false,
         nearest: null,
         depot: null,
         ...given,
       });
     const west = { tiles: 3, way: 'w' } as const,
-      wei = { ...west, civilization: 'Wei', city: null },
+      wei = { ...west, kind: 'army', civilization: 'Wei', city: '' } as const,
       said = (given: Partial<ToldWhyCutOff>): (string | null)[] => [
         whyText(told(given)),
         fixText(told(given)),
@@ -513,10 +514,24 @@ describe('ui-three-kingdoms: the windows for officers, allies and the Emperor', 
       'Drive them off. Go back to supply, 3 tiles west.',
     ]);
     expect(
-      said({ reason: 'blocked', enemy: { ...wei, city: 'Ye' }, more: 2 })
+      said({
+        reason: 'blocked',
+        enemy: { ...wei, kind: 'city', city: 'Ye' },
+        more: 2,
+      })
     ).to.deep.equal([
       'Ye, which Wei holds, is in the way, 3 tiles west. So are 2 more.',
       'Take it.',
+    ]);
+    expect(
+      said({
+        reason: 'blocked',
+        enemy: { ...wei, kind: 'depot' },
+        unseen: true,
+      })
+    ).to.deep.equal([
+      'Wei’s depot is in the way, 3 tiles west. So is an enemy we can’t see.',
+      'Take it, or burn it.',
     ]);
     expect(said({ reason: 'blocked' })).to.deep.equal([
       'An enemy we can’t see is in the way.',

@@ -11,24 +11,25 @@ const whereText = ({ tiles, way }: Off): string =>
   });
 
 /** Why it is cut off: `Wei’s army is in the way, 3 tiles east.` */
-export const whyText = ({ reason, enemy, more }: ToldWhyCutOff): string => {
-  if (reason !== 'blocked') {
-    return say(`supply.why.${reason}`);
-  }
-
-  const first =
-    enemy === null
-      ? say('supply.why.unseen')
-      : say(enemy.city === null ? 'supply.why.army' : 'supply.why.city', {
-          city: enemy.city ?? '',
+export const whyText = ({
+  reason,
+  enemy,
+  more,
+  unseen,
+}: ToldWhyCutOff): string =>
+  reason !== 'blocked'
+    ? say(`supply.why.${reason}`)
+    : enemy === null
+    ? say('supply.why.unseen')
+    : [
+        say(`supply.why.${enemy.kind}`, {
+          city: enemy.city,
           nation: nationName(enemy.civilization),
           where: whereText(enemy),
-        });
-
-  return more > 0
-    ? `${first} ${say('supply.why.more', { count: more })}`
-    : first;
-};
+        }),
+        ...(more > 0 ? [say('supply.why.more', { count: more })] : []),
+        ...(unseen ? [say('supply.why.unseen-too')] : []),
+      ].join(' ');
 
 /** What would bring it back, the surest first, or null where there is nothing to do. */
 export const fixText = ({
@@ -39,19 +40,13 @@ export const fixText = ({
 }: ToldWhyCutOff): string | null => {
   const ways = [
     reason === 'blocked'
-      ? say(
-          enemy === null
-            ? 'supply.fix.unseen'
-            : enemy.city === null
-            ? 'supply.fix.army'
-            : 'supply.fix.city'
-        )
+      ? say(`supply.fix.${enemy?.kind ?? 'unseen'}`)
       : reason === 'no-way' || reason === 'no-city'
       ? say(`supply.fix.${reason}`)
       : null,
     depot === null
       ? null
-      : say('supply.fix.depot', { where: whereText(depot) }),
+      : say('supply.fix.build', { where: whereText(depot) }),
     nearest === null ||
     (depot !== null &&
       depot.tiles === nearest.tiles &&
