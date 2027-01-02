@@ -452,7 +452,7 @@ i18next.addResources('en', 'default', {
   'ThreeKingdoms.supply.weaker_one': `Cut off for {{count, number}} turn, −{{weaker, ${share}}}`,
   'ThreeKingdoms.supply.weaker_other': `Cut off for {{count, number}} turns, −{{weaker, ${share}}}`,
 
-  'ThreeKingdoms.supply.why-label': 'Why',
+  'ThreeKingdoms.supply.why-label': 'Supply',
   'ThreeKingdoms.supply.why.army':
     '{{nation}}’s army is in the way, {{where}}.',
   'ThreeKingdoms.supply.why.city':
@@ -470,7 +470,7 @@ i18next.addResources('en', 'default', {
   'ThreeKingdoms.supply.why.fed':
     'Supply comes here again. It recovers as our next turn starts.',
   'ThreeKingdoms.supply.why.sea': 'Nothing reaches it at sea.',
-  'ThreeKingdoms.supply.fix-label': 'To do',
+  'ThreeKingdoms.supply.fix-label': 'Advice',
   'ThreeKingdoms.supply.fix.army': 'Drive them off.',
   'ThreeKingdoms.supply.fix.city': 'Take it.',
   'ThreeKingdoms.supply.fix.depot': 'Take it, or burn it.',
@@ -564,9 +564,9 @@ i18next.addResources('en', 'notification', {
   'ThreeKingdoms.Supply.cut-off.title_one': '{{count, number}} unit cut off',
   'ThreeKingdoms.Supply.cut-off.title_other': '{{count, number}} units cut off',
   'ThreeKingdoms.Supply.cut-off.body_one':
-    'One of our units is out of supply. It can live on what it carries for {{turns, number}} turns, and then it grows weaker.',
+    'One of our units is out of supply. It can live on what it carries for {{turns, number}} turns, and then it grows weaker. Its card says why, and what to do.',
   'ThreeKingdoms.Supply.cut-off.body_other':
-    '{{count, number}} of our units are out of supply. They can live on what they carry for {{turns, number}} turns, and then they grow weaker.',
+    '{{count, number}} of our units are out of supply. They can live on what they carry for {{turns, number}} turns, and then they grow weaker. Each unit’s card says why, and what to do.',
   'ThreeKingdoms.Supply.cut-off.body_blocked_one':
     'An enemy has cut one of our units off from supply. It can live on what it carries for {{turns, number}} turns, and then it grows weaker. Its card says what to do.',
   'ThreeKingdoms.Supply.cut-off.body_blocked_other':
