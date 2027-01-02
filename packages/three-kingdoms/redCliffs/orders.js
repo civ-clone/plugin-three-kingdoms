@@ -55,7 +55,8 @@ const weiOrder = (game, unit) => {
     if (unit instanceof Units_1.TowerShip) {
         const to = berth(game, unit, broken ? places_1.JIANGLING_ROADS : places_1.MOORINGS, broken ? scenario_1.SHIPS : places_1.SHIPS_ON_A_TILE);
         return to === null || to === here
-            ? hold(0.5)
+            ? // Chained together at their moorings they go for nobody, so a boat can wait beside them for the wind.
+                hold(broken ? 0.5 : NEVER)
             : broken
                 ? { type: 'withdraw', to }
                 : { type: 'advance', to, odds: NEVER };
@@ -127,8 +128,8 @@ const crossTheRiver = (game, wei) => {
     }
     army.forEach((unit, index) => {
         const from = unit.tile(), to = banks[index % banks.length];
-        unit.setActive(true);
-        unit.setBusy();
+        // By the rules, so that what they had dug themselves into is left on the other side.
+        unit.activate();
         unit.setTile(to);
         game.rules.process(Moved_1.default, unit, new Move_1.default(from, to, unit, game.rules));
     });

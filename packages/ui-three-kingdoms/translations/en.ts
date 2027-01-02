@@ -566,6 +566,8 @@ i18next.addResources('en', 'notification', {
   'ThreeKingdoms.RedCliffs.people-safe.title': 'People in safety',
   'ThreeKingdoms.RedCliffs.people-safe.body':
     'Some of those who followed us have come to {{city}}, and settle there.',
+  'ThreeKingdoms.RedCliffs.people-safe.body_full':
+    'Some of those who followed us have come to {{city}}. It has no room for more, so they go on down the river, and leave 25 gold for our keeping them safe.',
   'ThreeKingdoms.RedCliffs.fleet.title': 'Ships at Jiangling',
   'ThreeKingdoms.RedCliffs.fleet.body':
     'Cao Cao has Jing’s war fleet: ten Tower Ships, on their way down the Yangtze to Wulin.',
@@ -688,13 +690,13 @@ i18next.addResources('en', 'default', {
   'Campaign.three-kingdoms.description':
     'The end of the Han and the three realms that came of it, told from the side of whoever had most to lose.',
   'Campaign.three-kingdoms.introduction':
-    'The house of Han had ruled for four hundred years. In 184 a rising of farmers in yellow headcloths shook it, and the generals who put them down did not go home. By 196 the Emperor was in the hands of one of them, Cao Cao, who ruled the north in his name.\n\nLiu Bei claimed descent from the house of Han. He had once sold sandals for a living, and had served and lost more lords than anyone could count, but people followed him wherever he went, and with him were Guan Yu and Zhang Fei.\n\nWhat they did is in the histories. It was told in teahouses and on the stage for a thousand years more, and became one of the great novels. Where the two differ, we say so.',
+    'The house of Han had ruled for four hundred years. In 184 a rising of farmers in yellow headcloths shook it, and the generals who put them down did not go home. By 196 the Emperor was in the hands of one of them, Cao Cao, who came to rule the north in his name.\n\nLiu Bei claimed descent from the house of Han. He had once sold sandals for a living, and had served and lost more lords than anyone could count, but people followed him wherever he went, and with him were Guan Yu and Zhang Fei.\n\nWhat they did is in the histories. It was told in teahouses and on the stage for a thousand years more, and became one of the great novels. Where the two differ, we say so.',
 
   'Campaign.three-kingdoms.chapters.red-cliffs.title': 'Red Cliffs',
   'Campaign.three-kingdoms.chapters.red-cliffs.when':
     'October 208 to September 209',
   'Campaign.three-kingdoms.chapters.red-cliffs.briefing':
-    'Cao Cao has the north, and has turned south. Liu Biao, the governor of Jing, is dead, and his son has given up the province and its war fleet without a fight, and sent Liu Bei no word of it.\n\nLiu Bei is on the road to the Han with a great crowd of people, who would sooner follow him than stay. They go only a few miles in a day. Five thousand of Cao Cao’s best horsemen are a day behind them, and Zhang Fei is holding the bridge.\n\nGet the people away and find an ally, and Cao Cao may yet be stopped at the river.',
+    'Cao Cao has the north, and has turned south. Liu Biao, the governor of Jing, is dead, and his son has given up the province and its war fleet without a fight, and sent Liu Bei no word of it.\n\nLiu Bei is on the road to the Han with a great crowd of people, who would sooner follow him than stay. They go only a few miles in a day. Five thousand of Cao Cao’s best horsemen are a day behind them, and Zhang Fei has the rearguard, by the bridge on the Zhang river.\n\nGet the people away and find an ally, and Cao Cao may yet be stopped at the river.',
   'Campaign.three-kingdoms.chapters.red-cliffs.won':
     'The four commanderies of the south are Liu Bei’s. After twenty-five years of borrowed towns, he has a country of his own.\n\nCao Cao never came so near to having all of it again. From here Liu Bei went west into the basin of Shu, and by 222 there were three rulers in China, each calling himself emperor or soon to, and none able to bring down the other two.',
   'Campaign.three-kingdoms.chapters.red-cliffs.lost':
@@ -703,7 +705,7 @@ i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-red-cliffs-bring-the-people.title':
     'Bring the people to Xiakou',
   'Objectives.three-kingdoms-red-cliffs-bring-the-people.story':
-    'A hundred thousand people and several thousand carts were on the road with Liu Bei, and when he was told to leave them and ride ahead he would not. Cao Cao’s horsemen covered a hundred miles in a day and a night, and caught up with them at the Long Slope.\n\nBring three of the eight groups of Refugees to Xiakou: east to the Han, where Guan Yu’s ships are waiting, and down the river aboard them.',
+    'A hundred thousand people and several thousand carts were on the road with Liu Bei, and when he was told to leave them and ride ahead he would not. Cao Cao’s horsemen covered nearly eighty miles in a day and a night, and caught up with them at the Long Slope.\n\nBring three of the eight groups of Refugees to Xiakou: east to the Han, where Guan Yu’s ships are waiting, and down the river aboard them.',
   'Objectives.three-kingdoms-red-cliffs-bring-the-people.completed':
     'They are safe in Xiakou.\n\nMost were not so lucky in 208: Zhang Fei held the bridge with twenty horsemen, and Zhao Yun rode back into the rout and came out of it with Liu Bei’s baby son in his arms.',
 
@@ -718,7 +720,7 @@ i18next.addResources('en', 'default', {
   'Objectives.three-kingdoms-red-cliffs-burn-the-fleet.story':
     'Cao Cao’s northerners were ill on the water, so his ships lay close against each other at Wulin, chained together as the novel has it. Huang Gai saw that they would burn, if a wind would blow from the south-east in winter.\n\nDestroy six of the ten Tower Ships before his army crosses in March: have a Fire Boat touching the middle of them from the south-east, and light it when the wind is behind it.',
   'Objectives.three-kingdoms-red-cliffs-burn-the-fleet.completed':
-    'The fleet is burning, and Cao Cao has nothing left to cross in.\n\nThe fire went from the ships to the camp on the bank, and he went home by the Huarong road, which was so deep in mud that his sick men were sent ahead with straw to fill it.',
+    'The fleet is burning, and what is left of it is going back up the river.\n\nThe fire went from the ships to the camp on the bank, and he went home by the Huarong road, which was so deep in mud that his sick men were sent ahead with straw to fill it.',
 
   'Objectives.three-kingdoms-red-cliffs-take-the-south.title': 'Take the south',
   'Objectives.three-kingdoms-red-cliffs-take-the-south.story':

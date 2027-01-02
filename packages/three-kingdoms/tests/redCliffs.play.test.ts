@@ -19,7 +19,12 @@ type Seen = any;
 
 const SAVE_AFTER = 13,
   file = join(mkdtempSync(join(tmpdir(), 'red-cliffs-')), 'save.json'),
-  play = (args: string[], person: string, seed: number): Promise<Seen> =>
+  play = (
+    args: string[],
+    person: string,
+    seed: number,
+    scene: string = ''
+  ): Promise<Seen> =>
     new Promise((resolve, reject) =>
       execFile(
         process.execPath,
@@ -34,6 +39,7 @@ const SAVE_AFTER = 13,
             ...process.env,
             RED_CLIFFS_PERSON: person,
             RED_CLIFFS_SEED: String(seed),
+            RED_CLIFFS_SCENE: scene,
           },
           maxBuffer: 1 << 28,
         },
@@ -157,5 +163,44 @@ describe('red-cliffs: the chapter played', function (): void {
       told(loaded, 'fire:out').length,
       'the boats are lit after the save'
     ).to.be.at.least(1);
+  });
+});
+
+describe('red-cliffs: what a game played well never comes to', function (): void {
+  this.timeout(180000);
+
+  const scene = async (name: string, seed: number = 1): Promise<any> => {
+    const seen = await play(['play', `${file}.scene`], 'idle', seed, name);
+
+    expect(seen.problems).to.deep.equal([]);
+
+    return seen;
+  };
+
+  it('counts the last three groups of the people, when only three are left', async (): Promise<void> => {
+    const seen = await scene('the-last-of-the-people');
+
+    expect(seen.scene).to.deep.equal([
+      ['active', 1, true],
+      ['active', 2, true],
+      ['complete', 3, true],
+    ]);
+    expect(seen.last.result).to.equal(null);
+  });
+
+  it('has Cao Cao’s ships leave Fire Boats beside them alone, whatever the dice', async (): Promise<void> => {
+    for (const seed of [1, 2]) {
+      expect(
+        (await scene('boats-beside-the-ships', seed)).scene,
+        `seed ${seed}`
+      ).to.deep.equal([SHIPS, 3]);
+    }
+  });
+
+  it('has the army leave what it dug on the north bank', async (): Promise<void> => {
+    const { before, after } = (await scene('dug-in-and-crossed')).scene;
+
+    expect(before).to.include('Fortified');
+    expect(after).to.deep.equal([]);
   });
 });

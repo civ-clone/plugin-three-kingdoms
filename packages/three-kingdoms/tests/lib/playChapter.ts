@@ -467,6 +467,15 @@ engine.on('turn:start', (): void => {
         .map((player: any) => game.units.getByPlayer(player).length),
     ]);
 
+    if (process.env.RED_CLIFFS_SCENE) {
+      finish({
+        scene:
+          require('./redCliffsScenes').SCENES[process.env.RED_CLIFFS_SCENE](
+            game
+          ),
+      });
+    }
+
     if (process.env.RED_CLIFFS_DRAW) {
       writeSync(2, `\n${game.turn.value()}\n${draw()}\n`);
     }

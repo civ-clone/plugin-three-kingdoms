@@ -1,5 +1,6 @@
 import type { Fire } from '@civ-clone/base-fire-attack';
 import type Unit from '@civ-clone/core-unit/Unit';
+import { BROUGHT } from '@civ-clone/three-kingdoms/redCliffs/people';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import { expect } from 'chai';
 import i18next from 'i18next';
@@ -142,9 +143,29 @@ describe('ui-three-kingdoms: what is told of Red Cliffs', (): void => {
     expect(said(handler('red-cliffs:army-crossed', []))).to.equal(
       'army-crossed'
     );
+    const settled = handler('red-cliffs:people-safe', [
+        {},
+        { name: () => 'Xiakou' },
+        true,
+      ]) as Told,
+      full = handler('red-cliffs:people-safe', [
+        {},
+        { name: () => 'Xiakou' },
+        false,
+      ]) as Told;
+
+    expect([said(settled), said(full)]).to.deep.equal([
+      'people-safe',
+      'people-safe',
+    ]);
     expect(
-      said(handler('red-cliffs:people-safe', [{}, { name: () => 'Xiakou' }]))
-    ).to.equal('people-safe');
+      [settled, full].map(({ key, data }) =>
+        i18next.t(`${key}.body`, { ...data, ns: 'notification' })
+      )
+    ).to.satisfy(
+      ([stay, go]: string[]) =>
+        stay!.includes('settle') && go!.includes(`${BROUGHT} gold`)
+    );
     expect(
       handler('red-cliffs:people-safe', [{}, { name: () => 'Xiakou' }], false)
     ).to.equal(null);

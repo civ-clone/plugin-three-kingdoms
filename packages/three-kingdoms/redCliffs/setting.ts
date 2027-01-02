@@ -20,7 +20,7 @@ import { windOn } from './wind';
 
 /**
  * The rules of Civilization's that the chapter switches off besides the scenario's: how it ends is its objectives' to
- *  say, no town grows or starves in ten months, and one that is taken is the same town after it.
+ *  say, no town grows or starves in a year, and one that is taken is the same town after it.
  */
 export const CHAPTER_SWITCHED_OFF: string[] = [
   ...SWITCHED_OFF,

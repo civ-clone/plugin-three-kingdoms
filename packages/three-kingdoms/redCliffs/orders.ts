@@ -96,7 +96,8 @@ const weiOrder = (game: Game, unit: Unit): Order => {
     );
 
     return to === null || to === here
-      ? hold(0.5)
+      ? // Chained together at their moorings they go for nobody, so a boat can wait beside them for the wind.
+        hold(broken ? 0.5 : NEVER)
       : broken
       ? { type: 'withdraw', to }
       : { type: 'advance', to, odds: NEVER };
@@ -202,8 +203,8 @@ export const crossTheRiver = (game: Game, wei: Player): void => {
     const from = unit.tile(),
       to = banks[index % banks.length]!;
 
-    unit.setActive(true);
-    unit.setBusy();
+    // By the rules, so that what they had dug themselves into is left on the other side.
+    unit.activate();
     unit.setTile(to);
     game.rules.process(Moved, unit, new Move(from, to, unit, game.rules));
   });

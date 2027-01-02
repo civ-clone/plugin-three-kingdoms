@@ -55,7 +55,7 @@ export const SHIPS = 10,
 export const PEOPLE = 8,
   PEOPLE_TO_SAVE = 3;
 
-// Nothing is discovered in ten months.
+// Nothing is discovered in a year.
 const KNOWN: (typeof Advance)[] = [
   Alphabet,
   BronzeWorking,
@@ -155,7 +155,7 @@ export const scenario: Scenario = {
         { type: Halberdier, at: at('Wancheng'), count: 2 },
         { type: Halberdier, at: at('Jiangling'), count: 3 },
         { type: Crossbowman, at: at('Jiangling'), count: 2 },
-        // Cao Cao's own horsemen, who covered a hundred miles in a day and a night to catch them.
+        // Cao Cao's own horsemen, who covered three hundred li, nearly eighty miles, in a day and a night to catch them.
         { type: Lancer, at: HORSEMEN, count: 5 },
         ...(['Linyuan', 'Linxiang'] as const).flatMap((town) => [
           { type: Halberdier, at: at(town) },

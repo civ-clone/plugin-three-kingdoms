@@ -27,7 +27,7 @@ exports.FLEET = 'fleet';
 exports.SHIPS = 10, exports.SHIPS_TO_BURN = 6;
 /** How many of Liu Bei's people there are on the road, and how many have to be brought to safety. */
 exports.PEOPLE = 8, exports.PEOPLE_TO_SAVE = 3;
-// Nothing is discovered in ten months.
+// Nothing is discovered in a year.
 const KNOWN = [
     Advances_1.Alphabet,
     Advances_1.BronzeWorking,
@@ -126,7 +126,7 @@ exports.scenario = {
                 { type: Units_1.Halberdier, at: (0, places_1.at)('Wancheng'), count: 2 },
                 { type: Units_1.Halberdier, at: (0, places_1.at)('Jiangling'), count: 3 },
                 { type: Units_1.Crossbowman, at: (0, places_1.at)('Jiangling'), count: 2 },
-                // Cao Cao's own horsemen, who covered a hundred miles in a day and a night to catch them.
+                // Cao Cao's own horsemen, who covered three hundred li, nearly eighty miles, in a day and a night to catch them.
                 { type: Units_1.Lancer, at: places_1.HORSEMEN, count: 5 },
                 ...['Linyuan', 'Linxiang'].flatMap((town) => [
                     { type: Units_1.Halberdier, at: (0, places_1.at)(town) },

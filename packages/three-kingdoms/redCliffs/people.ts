@@ -11,7 +11,7 @@ import Rule from '@civ-clone/core-rule/Rule';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
 
-/** The engine event for people come to safety: `(player, city)`. */
+/** The engine event for people come to safety: `(player, city, settled)`, `settled` if the town had room for them. */
 export const PEOPLE_SAFE = 'red-cliffs:people-safe';
 
 /** As many citizens as a town takes in: more of them than this, and what they brought with them is its gold. */
@@ -39,9 +39,10 @@ export const takeIn = (
       return;
     }
 
-    const growth = game.cityGrowth.getByCity(city);
+    const growth = game.cityGrowth.getByCity(city),
+      settled = growth.size() < ROOM;
 
-    if (growth.size() < ROOM) {
+    if (settled) {
       const stored = growth.progress().value();
 
       // Grown by the rules, so each has somewhere to work, and keeping the food it had: they ate none of it.
@@ -51,9 +52,11 @@ export const takeIn = (
       game.playerTreasuries.getByPlayerAndType(player, Gold).add(BROUGHT);
     }
 
-    people.destroy();
-    game.engine.emit(PEOPLE_SAFE, player, city);
+    game.engine.emit(PEOPLE_SAFE, player, city, settled);
+    // Counted as safe before they are off the road: between the two they'd be neither, and the last three groups of all
+    //  would be one too few.
     safe(player);
+    people.destroy();
   });
 
 /** Everyone who comes to a town is taken in: as soon as they do, or the ship they are in does. */

@@ -14,6 +14,7 @@ import Tile from '@civ-clone/core-world/Tile';
 import type { ToldWind } from './told';
 import Unit from '@civ-clone/core-unit/Unit';
 import { comesFrom } from '@civ-clone/base-fire-attack';
+import { hasAlly } from '@civ-clone/three-kingdoms/redCliffs/alliance';
 import { defaultGame } from '@civ-clone/core-game/defaultGame';
 import { fireIn } from '@civ-clone/three-kingdoms/redCliffs/setting';
 import {
@@ -76,9 +77,12 @@ export const redCliffsNotifications: NonNullable<
 > = [
   [
     PEOPLE_SAFE,
-    (ctx, player: Player, city: City) =>
+    (ctx, player: Player, city: City, settled: boolean) =>
       ctx.view.owns(player)
-        ? notice('people-safe', { city: city.name() })
+        ? notice('people-safe', {
+            city: city.name(),
+            ...(settled ? {} : { context: 'full' }),
+          })
         : null,
   ],
   [
@@ -98,7 +102,11 @@ export const redCliffsNotifications: NonNullable<
   [
     'player:turn-start',
     (ctx, player: Player | null) =>
-      fireIn(game) !== null && player !== null && ctx.view.owns(player)
+      fireIn(game) !== null &&
+      player !== null &&
+      ctx.view.owns(player) &&
+      // Until Sun Quan's people are in it nobody has thought of a fire.
+      hasAlly(game, player)
         ? windNotice(game.turn.value())
         : null,
   ],

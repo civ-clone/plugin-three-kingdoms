@@ -211,10 +211,11 @@ const { defaultGame } = require('@civ-clone/core-game/defaultGame'),
   Effect = require('@civ-clone/core-rule/Effect').default,
   { diplomacyDependencies } = require('../../registerGlue'),
   { scenario } = require('../../scenario'),
-  Units = require('../../Units'),
   OwnImprovements = require('../../CityImprovements'),
+  Units = require('../../Units'),
   {
     CIV1_IMPROVEMENTS_KEPT,
+    UNITS,
     CIV1_ROAD_ON_RIVER,
     ROAD_ON_RIVER,
   } = require('../../registerContent');
@@ -462,7 +463,8 @@ const out: any = {
     builtKinds: {} as { [kind: string]: number },
     founded: [] as string[],
   },
-  ownUnits = Object.keys(Units),
+  // The scenario's, and not its chapters' own as well.
+  ownUnits = UNITS.map(([UnitType]: [any]) => UnitType.name),
   allowedImprovements = [
     ...Object.keys(OwnImprovements),
     ...CIV1_IMPROVEMENTS_KEPT.map((Improvement: any) => Improvement.name),
@@ -587,11 +589,11 @@ const facts = (): any => {
       ])
     ),
     units: Object.fromEntries(
-      Object.entries(Units).map(([name, UnitType]: [string, any]) => {
+      UNITS.map(([UnitType]: [any]) => {
         const unit = new UnitType(null, player, city.tile(), game.rules);
 
         return [
-          name,
+          UnitType.name,
           [
             unit.attack().value(),
             unit.defence().value(),

@@ -21,7 +21,7 @@ const orders_1 = __importDefault(require("./orders"));
 const wind_1 = require("./wind");
 /**
  * The rules of Civilization's that the chapter switches off besides the scenario's: how it ends is its objectives' to
- *  say, no town grows or starves in ten months, and one that is taken is the same town after it.
+ *  say, no town grows or starves in a year, and one that is taken is the same town after it.
  */
 exports.CHAPTER_SWITCHED_OFF = [
     ...registerGlue_1.SWITCHED_OFF,
