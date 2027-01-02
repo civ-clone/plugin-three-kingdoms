@@ -1,9 +1,4 @@
-import {
-  Officer,
-  OfficerDefinition,
-  Officers,
-  officerRules,
-} from '@civ-clone/base-officer';
+import { Officer, Officers, officerRules } from '@civ-clone/base-officer';
 import { Production } from '@civ-clone/library-city/Yields';
 import { Research } from '@civ-clone/civ1-science/Yields';
 import City from '@civ-clone/core-city/City';
@@ -11,10 +6,11 @@ import Effect from '@civ-clone/core-rule/Effect';
 import Game from '@civ-clone/core-game/Game';
 import { Gold } from '@civ-clone/civ1-treasury/Yields';
 import Low from '@civ-clone/core-rule/Priorities/Low';
-import { OFFICERS } from './officerRoster';
+import { OFFICERS, OfficerRoster, PlacedOfficer } from './officerRoster';
 import { Palace } from '@civ-clone/civ1-city-improvement/CityImprovements';
 import Player from '@civ-clone/core-player/Player';
 import Seated from '@civ-clone/civ1-player/Rules/Seated';
+import Unit from '@civ-clone/core-unit/Unit';
 import World from '@civ-clone/core-world/World';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
 
@@ -22,7 +18,10 @@ import isHuman from '@civ-clone/civ1-difficulty/isHuman';
 export const OFFICERS_RULE = 'three-kingdoms:players/seated/officers';
 
 /** The scenario's officers: base-officer's rules with the scenario's people, its money and its capitals. */
-export const registerOfficers = (game: Game): Officers => {
+export const registerOfficers = (
+  game: Game,
+  roster: OfficerRoster = OFFICERS
+): Officers => {
   const officers = new Officers(game, {
     governs: [Production, Gold, Research],
     isCapital: (city: City): boolean =>
@@ -57,13 +56,33 @@ export const registerOfficers = (game: Game): Officers => {
       new Effect((world: World, players: Player[]): void =>
         players.forEach((player: Player): void => {
           const [, people = []] =
-            OFFICERS.find(
+            roster.find(
               ([CivilizationType]) =>
                 player.civilization() instanceof CivilizationType
             ) ?? [];
 
-          people.forEach((definition: OfficerDefinition): void => {
-            officers.add(definition, player);
+          people.forEach(({ at, ...definition }: PlacedOfficer): void => {
+            const officer = officers.add(definition, player),
+              city =
+                at === undefined
+                  ? null
+                  : game.cities.getByTile(world.get(at.x, at.y)),
+              [unit] =
+                at === undefined || city !== null
+                  ? []
+                  : game.units
+                      .getByTile(world.get(at.x, at.y))
+                      .filter(
+                        (other: Unit): boolean =>
+                          other.player() === player &&
+                          officers.inCharge(other) === null
+                      ),
+              post = city ?? unit;
+
+            // Straight to their post, as the story has them there: nobody is sent to the field from nowhere in play.
+            if (post !== undefined && post.player() === player) {
+              officer.setPost(post);
+            }
           });
 
           // Each where they'd do best, for a person as for a computer player: a person moves them from there.

@@ -4,6 +4,7 @@ import {
   unitMarks,
 } from '@civ-clone/ui-client/lib/unitMarks';
 import { leaderMark, ledText } from '@civ-clone/ui-client/lib/battleStanding';
+import { fireText, windText } from './windHints';
 import { officerName, nationName, say, tokenName } from './names';
 import { openAlliances, openPower } from './allianceWindows';
 import { openOfficers } from './officerWindows';
@@ -142,6 +143,7 @@ const leads: [string, (data: any, transport: Transport) => unknown][] = [
  *    on an army that is cut off, each said on the unit's card too, with why it is and what to do about it;
  *  - where the player's supply comes, on the map while its icons are shown (`v`), and in a tile's tooltip;
  *  - a city's governor in the city screen, and a badge on the plate of the city the Emperor is in;
+ *  - the wind, on a Fire Boat's card, with what the fire would reach, and the order that lights it;
  *  - a depot's order, its picture and its shape.
  */
 export const showMechanics = (scope: GameScope): void => {
@@ -253,6 +255,26 @@ export const showMechanics = (scope: GameScope): void => {
       },
     })
   );
+
+  // The wind, and what a boat would do if it were lit where it is, in the chapter that has them.
+  (
+    [
+      ['wind', 43, windText],
+      ['fire', 44, fireText],
+    ] as const
+  ).forEach(([name, order, text]) =>
+    scope.register(unitDetailRows, `three-kingdoms-${name}`, {
+      order,
+      row: (unit) => {
+        const { wind } = unit as ToldUnit;
+
+        return wind
+          ? { label: say(`wind.${name}-label`), value: text(wind) }
+          : null;
+      },
+    })
+  );
+  scope.register(unitActionKeys, 'LightFire', { key: 'L' });
 
   scope.register(tileMarks, 'three-kingdoms-supply', {
     order: 90,

@@ -6,6 +6,17 @@ import {
   LANDMARKS,
   LANDMARK_PREFIX,
 } from '@civ-clone/three-kingdoms/landmarks';
+import { CAMPAIGN, CHAPTERS } from './lib/campaign';
+import {
+  ID,
+  LOST_REASON,
+  PEOPLE,
+  PEOPLE_TO_SAVE,
+  SHIPS,
+  SHIPS_TO_BURN,
+  WON_REASON,
+} from '@civ-clone/three-kingdoms/redCliffs/scenario';
+import { OBJECTIVES, STEPS } from '@civ-clone/three-kingdoms/redCliffs/story';
 import { LAST_YEAR_REASON, REFUSED_REASON } from '@civ-clone/core-scenario';
 import { STORYLINES } from '@civ-clone/three-kingdoms/objectives';
 import { expect } from 'chai';
@@ -13,6 +24,17 @@ import i18next from 'i18next';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import scenario from '@civ-clone/three-kingdoms/scenario';
+import RED_CLIFFS from '@civ-clone/three-kingdoms/redCliffs/setting';
+
+// The scenario's map and the chapter's, which share some of theirs.
+const EVERY_LANDMARK = [
+  ...new Map(
+    [...LANDMARKS, ...RED_CLIFFS.landmarks.landmarks].map((landmark) => [
+      landmark.id,
+      landmark,
+    ])
+  ).values(),
+];
 
 describe('ui-three-kingdoms translations', (): void => {
   before(async (): Promise<void> => {
@@ -71,7 +93,7 @@ describe('ui-three-kingdoms translations', (): void => {
   it('name the rule set by its id, and a game whose opening was refused by its reason', (): void => {
     const { id } = JSON.parse(
       readFileSync(
-        resolve(__dirname, '../../three-kingdoms/package.json'),
+        resolve(__dirname, '../../setting-china/package.json'),
         'utf8'
       )
     )['civ-clone'].set;
@@ -108,11 +130,12 @@ describe('ui-three-kingdoms translations', (): void => {
     const sentences = (text: string): number =>
       text.split(/[.!?](?:\s|$)/).filter((part) => part.trim() !== '').length;
 
-    const steps = STORYLINES.flatMap(({ steps }) => steps);
+    const steps = STORYLINES.flatMap(({ steps }) => steps),
+      everyStep = [...steps, ...OBJECTIVES];
 
-    expect(steps).to.have.lengthOf(20);
+    expect(everyStep).to.have.lengthOf(20 + 4);
 
-    steps.forEach(({ id }): void => {
+    everyStep.forEach(({ id }): void => {
       ['title', 'story', 'completed'].forEach((key): void =>
         expect(
           i18next.exists(`Objectives.${id}.${key}`),
@@ -186,17 +209,70 @@ describe('ui-three-kingdoms translations', (): void => {
       Object.keys(
         (i18next.getResourceBundle('en', 'default') as any).Objectives
       )
-    ).to.have.members(steps.map(({ id }) => id));
+    ).to.have.members(everyStep.map(({ id }) => id));
   });
 
-  it('name every landmark of the map, and nothing that isn’t one', (): void => {
+  it('ask in the chapter for what its objectives count, by number and by name', (): void => {
+    const asked = (step: string): string =>
+        i18next.t(`Objectives.${step}.story`).split('\n\n')[1]!,
+      numbers: { [count: number]: string } = {
+        3: 'three',
+        6: 'six',
+        8: 'eight',
+        10: 'ten',
+      };
+
+    expect(asked(STEPS.people)).to.include(
+      `${numbers[PEOPLE_TO_SAVE]} of the ${numbers[PEOPLE]}`
+    );
+    expect(asked(STEPS.envoy))
+      .to.include('Zhuge Liang')
+      .and.to.include('Chaisang');
+    expect(asked(STEPS.fire)).to.include(
+      `${numbers[SHIPS_TO_BURN]} of the ${numbers[SHIPS]}`
+    );
+    ['Linyuan', 'Linxiang', 'Quanling', 'Chenxian'].forEach((town) =>
+      expect(asked(STEPS.south)).to.include(town)
+    );
+  });
+
+  it('tell the campaign and each chapter of it, and how a chapter ends wherever else that is said', (): void => {
+    const has = (...keys: string[]): void =>
+      keys.forEach((key): void =>
+        expect(i18next.exists(key), key).to.equal(true)
+      );
+
+    has(
+      ...['name', 'description', 'introduction'].map(
+        (key) => `Campaign.${CAMPAIGN}.${key}`
+      ),
+      ...CHAPTERS.flatMap(({ id, set }) => [
+        ...['title', 'when', 'briefing', 'won', 'lost'].map(
+          (key) => `Campaign.${CAMPAIGN}.chapters.${id}.${key}`
+        ),
+        `PluginSet.${set}`,
+        `Scenario.${set}.name`,
+        `Scenario.${set}.description`,
+      ]),
+      ...[WON_REASON, LOST_REASON].flatMap((reason) => [
+        `GameOver.${reason}.title`,
+        `GameOver.${reason}.body`,
+        `HallOfFame.reason.${reason}`,
+      ])
+    );
+    expect(CHAPTERS.map(({ set }) => set)).to.include(ID);
+  });
+
+  it('name every landmark of the maps, and nothing that isn’t one', (): void => {
     const named = (i18next.getResourceBundle('en', 'default') as any)
       .Landmarks as { [id: string]: { [key: string]: string } };
 
     // i18next keeps the keys nested, by id: an id has no dot in it.
-    expect(Object.keys(named)).to.have.members(LANDMARKS.map(({ id }) => id));
+    expect(Object.keys(named)).to.have.members(
+      EVERY_LANDMARK.map(({ id }) => id)
+    );
 
-    LANDMARKS.forEach(({ id, kind }): void => {
+    EVERY_LANDMARK.forEach(({ id, kind }): void => {
       const name = i18next.t(`Landmarks.${id}.name`);
 
       expect(Object.keys(named[id]!), id).to.eql(['name']);
@@ -215,6 +291,7 @@ describe('ui-three-kingdoms translations', (): void => {
           plateau: / Plateau$/,
           plain: / (Plain|Corridor)$/,
           basin: / Basin$/,
+          marsh: / Marsh$/,
           lake: / Lake$/,
           sea: / Sea$/,
           gulf: /^Gulf of /,
@@ -224,8 +301,9 @@ describe('ui-three-kingdoms translations', (): void => {
 
     // No two share a name.
     expect(
-      new Set(LANDMARKS.map(({ id }) => i18next.t(`Landmarks.${id}.name`))).size
-    ).to.equal(LANDMARKS.length);
+      new Set(EVERY_LANDMARK.map(({ id }) => i18next.t(`Landmarks.${id}.name`)))
+        .size
+    ).to.equal(EVERY_LANDMARK.length);
   });
 
   it('say “tile”, never “square”, and use no American spelling the page would have to correct', (): void => {

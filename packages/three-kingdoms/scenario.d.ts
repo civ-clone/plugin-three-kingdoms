@@ -1,4 +1,5 @@
 import { Position, Scenario } from '@civ-clone/core-scenario';
+import { ROADS_PER_CITY } from './roads';
 /** The first year, how many turns a year has, and the year the game ends with. */
 export declare const FIRST_YEAR = 200,
   TURNS_PER_YEAR = 2,
@@ -9,8 +10,6 @@ export declare const FIRST_YEAR = 200,
  */
 export declare const CAPITAL_SIZE = 4,
   CITY_SIZE = 3;
-/** How many of each opening city's tiles have a road as the game opens. */
-export declare const ROADS_PER_CITY = 3;
 /**
  * Whether everyone opens having seen the whole map (the glue reads it). `false` leaves the map dark but for each
  *  power's own country: see `HOME_SEEN`.
@@ -63,6 +62,7 @@ export declare const homeRegion: (
  *  other warlords', stand empty.
  */
 export declare const scenario: Scenario;
+export { ROADS_PER_CITY };
 /** What each power has seen as the game opens, by its civilization: see `homeRegion`. */
 export declare const HOME_REGIONS: Map<
   typeof import('@civ-clone/core-civilization/Civilization').Civilization,

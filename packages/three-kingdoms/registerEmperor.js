@@ -25,8 +25,10 @@ exports.MOVE_EVERY = 5;
 /**
  * The Emperor, whom Cao Cao brought to Xuchang in 196. Whoever holds him rules in his name: their officers grow a
  *  little more loyal each turn, past what they'd otherwise be content with, and the city he is in gains by the court.
+ *
+ * `at` is where he is as the game opens: nowhere, with `null`, in a game played out of his sight.
  */
-const registerEmperor = (game) => {
+const registerEmperor = (game, at = map_1.sites.Xuchang) => {
     const tokens = new base_held_token_1.HeldTokens(game, {
         moveEvery: exports.MOVE_EVERY,
         automatic: (player) => !(0, isHuman_1.default)(player, game.clients),
@@ -45,7 +47,7 @@ const registerEmperor = (game) => {
         tokens.holderOf(exports.EMPEROR) === officer.player()), new Effect_1.default(() => 1)), new YieldModifier_1.default('three-kingdoms:city/yield-modifier/court', new Criterion_1.default((city) => tokens.registry().getByCity(city).length > 0), new Effect_1.default((city, _, base) => [Yields_1.Gold, Yields_2.Research].map((YieldType) => new YieldType(Math.floor(base
         .filter((made) => made instanceof YieldType)
         .reduce((total, made) => total + made.value(), 0) * exports.COURT), 'Court')))), new Seated_1.default('three-kingdoms:players/seated/emperor', new Low_1.default(), new Effect_1.default((world) => {
-        const { x, y } = map_1.sites.Xuchang, city = game.cities.getByTile(world.get(x, y));
+        const city = at === null ? null : game.cities.getByTile(world.get(at.x, at.y));
         if (city !== null) {
             tokens.add(exports.EMPEROR, city);
         }

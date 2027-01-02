@@ -555,6 +555,192 @@ const figure = (a, x, y, rows, seed) =>
   a.save(f('towership'));
 }
 {
+  // The Refugees: an old man on a staff, and a woman with a bundle on her back and a child by the hand.
+  const a = new Art(64, 48);
+  // his staff
+  a.line(17, 17, 17, 42, ['#8b5f17', '#5b330f', '#8b5f17', '#3b2307']);
+  figure(
+    a,
+    18,
+    12,
+    [
+      '....12......',
+      '...1123k....',
+      '...bcq3k....',
+      '..cbcq2k....',
+      '...12cQk....',
+      '...112Vk....',
+      '..w12wVVk...',
+      '.wWW1WvVVk..',
+      '.wWvWvvVVkk.',
+      'bwv.WvvVVkk.',
+      'cq..WvvVVkk.',
+      '....nNmmMk..',
+      '....WvvVVk..',
+      '....WvvVVk..',
+      '...wWvvVVk..',
+      '...wWvkVVk..',
+      '...WWvkVVkk.',
+      '...WvvkVVkk.',
+      '...WvVkVVkk.',
+      '...WvVkVVVk.',
+      '...vvVkVVVk.',
+      '...vVVkVVkk.',
+      '...VVkkkkk..',
+      '...wWk..Wvk.',
+      '...wvk..Wvk.',
+      '...wvk..vVk.',
+      '..DEk..DEk..',
+      '.DEEk.DEEk..',
+      '.kkkk.kkkk..',
+    ],
+    17
+  );
+  // her bundle, in red cloth
+  a.ell(46, 17, 6, 5.5, 'red', (u, v) => 0.7 - u * 0.4 - v * 0.3, 0.07);
+  a.rows(44, 11, C, ['.rR.', 'rRRx']);
+  figure(
+    a,
+    33,
+    7,
+    [
+      '....DDDk....',
+      '...DeDDdk...',
+      '...bcDDdk...',
+      '...bbcDdk...',
+      '...bcqQk....',
+      '....cQkk....',
+      '...gGwGhrrR.',
+      '..gGGWGhHrx.',
+      '..gGGGwhHHk.',
+      '.gGGGhhHHHk.',
+      '.gGkGhhHHHk.',
+      '.GhkGhhHHkk.',
+      '.cqkGhhHHk..',
+      '....OYyOOk..',
+      '....GhhHHk..',
+      '....GhhHHk..',
+      '...gGhhHHk..',
+      '...gGhkHHkk.',
+      '...gGhkHHHk.',
+      '...GGhkHHHk.',
+      '...GhhkHHHk.',
+      '..gGhhkHHHkk',
+      '..gGhhkHHHkk',
+      '..GGhHkHHHkk',
+      '..GhhHkHHHkk',
+      '..hhHHkHHkkk',
+      '..hHkkkkkkk.',
+      '...wWk..Wvk.',
+      '...wvk..Wvk.',
+      '...wvk..vVk.',
+      '...wvk..vVk.',
+      '..DEk..DEk..',
+      '.DEEk.DEEk..',
+      '.kkkk.kkkk..',
+    ],
+    19
+  );
+  // the child
+  figure(
+    a,
+    44,
+    25,
+    [
+      '..DDk...',
+      '.DDDdk..',
+      '.bcDdk..',
+      '.bcqk...',
+      'biuUUk..',
+      'ciuUUkc.',
+      '.iuUUkq.',
+      '.iuUUk..',
+      '.iuUUUk.',
+      '.uuUUUk.',
+      '.uUkkkk.',
+      '.cqk.Qk.',
+      '.cqk.Qk.',
+      '.DEk.DEk',
+      '.kkk.kkk',
+    ],
+    23
+  );
+  shadow(a, 34, 41, 17);
+  a.standing();
+  a.save(f('refugees'));
+}
+{
+  // The Fire Boat: a small boat heaped with reeds, alight, her bow to the right, on a patch of dithered water.
+  const a = new Art(64, 48);
+  a.ell(33, 37, 28, 8, 'blue', (u, v) => 0.55 - u * 0.25 - v * 0.2, 0.16);
+  // the fire in the water
+  for (let x = 20; x <= 48; x++) {
+    if (hash(x, 3, 31) < 0.45) {
+      a.px(x, 40 + Math.floor(hash(x, 5, 31) * 3), '#c74f0f');
+    }
+  }
+  // the hull
+  a.poly(
+    [
+      [10, 29],
+      [55, 29],
+      [59, 25],
+      [53, 38],
+      [15, 38],
+    ],
+    'wood',
+    (u, y) => 0.8 - u * 0.35 - (y - 29) * 0.06,
+    0.08
+  );
+  a.line(10, 29, 54, 29, ['#af8327', '#8b5f17']);
+  a.line(13, 33, 54, 33, '#3b2307');
+  a.line(55, 29, 60, 24, ['#b7b7b7', '#535353']);
+  a.line(54, 31, 61, 26, ['#f7f7f7', '#7b7b7b']);
+  // the reeds
+  a.ell(32, 27, 18, 6, 'sand', (u, v) => 0.95 - u * 0.35 - v * 0.3, 0.16);
+  for (let x = 18; x <= 46; x += 7) {
+    a.line(x, 22, x - 1, 30, '#5b330f');
+  }
+  a.rows(10, 29, C, ['n'.repeat(44), 'N'.repeat(44)]);
+  // the smoke, blown ahead
+  a.ell(46, 7, 6, 4, 'grey', (u, v) => 0.55 - u * 0.2 - v * 0.3, 0.14);
+  a.ell(53, 4, 6, 3.5, 'grey', (u, v) => 0.42 - u * 0.2 - v * 0.3, 0.14);
+  // the fire: tongues of it, red outside and yellow within
+  [
+    [22, 15, 5],
+    [28, 20, 6],
+    [35, 23, 7],
+    [42, 16, 5],
+    [47, 9, 3],
+  ].forEach(([x, h, w], n) => {
+    for (let y = 0; y < h; y++) {
+      const t = y / h,
+        half = w * (1 - t) ** 0.8 * (0.85 + hash(y, n, 7) * 0.3),
+        lean = t * t * 5;
+
+      for (let d = -Math.round(half); d <= Math.round(half); d++) {
+        const in_ = Math.abs(d) / (half + 0.01) + t * 0.45 + hash(d, y, n) * 0.3;
+
+        a.px(
+          Math.round(x + lean + d),
+          26 - y,
+          in_ < 0.45
+            ? '#ffffb7'
+            : in_ < 0.75
+            ? '#ffdf4f'
+            : in_ < 1.05
+            ? '#ef9f07'
+            : in_ < 1.3
+            ? '#c74f0f'
+            : '#870000'
+        );
+      }
+    }
+  });
+  a.standing();
+  a.save(f('fireboat'));
+}
+{
   // The Beacon Tower: a signal tower of rammed earth, narrowing as it rises, a fire basket alight on its platform and
   //  smoke drifting off it.
   const a = new Art(36, 20);

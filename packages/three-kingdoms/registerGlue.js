@@ -36,7 +36,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.registerGlue = exports.OPENING_RULE = exports.diplomacyDependencies = exports.SWITCHED_OFF = void 0;
+exports.registerGlue = exports.CHINA_OPENING = exports.OPENING_RULE = exports.diplomacyDependencies = exports.SWITCHED_OFF = void 0;
 const core_scenario_1 = require("@civ-clone/core-scenario");
 const declareWar_1 = require("@civ-clone/base-diplomacy/lib/declareWar");
 const Effect_1 = __importDefault(require("@civ-clone/core-rule/Effect"));
@@ -99,16 +99,22 @@ const diplomacyDependencies = (game) => ({
 exports.diplomacyDependencies = diplomacyDependencies;
 /** The id of the rule that places the opening position. */
 exports.OPENING_RULE = 'three-kingdoms:players/seated/opening';
+/** China in 200: the whole country, from `scenario`. */
+exports.CHINA_OPENING = {
+    scenario: scenario_1.default,
+    seen: scenario_1.WHOLE_MAP_SEEN ? null : scenario_1.HOME_REGIONS,
+    switchedOff: exports.SWITCHED_OFF,
+};
 /**
  * The scenario tied to Civilization's rules: its map, start tiles and calendar (core-scenario's rules), Civilization's
  *  random start switched off, and the opening position placed once everyone is seated.
  *
  * A bad description throws here, as the plugin loads.
  */
-const registerGlue = (game) => {
+const registerGlue = (game, { scenario, seen, switchedOff } = exports.CHINA_OPENING) => {
     const rules = game.rules;
-    rules.register(...(0, core_scenario_1.scenarioRules)(scenario_1.default, game));
-    exports.SWITCHED_OFF.forEach((id) => rules.disableById(id));
+    rules.register(...(0, core_scenario_1.scenarioRules)(scenario, game));
+    switchedOff.forEach((id) => rules.disableById(id));
     const diplomacy = () => (0, exports.diplomacyDependencies)(game), glue = {
         makeContact: (player, other) => {
             (0, makeContact_1.default)(game.interactions, player, other, rules, game.turn);
@@ -125,18 +131,18 @@ const registerGlue = (game) => {
     };
     rules.register(new Seated_1.default(exports.OPENING_RULE, new Effect_1.default((world, players) => {
         try {
-            (0, core_scenario_1.placeOpening)(scenario_1.default, game, world, players, glue);
-            // What everyone opens having seen, as a unit's sight would show it: the whole map (`WHOLE_MAP_SEEN`), or
-            //  each power's own country (`HOME_REGIONS`), a neighbour's city included where it stands near enough.
+            (0, core_scenario_1.placeOpening)(scenario, game, world, players, glue);
+            // What everyone opens having seen, as a unit's sight would show it: the whole map, or each power's own
+            //  country, a neighbour's city included where it stands near enough.
             players.forEach((player) => {
                 var _a;
-                const [playerWorld] = game.playerWorlds.getBy('player', player), seat = (0, core_scenario_1.seatOf)(scenario_1.default, player);
+                const [playerWorld] = game.playerWorlds.getBy('player', player), seat = (0, core_scenario_1.seatOf)(scenario, player);
                 if (playerWorld === undefined || seat === undefined) {
                     return;
                 }
-                const unseen = (scenario_1.WHOLE_MAP_SEEN
+                const unseen = (seen === null
                     ? world.entries()
-                    : ((_a = scenario_1.HOME_REGIONS.get(seat.civilization)) !== null && _a !== void 0 ? _a : []).map(({ x, y }) => world.get(x, y))).filter((tile) => !playerWorld.includes(tile));
+                    : ((_a = seen.get(seat.civilization)) !== null && _a !== void 0 ? _a : []).map(({ x, y }) => world.get(x, y))).filter((tile) => !playerWorld.includes(tile));
                 unseen.forEach((tile) => tile.clearYieldCache(player));
                 playerWorld.register(...unseen);
             });

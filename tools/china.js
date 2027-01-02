@@ -1478,6 +1478,14 @@ const landmarks = [
 ];
 
 module.exports = {
+  id: 'three-kingdoms-china-2',
+  directory: '.',
+  from: 'china.js',
+  tileSize: 'some 25 km across',
+  citiesAre: 'The cities the scenario opens with',
+  about: 'China at the end of the Han',
+  drawn: `It is drawn from geography, by hand, and is approximate: the coast is the modern
+ *  one, simplified, the Yellow River follows its Eastern Han course, and nothing is truer than a tile or two.`,
   bounds,
   land,
   lakes,

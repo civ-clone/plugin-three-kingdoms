@@ -30,6 +30,8 @@ i18next.addResources('en', 'unit', {
   'Crossbowman.name': 'Crossbowmen',
   'Lancer.name': 'Lancers',
   'TowerShip.name': 'Tower Ship',
+  'Refugees.name': 'Refugees',
+  'FireBoat.name': 'Fire Boat',
 });
 
 i18next.addResources('en', 'city', {
@@ -41,10 +43,16 @@ i18next.addResources('en', 'default', {
   // The rule set, wherever a game or a save is named by its rules.
   'PluginSet.three-kingdoms': 'Three Kingdoms',
 
+  'PluginSet.three-kingdoms-red-cliffs': '208: Red Cliffs',
+
   // The scenario itself, wherever scenarios are listed.
   'Scenario.three-kingdoms.name': 'Three Kingdoms',
   'Scenario.three-kingdoms.description':
     'China from 200 to 280: Cao Cao and Yuan Shao are at war for the north, while Sun Quan holds the lower Yangtze and Liu Bei the western basin. History is telescoped: the powers carry the names of the kingdoms their founders’ successors proclaimed between 220 and 229, and Liu Bei holds the west some years early.',
+
+  'Scenario.three-kingdoms-red-cliffs.name': 'Red Cliffs',
+  'Scenario.three-kingdoms-red-cliffs.description':
+    'October 208 to September 209: Liu Bei’s flight down the Han, the alliance with Sun Quan, the fire on the river, and the four commanderies of the south.',
 
   // A game whose opening position couldn't be placed is ended before its first turn, for the reason
   //  `scenario-refused` (core-scenario's `endRefused`).
@@ -56,6 +64,15 @@ i18next.addResources('en', 'default', {
   'GameOver.scenario-ended.title': 'The age of the Three Kingdoms is over',
   'GameOver.scenario-ended.body':
     'In {{year}} Jin has reunified the realm, and the age of the Three Kingdoms is over. {{leader}} of {{nation}} held out to the end.',
+  // The ends of a chapter, wherever they are said other than by the campaign.
+  'GameOver.three-kingdoms-red-cliffs-won.title': 'The chapter is won',
+  'GameOver.three-kingdoms-red-cliffs-won.body':
+    '{{leader}} has somewhere to stand at last.',
+  'GameOver.three-kingdoms-red-cliffs-lost.title': 'The chapter is lost',
+  'GameOver.three-kingdoms-red-cliffs-lost.body':
+    'What {{leader}} had to do cannot be done now.',
+  'HallOfFame.reason.three-kingdoms-red-cliffs-won': 'Won at Red Cliffs',
+  'HallOfFame.reason.three-kingdoms-red-cliffs-lost': 'Lost at Red Cliffs',
   // The page gives this one nothing to put in, so the year is written out.
   'HallOfFame.reason.scenario-ended': 'Held out to 280',
 
@@ -69,6 +86,10 @@ i18next.addResources('en', 'default', {
     'Horsemen of the northern plains, who move two tiles a turn and strike hardest of all.',
   'Civilopedia.text.TowerShip':
     'A decked warship with fighting platforms above its hull, built for the great rivers and the coast. It carries three land units.',
+  'Civilopedia.text.Refugees':
+    'People who followed Liu Bei south in 208 sooner than live under Cao Cao: farmers, townsfolk and their families, with what they could carry or put on a cart.\n\nThey cannot fight, and any soldiers who reach them take them. Brought to one of our towns they settle there, or pay 25 gold where it is full.',
+  'Civilopedia.text.FireBoat':
+    'A small boat loaded with dry reeds and firewood soaked in oil, under a cloth, with iron spikes on its bow to hold whatever it runs into. Huang Gai led ten or more of them against Cao Cao’s ships in the winter of 208.\n\nIt is lit where it is, and the wind takes it: so it has to lie beside the ships it is meant for, on the side the wind comes from. Fire goes from ship to ship, furthest where they are moored close together, and doesn’t ask whose they are.',
   'Civilopedia.text.BeaconTower':
     'A tower whose fire by night and smoke by day pass word of an attack from city to city. It makes one unhappy citizen content.',
   'Civilopedia.text.AncestralShrine':
@@ -254,6 +275,11 @@ i18next.addResources('en', 'default', {
   'Landmarks.three-kingdoms-wuyi-mountains.name': 'Wuyi Mountains',
   'Landmarks.three-kingdoms-nanling-mountains.name': 'Nanling Mountains',
 
+  'Landmarks.three-kingdoms-wu-mountains.name': 'Wu Mountains',
+  'Landmarks.three-kingdoms-luoxiao-mountains.name': 'Luoxiao Mountains',
+
+  'Landmarks.three-kingdoms-yunmeng-marsh.name': 'Yunmeng Marsh',
+
   'Landmarks.three-kingdoms-tibetan-plateau.name': 'Tibetan Plateau',
   'Landmarks.three-kingdoms-loess-plateau.name': 'Loess Plateau',
   'Landmarks.three-kingdoms-ordos-plateau.name': 'Ordos Plateau',
@@ -312,6 +338,12 @@ i18next.addResources('en', 'default', {
   'ThreeKingdoms.officer.taishi-ci': 'Taishi Ci',
   'ThreeKingdoms.officer.lu-su': 'Lu Su',
   'ThreeKingdoms.officer.zhang-zhao': 'Zhang Zhao',
+  'ThreeKingdoms.officer.zhuge-liang': 'Zhuge Liang',
+  'ThreeKingdoms.officer.cao-chun': 'Cao Chun',
+  'ThreeKingdoms.officer.jia-xu': 'Jia Xu',
+  'ThreeKingdoms.officer.huang-zhong': 'Huang Zhong',
+  'ThreeKingdoms.officer.wei-yan': 'Wei Yan',
+  'ThreeKingdoms.officer.gan-ning': 'Gan Ning',
 
   'ThreeKingdoms.token.emperor': 'The Emperor',
 
@@ -427,8 +459,7 @@ i18next.addResources('en', 'default', {
     'Whoever has the Emperor rules in his name. Their officers grow more loyal each turn, and the city he is in makes half as much gold and research again. He goes to whoever takes that city.',
   'ThreeKingdoms.emperor.nobody':
     'The Emperor is lost. Nobody rules in his name.',
-  'ThreeKingdoms.emperor.none':
-    'This game was begun before the Emperor had a part in it.',
+  'ThreeKingdoms.emperor.none': 'The Emperor has no part in this game.',
   'ThreeKingdoms.emperor.holder': 'Held by',
   'ThreeKingdoms.emperor.city': 'City',
   'ThreeKingdoms.emperor.for': 'For',
@@ -491,6 +522,22 @@ i18next.addResources('en', 'default', {
   'ThreeKingdoms.supply.way.w': 'west',
   'ThreeKingdoms.supply.way.nw': 'north-west',
 
+  'ThreeKingdoms.wind.wind-label': 'Wind',
+  'ThreeKingdoms.wind.calm': 'None',
+  'ThreeKingdoms.wind.from': 'From the {{way}}',
+  'ThreeKingdoms.wind.lasts_one': 'From the {{way}}, this turn only',
+  'ThreeKingdoms.wind.lasts_other':
+    'From the {{way}}, for {{count, number}} turns with this one',
+  'ThreeKingdoms.wind.turns_one': 'From the {{way}}. It turns next turn',
+  'ThreeKingdoms.wind.turns_other':
+    'From the {{way}}. It turns in {{count, number}} turns',
+  'ThreeKingdoms.wind.fire-label': 'Lit here',
+  'ThreeKingdoms.wind.nothing': 'No enemy ships downwind',
+  'ThreeKingdoms.wind.reaches_one':
+    'It reaches ships on {{count, number}} tile',
+  'ThreeKingdoms.wind.reaches_other':
+    'It reaches ships on {{count, number}} tiles, and spreads from there',
+
   'ThreeKingdoms.notice.Officers': 'See our officers',
   'ThreeKingdoms.notice.Alliances': 'See our alliances',
   'ThreeKingdoms.notice.Emperor': 'See the Emperor',
@@ -504,6 +551,8 @@ i18next.addResources('en', 'default', {
 i18next.addResources('en', 'unit', {
   'Action.BuildDepot.name': 'Build a Depot',
   'Action.BuildDepot.icon': 'G',
+  'Action.LightFire.name': 'Light the Boat',
+  'Action.LightFire.icon': 'L',
   'Busy.BuildingDepot.name': 'Building a depot',
   'Busy.BuildingDepot.icon': 'G',
   'Improvement.Depot.name': 'Depot',
@@ -514,6 +563,63 @@ i18next.addResources('en', 'world', {
 });
 
 i18next.addResources('en', 'notification', {
+  'ThreeKingdoms.RedCliffs.people-safe.title': 'People in safety',
+  'ThreeKingdoms.RedCliffs.people-safe.body':
+    'Some of those who followed us have come to {{city}}, and settle there.',
+  'ThreeKingdoms.RedCliffs.people-safe.body_full':
+    'Some of those who followed us have come to {{city}}. It has no room for more, so they go on down the river, and leave 25 gold for our keeping them safe.',
+  'ThreeKingdoms.RedCliffs.fleet.title': 'Ships at Jiangling',
+  'ThreeKingdoms.RedCliffs.fleet.body':
+    'Cao Cao has Jing’s war fleet: ten Tower Ships, on their way down the Yangtze to Wulin.',
+  'ThreeKingdoms.RedCliffs.army.title': 'An army at Wulin',
+  'ThreeKingdoms.RedCliffs.army.body':
+    'Cao Cao’s army has made camp on the north bank at Wulin, beside its ships. It will cross in March if there are still ships to cross in.',
+  'ThreeKingdoms.RedCliffs.fire-boats.title': 'Fire Boats at Fankou',
+  'ThreeKingdoms.RedCliffs.fire-boats.body':
+    'Huang Gai has made Fire Boats ready for us at Fankou, just down the river from Xiakou. Our own towns on the water can build more.',
+  'ThreeKingdoms.RedCliffs.fire-boats.body_wind_one':
+    'Huang Gai has made Fire Boats ready for us at Fankou, just down the river from Xiakou. The wind is in the south-east now, but for this turn only.',
+  'ThreeKingdoms.RedCliffs.fire-boats.body_wind_other':
+    'Huang Gai has made Fire Boats ready for us at Fankou, just down the river from Xiakou. The wind is in the south-east now, for {{count, number}} turns, and our own towns on the water can build more.',
+  'ThreeKingdoms.RedCliffs.army-crossed.title': 'Cao Cao crosses the river',
+  'ThreeKingdoms.RedCliffs.army-crossed.body':
+    'Cao Cao’s army is on the south bank, and marches on Xiakou.',
+  'ThreeKingdoms.RedCliffs.wind-soon.title': 'The wind is about to turn',
+  'ThreeKingdoms.RedCliffs.wind-soon.body_one':
+    'The old men of the river say that it will blow from the south-east next turn.',
+  'ThreeKingdoms.RedCliffs.wind-soon.body_other':
+    'The old men of the river say that it will blow from the south-east in {{count, number}} turns. Fire Boats should be on the south-east side of Cao Cao’s ships by then.',
+  'ThreeKingdoms.RedCliffs.wind-south-east.title': 'A south-east wind',
+  'ThreeKingdoms.RedCliffs.wind-south-east.body_one':
+    'It blows towards the north bank, for this turn only.',
+  'ThreeKingdoms.RedCliffs.wind-south-east.body_other':
+    'It blows towards the north bank, for {{count, number}} turns. Now is the time for a fire.',
+  'ThreeKingdoms.RedCliffs.wind-north-west.title': 'The wind has gone round',
+  'ThreeKingdoms.RedCliffs.wind-north-west.body':
+    'It blows from the north-west again. A fire lit now would come back at whoever lit it.',
+  'ThreeKingdoms.RedCliffs.wind-north-west.body_for_one':
+    'It blows from the north-west again, and a fire lit now would come back at whoever lit it. It will be in the south-east again next turn.',
+  'ThreeKingdoms.RedCliffs.wind-north-west.body_for_other':
+    'It blows from the north-west again, and a fire lit now would come back at whoever lit it. It will be in the south-east again in {{count, number}} turns.',
+  'ThreeKingdoms.RedCliffs.fire-out.title': 'The fire went out',
+  'ThreeKingdoms.RedCliffs.fire-out.body':
+    'The boat burned down to the water, and nothing else caught.',
+  'ThreeKingdoms.RedCliffs.fire-burnt.title_one':
+    '{{count, number}} ship burned',
+  'ThreeKingdoms.RedCliffs.fire-burnt.title_other':
+    '{{count, number}} ships burned',
+  'ThreeKingdoms.RedCliffs.fire-burnt.body_one':
+    'The fire took a ship at its moorings.',
+  'ThreeKingdoms.RedCliffs.fire-burnt.body_other':
+    'The fire went from ship to ship, and took {{count, number}} of them.',
+  'ThreeKingdoms.RedCliffs.fire-burnt.title_ours_one':
+    '{{count, number}} ship burned',
+  'ThreeKingdoms.RedCliffs.fire-burnt.title_ours_other':
+    '{{count, number}} ships burned',
+  'ThreeKingdoms.RedCliffs.fire-burnt.body_ours_one':
+    'The fire took a ship, and it was ours.',
+  'ThreeKingdoms.RedCliffs.fire-burnt.body_ours_other':
+    'The fire took {{count, number}} ships, and ours were among them.',
   'ThreeKingdoms.Officers.captured.title': `${officer} captured`,
   'ThreeKingdoms.Officers.captured.body': `We have captured ${officer}. They may be won over in time.`,
   'ThreeKingdoms.Officers.captured.title_ours': `${officer} captured`,
@@ -579,4 +685,50 @@ i18next.addResources('en', 'notification', {
   'ThreeKingdoms.Supply.depot-taken.body': `We have taken a depot from ${nation}, and it now supplies us.`,
   'ThreeKingdoms.Supply.depot-taken.title_ours': 'Depot lost',
   'ThreeKingdoms.Supply.depot-taken.body_ours': `${nation} has taken one of our depots.`,
+});
+
+// The campaign, and its chapter for 208: from the Records of the Three Kingdoms and Pei Songzhi's notes to it, and from
+//  the novel of the fourteenth century where it says more, which is then said.
+i18next.addResources('en', 'default', {
+  'Campaign.three-kingdoms.name': 'The Three Kingdoms',
+  'Campaign.three-kingdoms.description':
+    'The end of the Han and the three realms that came of it, told from the side of whoever had most to lose.',
+  'Campaign.three-kingdoms.introduction':
+    'The house of Han had ruled for four hundred years. In 184 a rising of farmers in yellow headcloths shook it, and the generals who put them down did not go home. By 196 the Emperor was in the hands of one of them, Cao Cao, who came to rule the north in his name.\n\nLiu Bei claimed descent from the house of Han. He had once sold sandals for a living, and had served and lost more lords than anyone could count, but people followed him wherever he went, and with him were Guan Yu and Zhang Fei.\n\nWhat they did is in the histories. It was told in teahouses and on the stage for a thousand years more, and became one of the great novels. Where the two differ, we say so.',
+
+  'Campaign.three-kingdoms.chapters.red-cliffs.title': 'Red Cliffs',
+  'Campaign.three-kingdoms.chapters.red-cliffs.when':
+    'October 208 to September 209',
+  'Campaign.three-kingdoms.chapters.red-cliffs.briefing':
+    'Cao Cao has the north, and has turned south. Liu Biao, the governor of Jing, is dead, and his son has given up the province and its war fleet without a fight, and sent Liu Bei no word of it.\n\nLiu Bei is on the road to the Han with a great crowd of people, who would sooner follow him than stay. They go only a few miles in a day. Five thousand of Cao Cao’s best horsemen are a day behind them, and Zhang Fei has the rearguard, by the bridge on the Zhang river.\n\nGet the people away and find an ally, and Cao Cao may yet be stopped at the river.',
+  'Campaign.three-kingdoms.chapters.red-cliffs.won':
+    'The four commanderies of the south are Liu Bei’s. After twenty-five years of borrowed towns, he has a country of his own.\n\nCao Cao never came so near to having all of it again. From here Liu Bei went west into the basin of Shu, and by 222 there were three rulers in China, each calling himself emperor or soon to, and none able to bring down the other two.',
+  'Campaign.three-kingdoms.chapters.red-cliffs.lost':
+    'Too many of his people are lost, or Liu Bei has nowhere left to stand, or no time left to find it.\n\nIt was as near as that in 208. Get the people to the ships first, and never mind a fight with the horsemen; go to Sun Quan as soon as they are safe; and have the Fire Boats in place before the wind turns, for it will not wait for them.',
+
+  'Objectives.three-kingdoms-red-cliffs-bring-the-people.title':
+    'Bring the people to Xiakou',
+  'Objectives.three-kingdoms-red-cliffs-bring-the-people.story':
+    'A hundred thousand people and several thousand carts were on the road with Liu Bei, and when he was told to leave them and ride ahead he would not. Cao Cao’s horsemen covered nearly eighty miles in a day and a night, and caught up with them at the Long Slope.\n\nBring three of the eight groups of Refugees to Xiakou: east to the Han, where Guan Yu’s ships are waiting, and down the river aboard them.',
+  'Objectives.three-kingdoms-red-cliffs-bring-the-people.completed':
+    'They are safe in Xiakou.\n\nMost were not so lucky in 208: Zhang Fei held the bridge with twenty horsemen, and Zhao Yun rode back into the rout and came out of it with Liu Bei’s baby son in his arms.',
+
+  'Objectives.three-kingdoms-red-cliffs-win-sun-quan.title':
+    'Win over Sun Quan',
+  'Objectives.three-kingdoms-red-cliffs-win-sun-quan.story':
+    'Cao Cao wrote to Sun Quan that he had eight hundred thousand men and would like to go hunting with him, and most of Sun Quan’s advisers were for giving in. Zhuge Liang offered to go and speak to him.\n\nPost Zhuge Liang to a unit, from the Officers window in the Game menu, and take it down the river to Chaisang or beside it; if he is lost, any of our officers will do.',
+  'Objectives.three-kingdoms-red-cliffs-win-sun-quan.completed':
+    'Sun Quan is our ally, he is at war with Cao Cao, and Fire Boats are waiting for us at Fankou.\n\nThe story goes that he drew his sword and cut a corner off his desk, and said that the same would happen to the next man who talked of giving in.',
+
+  'Objectives.three-kingdoms-red-cliffs-burn-the-fleet.title': 'Burn the fleet',
+  'Objectives.three-kingdoms-red-cliffs-burn-the-fleet.story':
+    'Cao Cao’s northerners were ill on the water, so his ships lay close against each other at Wulin, chained together as the novel has it. Huang Gai saw that they would burn, if a wind would blow from the south-east in winter.\n\nDestroy six of the ten Tower Ships before his army crosses in March: have a Fire Boat touching the middle of them from the south-east, and light it when the wind is behind it.',
+  'Objectives.three-kingdoms-red-cliffs-burn-the-fleet.completed':
+    'The fleet is burning, and what is left of it is going back up the river.\n\nThe fire went from the ships to the camp on the bank, and he went home by the Huarong road, which was so deep in mud that his sick men were sent ahead with straw to fill it.',
+
+  'Objectives.three-kingdoms-red-cliffs-take-the-south.title': 'Take the south',
+  'Objectives.three-kingdoms-red-cliffs-take-the-south.story':
+    'Cao Cao left Cao Ren to hold Jiangling, and Zhou Yu was a year getting him out of it. Meanwhile nobody was looking at the four commanderies south of the Yangtze.\n\nTake Linyuan, Linxiang, Quanling and Chenxian, and hold all four at once before the end of September 209.',
+  'Objectives.three-kingdoms-red-cliffs-take-the-south.completed':
+    'The south is ours.\n\nThe governors of all four gave themselves up to Liu Bei in 209, and the old soldier Huang Zhong came over to him with Changsha.',
 });

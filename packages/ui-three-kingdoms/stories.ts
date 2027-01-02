@@ -5,6 +5,8 @@ import {
   WEI_GROUP,
   WU_GROUP,
 } from '@civ-clone/three-kingdoms/objectives';
+import { ID } from '@civ-clone/three-kingdoms/redCliffs/scenario';
+import { LIU_SEAL, SILK } from './silk';
 import { StoryPicture, StoryStyle } from '@civ-clone/ui-client/lib/stories';
 import ashesOfLuoyang from './art/stories/ashes-of-luoyang.jpg';
 import baidi from './art/stories/baidi.jpg';
@@ -22,16 +24,18 @@ import roadToShu from './art/stories/road-to-shu.jpg';
 import siegeOfYe from './art/stories/siege-of-ye.jpg';
 import theFleetOfWei from './art/stories/the-fleet-of-wei.jpg';
 import theNorth from './art/stories/the-north.jpg';
+import theEnvoy from './art/stories/the-envoy.jpg';
+import theFourCommanderies from './art/stories/the-four-commanderies.jpg';
+import thePeople from './art/stories/the-people.jpg';
+import theSouthEastWind from './art/stories/the-south-east-wind.jpg';
 import towerShips from './art/stories/tower-ships.jpg';
 import wancheng from './art/stories/wancheng.jpg';
 import xiapi from './art/stories/xiapi.jpg';
 import xuchang from './art/stories/xuchang.jpg';
 
-// How the four storylines are told (#2475): written on old silk in ink, with cinnabar for the seal and the rules, each
-//  power's seal its own (Hebei's is Yuan Shao's family name), and a picture of what the step tells of, painted by
+// How the four storylines are told (#2475), and the chapter's: written on old silk in ink, with cinnabar for the seal and
+//  the rules, each power's seal its own (Hebei's is Yuan Shao's family name), and a picture of what the step tells of, painted by
 //  `tools/stories/paint.js`. A step's picture is there when it's set and when it's done.
-const colours = { paper: '#ece0c4', ink: '#2a221c', accent: '#9e2b1e' };
-
 const pictures: { [group: string]: { [step: string]: string } } = {
   [WEI_GROUP]: {
     'hold-the-river': guandu,
@@ -61,6 +65,12 @@ const pictures: { [group: string]: { [step: string]: string } } = {
     'take-baidi': baidi,
     'take-xiapi': xiapi,
   },
+  [ID]: {
+    'bring-the-people': thePeople,
+    'win-sun-quan': theEnvoy,
+    'burn-the-fleet': theSouthEastWind,
+    'take-the-south': theFourCommanderies,
+  },
 };
 
 const seals: { [group: string]: string } = {
@@ -68,6 +78,7 @@ const seals: { [group: string]: string } = {
   [HEBEI_GROUP]: '袁',
   [SHU_GROUP]: '蜀',
   [WU_GROUP]: '吳',
+  [ID]: LIU_SEAL,
 };
 
 /** Each power's style, by the group its steps are assigned by. */
@@ -76,7 +87,7 @@ export const storyStyles: { [group: string]: StoryStyle } = Object.fromEntries(
     group,
     {
       topics: [`objective/${group}-`],
-      colours,
+      colours: SILK,
       seal: { text: seal, lang: 'zh-Hant' },
       pictures: Object.fromEntries(
         Object.entries(pictures[group]!).map(

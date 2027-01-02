@@ -8,6 +8,14 @@ export declare const LANDMARK_RULES: {
 };
 /** What a landmark can be here: core-landmark takes any word, and these are the ones the map has. */
 export declare const LANDMARK_KINDS: string[];
+/** Landmarks as `tools/make-map.js` writes them, as core-landmark takes them. */
+export declare const landmarksOf: (
+  data: readonly {
+    id: string;
+    kind: string;
+    tiles: string;
+  }[]
+) => LandmarkDefinition[];
 /**
  * The map's landmarks: its great rivers, ranges, plateaus, plains, basins, lakes and seas, each an id, a kind and
  *  the tiles it covers. `tools/make-map.js` works the tiles out from the map it makes (`landmarkData.ts`, which is
@@ -18,6 +26,14 @@ export declare const LANDMARK_KINDS: string[];
  * A tile can be in several: the tiles where the Yellow River crosses the North China Plain are in both.
  */
 export declare const LANDMARKS: LandmarkDefinition[];
+/** A map's landmarks, and how big the map is. */
+export type Landmarks = {
+  landmarks: LandmarkDefinition[];
+  width: number;
+  height: number;
+};
+/** China's. */
+export declare const CHINA_LANDMARKS: Landmarks;
 /**
  * Defines the map's landmarks in `game`. It is called once everyone is seated in a new game, and again once a save
  *  has been loaded: core-landmark saves nothing, as a scenario's landmarks are the same every time. Calling it again
@@ -38,5 +54,8 @@ export declare const defineMapLandmarks: (game: Game) => void;
  *  them in every game of that engine's that has players by then, of those this was called with: call it with such
  *  a game too, as `register` does.
  */
-export declare const registerLandmarks: (game: Game) => void;
+export declare const registerLandmarks: (
+  game: Game,
+  landmarks?: Landmarks
+) => void;
 export default registerLandmarks;

@@ -276,8 +276,9 @@ describe('three-kingdoms: Wei’s storyline', (): void => {
 
   it('names each city by its id, read from the game on the tile the scenario opens it on, and counts it taken once destroyed', async (): Promise<void> => {
     const { game, cityAt } = await setUp(),
+      at = (name: string) => sites[name as keyof typeof sites],
       held = (name: string) => {
-        const city = cityIdAt(game, { x: sites[name].x, y: sites[name].y })!;
+        const city = cityIdAt(game, { x: at(name).x, y: at(name).y })!;
 
         // The city the scenario placed there, by that name.
         expect(cityById(game, city)!.name()).to.equal(name);

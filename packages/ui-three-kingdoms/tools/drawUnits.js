@@ -1,4 +1,4 @@
-// Draws the scenario's five units for the square pixel-art pack (32 by 32), `art/<unit>.png`: original art, made by
+// Draws the seven units for the square pixel-art pack (32 by 32), `art/<unit>.png`: original art, made by
 //  this script, MIT licensed with the package; nothing is taken from a game's or an artist's. Late Han, about 200 CE:
 //  - Migrants: a man in a robe and a conical hat pulling a two-wheeled hand cart, the household's sacks and chest on
 //    it and a child on top;
@@ -9,6 +9,8 @@
 //  - Lancer: an armoured rider on a small steppe horse, a long lance with a red tassel;
 //  - Tower Ship: a louchuan, a deckhouse of two storeys with battlements over the hull, a row of oars and a battened
 //    sail, on a band of water with foam.
+//  - Refugees: an old man on a staff, and a woman with a child by the hand and all they have in a bundle on her back;
+//  - Fire Boat: a small boat heaped with reeds, alight, a flag at its stern.
 //  The soldiers stand facing right, and the horse, the cart and the ship head right, as the pack's own do. Each is
 //  drawn in parts, a letter a pixel, and given the pack's 1px outline (`figure.js`). The figure only: `drawPacks.js`, run after
 //  this, stands it on each pack's badge in the owner-colour keys, the square pack's in this same file.
@@ -314,3 +316,136 @@ new Figure()
   ])
   .outline()
   .save('towership');
+
+// The Refugees.
+new Figure()
+  // the old man: a white topknot and beard, an undyed robe, bent over his staff
+  .line(3, 10, 3, 28, 't')
+  .line(4, 12, 4, 28, 'T')
+  .put(5, 6, [
+    '...ww...',
+    '..wwww..',
+    '.sssww..',
+    '.ksssw..',
+    '.sssss..',
+    '.wwsS...',
+    '.wwcccC.',
+    '..wccccC',
+    '..ccccCC',
+    's.ccccCC',
+    'ssccccCC',
+    '..TTTTTT',
+    '..ccccCC',
+    '..ccccCC',
+    '..ccccCC',
+    '..cccCCC',
+    '..cccCCC',
+    '..CCCCCC',
+    '...c..C.',
+    '...c..C.',
+    '..hh.hh.',
+  ])
+  // the woman: a green robe, and a bundle on her back as big as she is
+  .put(20, 5, [
+    '.....rr....',
+    '....rrrrR..',
+    '...rryrrRR.',
+    '...rrrryRR.',
+    '...ryrrrRR.',
+    '...rrrrRRR.',
+    '....RRRRR..',
+  ])
+  .put(15, 4, [
+    '..hhh...',
+    '.hhhhh..',
+    '.sshhh..',
+    '.kssh...',
+    '.ssss...',
+    '..sS....',
+    '.ggcgGtt',
+    '.gggcGGt',
+    '.ggggGGG',
+    'gggggGGG',
+    'gGgggGGG',
+    's.yyyYY.',
+    '..gggGG.',
+    '..gggGG.',
+    '..gggGG.',
+    '..gggGGG',
+    '.ggggGGG',
+    '.ggggGGG',
+    '.ggggGGG',
+    '.GGGGGGG',
+    '..cc.CC.',
+    '..cc.CC.',
+    '..hh.hhH',
+  ])
+  // the child she has by the hand
+  .put(23, 16, [
+    '..hh..',
+    '.hhhh.',
+    '.sshh.',
+    '.ssss.',
+    'sbbbB.',
+    '.bbbBs',
+    '.bbbB.',
+    '.bbbBB',
+    '.BBBBB',
+    '.s..S.',
+    '.hh.hh',
+  ])
+  .outline()
+  .save('refugees');
+
+// The Fire Boat.
+new Figure()
+  // the water, with the fire in it
+  .put(1, 26, [
+    'aawwaaaOaaaaOaaawwaaOaaawwwaaaa',
+    'aaaaaAAaaOaaAAAaaaaaAAaaaOaaaAa',
+    '.aAAaaaaaAAaaaaaaAAaaaaaAAaaa.',
+  ])
+  // the flag at its stern
+  .line(4, 8, 4, 21, 'T')
+  .put(5, 8, ['bbbbb.', 'bbwbbB', 'bbbbB.', 'bBB...'])
+  // the smoke, blown ahead of it
+  .put(18, 0, [
+    '......dd.ddd',
+    '....ddWWddWd',
+    '...dWWWWWWd.',
+    '..dWWWdd....',
+    '.dWWd.......',
+  ])
+  // the fire
+  .put(9, 3, [
+    '..........r.....',
+    '.........rr..r..',
+    '....r...rOr.rr..',
+    '...rr..rOOrrOr..',
+    '..rOr.rOyOrOOr..',
+    '..rOOrOyyOOyOrr.',
+    '.rOyOOyyyyOyyOr.',
+    '.rOyyyywyyyywOOr',
+    'rOOywyywwyywwyOr',
+    'rOyywwywwwyywyOr',
+  ])
+  // the reeds, bound in bundles
+  .put(7, 13, [
+    '..yyYyyyyYyyyyYy..',
+    '.yyYyyyyYyyyyYyyY.',
+    'yyYyyyyYyyyyYyyyYy',
+    'TTTTTTTTTTTTTTTTTT',
+    'yYyyyyYyyyyYyyyyYy',
+    'yyyyYyyyyYyyyyYyyY',
+  ])
+  // the hull, its bow spiked with iron
+  .put(2, 19, [
+    'tT.........................tm',
+    'ttT.......................ttTmm',
+    '.ttttttttttttttttttttttttttT',
+    '..TttTtttTtttTtttTtttTtttTT.',
+    '...TTTTTTTTTTTTTTTTTTTTTTT..',
+    '....TTTTTTTTTTTTTTTTTTTTT...',
+  ])
+  .outline()
+  .save('fireboat');

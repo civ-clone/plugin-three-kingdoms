@@ -32,25 +32,16 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.HOME_REGIONS = exports.scenario = exports.homeRegion = exports.HOME_SEEN = exports.WHOLE_MAP_SEEN = exports.ROADS_PER_CITY = exports.CITY_SIZE = exports.CAPITAL_SIZE = exports.LAST_YEAR = exports.TURNS_PER_YEAR = exports.FIRST_YEAR = void 0;
+exports.HOME_REGIONS = exports.ROADS_PER_CITY = exports.scenario = exports.homeRegion = exports.HOME_SEEN = exports.WHOLE_MAP_SEEN = exports.CITY_SIZE = exports.CAPITAL_SIZE = exports.LAST_YEAR = exports.TURNS_PER_YEAR = exports.FIRST_YEAR = void 0;
 const Advances_1 = require("@civ-clone/civ1-science/Advances");
 const Leaders_1 = require("./Leaders");
 const Units_1 = require("./Units");
 const Civilizations_1 = require("./Civilizations");
-const Desert_1 = __importDefault(require("@civ-clone/base-terrain-desert/Desert"));
-const Forest_1 = __importDefault(require("@civ-clone/base-terrain-forest/Forest"));
-const Grassland_1 = __importDefault(require("@civ-clone/base-terrain-grassland/Grassland"));
-const Hills_1 = __importDefault(require("@civ-clone/base-terrain-hills/Hills"));
-const Jungle_1 = __importDefault(require("@civ-clone/base-terrain-jungle/Jungle"));
-const Mountains_1 = __importDefault(require("@civ-clone/base-terrain-mountains/Mountains"));
 const CityImprovements_1 = require("@civ-clone/civ1-city-improvement/CityImprovements");
-const Plains_1 = __importDefault(require("@civ-clone/base-terrain-plains/Plains"));
-const River_1 = __importDefault(require("@civ-clone/base-terrain-river/River"));
 const TileImprovements_1 = require("@civ-clone/civ1-world/TileImprovements");
+const roads_1 = require("./roads");
+Object.defineProperty(exports, "ROADS_PER_CITY", { enumerable: true, get: function () { return roads_1.ROADS_PER_CITY; } });
 const map_1 = __importStar(require("./map"));
 /** The first year, how many turns a year has, and the year the game ends with. */
 exports.FIRST_YEAR = 200, exports.TURNS_PER_YEAR = 2, exports.LAST_YEAR = 280;
@@ -83,8 +74,6 @@ const opening = (capital, others, advance) => ({
     advances: [Advances_1.Alphabet, Advances_1.BronzeWorking, advance],
     gold: 150,
 });
-/** How many of each opening city's tiles have a road as the game opens. */
-exports.ROADS_PER_CITY = 3;
 /**
  * Whether everyone opens having seen the whole map (the glue reads it). `false` leaves the map dark but for each
  *  power's own country: see `HOME_SEEN`.
@@ -104,87 +93,6 @@ exports.WHOLE_MAP_SEEN = false;
  *  other's.
  */
 exports.HOME_SEEN = { city: 8, road: 5.5, fade: 3 };
-const rows = map_1.default.terrain.trim().split(/\s+/), terrainAt = (x, y) => { var _a, _b; return map_1.default.legend[(_b = (_a = rows[y]) === null || _a === void 0 ? void 0 : _a[x]) !== null && _b !== void 0 ? _b : '']; }, 
-// What a road costs to lay across each terrain, for choosing where one runs: through open country and over the
-//  passes, as roads do.
-ROAD_COSTS = new Map([
-    [Grassland_1.default, 2],
-    [Plains_1.default, 2],
-    [River_1.default, 3],
-    [Desert_1.default, 3],
-    [Forest_1.default, 4],
-    [Hills_1.default, 4],
-    [Jungle_1.default, 4],
-    [Mountains_1.default, 8],
-]), 
-/**
- * The roads there as the game opens. Trade comes from river, sea and roads, and research from trade: each opening
- *  city has a road on up to `ROADS_PER_CITY` of the Grassland or Plains tiles beside it, where a road adds one
- *  trade: the first there are, reading from the north-west, and fewer where rivers and hills leave fewer.
- *  And each power's cities are joined to its capital by road, the cheapest way over the land: the nearest city
- *  first, then each of the rest to the nearest tile of the roads already laid.
- */
-openingRoads = (seats, spines = []) => {
-    const roads = new Map(), index = (x, y) => x + y * map_1.default.width, lay = (x, y) => void roads.set(index(x, y), { x, y });
-    seats.forEach((cities) => {
-        var _a, _b, _c;
-        var _d;
-        cities.forEach(({ x, y }) => [-1, 0, 1]
-            .flatMap((dy) => [-1, 0, 1].map((dx) => [x + dx, y + dy]))
-            .filter(([nearX, nearY]) => (nearX !== x || nearY !== y) &&
-            [Grassland_1.default, Plains_1.default].includes(terrainAt(nearX, nearY)))
-            .slice(0, exports.ROADS_PER_CITY)
-            .forEach(([nearX, nearY]) => lay(nearX, nearY)));
-        const [capital, ...rest] = cities, joined = [capital], apart = new Set(rest);
-        while (apart.size > 0) {
-            // The cheapest way from what is joined to every tile, a cost at a time.
-            const cost = new Map(), from = new Map(), queue = [joined.map(({ x, y }) => index(x, y))];
-            queue[0].forEach((tile) => cost.set(tile, 0));
-            let reached;
-            for (let spent = 0; spent < queue.length && !reached; spent++) {
-                for (const tile of (_a = queue[spent]) !== null && _a !== void 0 ? _a : []) {
-                    if (cost.get(tile) !== spent) {
-                        continue;
-                    }
-                    const x = tile % map_1.default.width, y = (tile - x) / map_1.default.width;
-                    reached = [...apart].find((city) => city.x === x && city.y === y);
-                    if (reached) {
-                        break;
-                    }
-                    for (let dy = -1; dy <= 1; dy++) {
-                        for (let dx = -1; dx <= 1; dx++) {
-                            const step = ROAD_COSTS.get(terrainAt(x + dx, y + dy));
-                            if (step === undefined ||
-                                x + dx < 0 ||
-                                x + dx >= map_1.default.width ||
-                                ((_b = cost.get(index(x + dx, y + dy))) !== null && _b !== void 0 ? _b : Infinity) <= spent + step) {
-                                continue;
-                            }
-                            cost.set(index(x + dx, y + dy), spent + step);
-                            from.set(index(x + dx, y + dy), tile);
-                            ((_c = queue[_d = spent + step]) !== null && _c !== void 0 ? _c : (queue[_d] = [])).push(index(x + dx, y + dy));
-                        }
-                    }
-                }
-            }
-            if (!reached) {
-                // No way by land: `checkScenario` has no word for it, and a test does.
-                break;
-            }
-            apart.delete(reached);
-            for (let tile = index(reached.x, reached.y); tile !== undefined; tile = from.get(tile)) {
-                const x = tile % map_1.default.width, y = (tile - x) / map_1.default.width;
-                joined.push({ x, y });
-                if (!cities.some((city) => city.x === x && city.y === y)) {
-                    lay(x, y);
-                }
-            }
-        }
-        // The cities and every tile of the ways between them: what the power's own country is drawn round.
-        spines.push(joined);
-    });
-    return [...roads.values()];
-};
 // A number from 0 to 1 for a point of a grid, the same every time: no game's dice are thrown for it.
 const hashed = (x, y) => {
     let value = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
@@ -316,7 +224,7 @@ exports.scenario = {
     },
 };
 const spines = [];
-exports.scenario.tileImprovements = openingRoads(exports.scenario.seats.map(({ cities }) => cities.map(({ at }) => at)), spines).map((position) => ({ position, improvements: [TileImprovements_1.Road] }));
+exports.scenario.tileImprovements = (0, roads_1.openingRoads)(map_1.default, exports.scenario.seats.map(({ cities }) => cities.map(({ at }) => at)), spines).map((position) => ({ position, improvements: [TileImprovements_1.Road] }));
 /** What each power has seen as the game opens, by its civilization: see `homeRegion`. */
 exports.HOME_REGIONS = new Map(exports.scenario.seats.map(({ civilization, cities }, index) => [
     civilization,

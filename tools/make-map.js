@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Makes the scenario's map, `packages/three-kingdoms/map.ts`, and its landmarks, `landmarkData.ts` beside it, from
 //  the description in `china.js`. The game never runs this: its output is committed, and a test makes both again and
-//  compares.
+//  compares. With `--of jing` before anything else, it makes the map of the chapter Red Cliffs instead, in
+//  `packages/three-kingdoms/redCliffs/`, from `jing.js`.
 //
 //   node tools/make-map.js            writes map.ts and landmarkData.ts
 //   node tools/make-map.js --stdout   prints what it would write as map.ts
@@ -15,27 +16,37 @@
 
 const { writeFileSync } = require('fs');
 const { join } = require('path');
+const [, , of, which] = process.argv,
+  ARGUMENTS = process.argv.slice(of === '--of' ? 4 : 2);
 const {
+  id: ID,
+  directory,
+  from: FROM,
+  tileSize,
+  citiesAre,
+  about,
+  drawn,
   bounds,
   land,
   lakes,
   climate,
   regions,
+  waterways = [],
   rivers,
   cities,
   seas,
   landmarks,
-} = require('./china');
+} = of === '--of' && which === 'jing' ? require('./jing') : require('./china');
 
-const ID = 'three-kingdoms-china-2',
-  TARGET = join(__dirname, '..', 'packages', 'three-kingdoms', 'map.ts'),
-  LANDMARKS_TARGET = join(
+const DIRECTORY = join(
     __dirname,
     '..',
     'packages',
     'three-kingdoms',
-    'landmarkData.ts'
+    directory
   ),
+  TARGET = join(DIRECTORY, 'map.ts'),
+  LANDMARKS_TARGET = join(DIRECTORY, 'landmarkData.ts'),
   // What every landmark's id begins with, and what one must look like (core-landmark's `LANDMARK_ID`).
   LANDMARK_PREFIX = 'three-kingdoms-',
   LANDMARK_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/,
@@ -45,6 +56,7 @@ const ID = 'three-kingdoms-china-2',
     'mountain-range': { from: 'regions', terrains: ['H', 'M'] },
     plateau: { from: 'regions' },
     plain: { from: 'regions' },
+    marsh: { from: 'regions', terrains: ['S'] },
     basin: { from: 'regions' },
     lake: { from: 'lakes' },
     sea: { from: 'seas' },
@@ -64,6 +76,7 @@ const ID = 'three-kingdoms-china-2',
     O: ['Ocean', '@civ-clone/base-terrain-ocean/Ocean'],
     P: ['Plains', '@civ-clone/base-terrain-plains/Plains'],
     R: ['River', '@civ-clone/base-terrain-river/River'],
+    S: ['Swamp', '@civ-clone/base-terrain-swamp/Swamp'],
   };
 
 // A place in tiles, not yet rounded: `x` from the west edge and `y` from the north.
@@ -274,12 +287,8 @@ const generate = () => {
     lakeTiles.set(name, tiles);
   });
 
-  // The rivers: a line of tiles from each point to the next, each sharing a side with the last, on land only.
-  const under = new Map(),
-    riverTiles = new Map(),
-    key = (x, y) => `${x},${y}`;
-
-  rivers.forEach(({ name, path }) => {
+  // The tiles of a line from each point to the next, each sharing a side with the last.
+  const tilesAlong = (path) => {
     const tiles = [],
       points = path.map(tileOf);
 
@@ -306,6 +315,44 @@ const generate = () => {
         }
       }
     });
+
+    return tiles;
+  };
+
+  // The rivers a ship sails, which are Ocean: the lakes they run through or past are joined to them.
+  const waterwayTiles = new Map();
+
+  waterways.forEach(({ name, path, wide = false }) => {
+    const tiles = tilesAlong(path)
+      .flatMap(([x, y]) =>
+        wide
+          ? [
+              [x, y],
+              [x + 1, y],
+              [x, y + 1],
+              [x + 1, y + 1],
+            ]
+          : [[x, y]]
+      )
+      .filter(
+        ([x, y], index, all) =>
+          onMap(x, y) &&
+          all.findIndex((other) => other[0] === x && other[1] === y) === index
+      );
+
+    tiles.forEach(([x, y]) => {
+      grid[y][x] = 'O';
+    });
+    waterwayTiles.set(name, tiles);
+  });
+
+  // The rivers: a line of tiles from each point to the next, each sharing a side with the last, on land only.
+  const under = new Map(),
+    riverTiles = new Map(),
+    key = (x, y) => `${x},${y}`;
+
+  rivers.forEach(({ name, path }) => {
+    const tiles = tilesAlong(path);
 
     riverTiles.set(
       name,
@@ -346,8 +393,16 @@ const generate = () => {
 
       return reached;
     },
+    leaving = rivers.filter(({ leaves }) => leaves).map(({ name }) => name),
     eastEdge = Array.from({ length: HEIGHT }, (_, y) => [WIDTH - 1, y]).filter(
-      ([x, y]) => grid[y][x] === 'O'
+      ([x, y]) =>
+        grid[y][x] === 'O' ||
+        // A river that runs on out of the map reaches the sea beyond it.
+        leaving.some((name) =>
+          riverTiles
+            .get(name)
+            .some(([tileX, tileY]) => tileX === x && tileY === y)
+        )
     ),
     sea = flood(eastEdge, ['O']),
     strandedRivers = () => {
@@ -438,7 +493,8 @@ const generate = () => {
       const [mouthX, mouthY] = tiles[tiles.length - 1],
         earlier = names.slice(0, names.indexOf(name));
 
-      return beside(mouthX, mouthY).some(([x, y]) => grid[y][x] === 'O') ||
+      return (leaving.includes(name) && mouthX === WIDTH - 1) ||
+        beside(mouthX, mouthY).some(([x, y]) => grid[y][x] === 'O') ||
         earlier.some((other) =>
           courses.get(other).some(([x, y]) => x === mouthX && y === mouthY)
         )
@@ -556,7 +612,9 @@ const generate = () => {
           .flatMap((other) => riverTiles.get(other).map(([x, y]) => key(x, y)))
       ),
       [lastX, lastY] = tiles[tiles.length - 1],
-      toWater = beside(lastX, lastY).some(([x, y]) => grid[y][x] === 'O'),
+      toWater =
+        (leaving.includes(name) && lastX === WIDTH - 1) ||
+        beside(lastX, lastY).some(([x, y]) => grid[y][x] === 'O'),
       reached = ([x, y]) =>
         toWater ? x === lastX && y === lastY : joined.has(key(x, y)),
       from = new Map([[key(...tiles[0]), null]]),
@@ -653,7 +711,7 @@ const generate = () => {
     const water =
       on === 'the sea'
         ? [...sea].map((tile) => tile.split(',').map(Number))
-        : riverTiles.get(on) ?? lakeTiles.get(on);
+        : riverTiles.get(on) ?? waterwayTiles.get(on) ?? lakeTiles.get(on);
 
     if (water === undefined) {
       throw new Error(`${name} is on ${on}, which is no river or lake here`);
@@ -685,8 +743,11 @@ const generate = () => {
         .sort(([ax, ay], [bx, by]) => ay - by || ax - bx),
     sources = {
       rivers: {
-        names: rivers.map(({ name }) => name),
-        tiles: (names) => names.flatMap((name) => riverTiles.get(name)),
+        names: [...rivers, ...waterways].map(({ name }) => name),
+        tiles: (names) =>
+          names.flatMap(
+            (name) => riverTiles.get(name) ?? waterwayTiles.get(name)
+          ),
       },
       regions: {
         names: regions.map(({ name }) => name),
@@ -810,12 +871,12 @@ const source = ({ rows, sites }) => {
       .trimEnd(),
     units = Array.from({ length: WIDTH }, (_, x) => x % 10).join('');
 
-  return `// Made by tools/make-map.js from tools/china.js: change those and run \`npm run map\`, not this.
+  return `// Made by tools/make-map.js from tools/${FROM}: change those and run \`npm run map\`, not this.
 ${imports.join('\n')}
 
 /**
  * How a place becomes a tile: ${tilesPerDegree} tiles to a degree both ways, from ${west}°E at the west edge and ${north}°N at the
- *  north. A tile is some 25 km across.
+ *  north. A tile is ${tileSize}.
  */
 export const PROJECTION = {
   west: ${west},
@@ -833,7 +894,7 @@ export const tileAt = (
 });
 
 /**
- * The cities the scenario opens with: where each stood, and the tile it is on. That is the tile its place falls
+ * ${citiesAre}: where each stood, and the tile it is on. That is the tile its place falls
  *  in, or the one beside it where a river runs through that one.
  */
 export const sites = {
@@ -846,10 +907,9 @@ ${sites
 };
 
 /**
- * China at the end of the Han: ${WIDTH} by ${HEIGHT} square tiles with an edge on every side, from ${west}°E to ${east}°E and
- *  from ${south}°N to ${north}°N. It is drawn from geography, by hand, and is approximate: the coast is the modern
- *  one, simplified, the Yellow River follows its Eastern Han course, and nothing is truer than a tile or two.
- *  tools/china.js is the description it is made from, and says more.
+ * ${about}: ${WIDTH} by ${HEIGHT} square tiles with an edge on every side, from ${west}°E to ${east}°E and
+ *  from ${south}°N to ${north}°N. ${drawn}
+ *  tools/${FROM} is the description it is made from, and says more.
  *
  * Rivers are the terrain River, one tile wide, each running to the sea, a lake or another river, and each tile of
  *  one sharing a side with the next.
@@ -880,14 +940,14 @@ export default map;
 //  lines to read and not a thousand.
 const landmarkSource = ({
   landmarks: made,
-}) => `// Made by tools/make-map.js from tools/china.js: change those and run \`npm run map\`, not this.
+}) => `// Made by tools/make-map.js from tools/${FROM}: change those and run \`npm run map\`, not this.
 
 /**
  * The map's landmarks (\`map.ts\`), as the generator found them on it: each one's id, its kind, and its tiles as
  *  text, each tile its column and its row from nought (\`x,y\`). \`landmarks.ts\` reads them. A river's tiles run
  *  from its source to its mouth, and everything else's row by row from the north-west.
  *
- * tools/china.js says what each is made of, and why these and by these names.
+ * tools/${FROM} says what each is made of, and why these and by these names.
  */
 export const LANDMARK_DATA: { id: string; kind: string; tiles: string }[] = [
 ${made
@@ -952,7 +1012,7 @@ module.exports = {
 
 if (require.main === module) {
   const made = generate(),
-    [flag, value, capitals] = process.argv.slice(2);
+    [flag, value, capitals] = ARGUMENTS;
 
   if (flag === '--print') {
     process.stdout.write(

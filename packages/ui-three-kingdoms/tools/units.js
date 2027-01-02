@@ -6,4 +6,6 @@ module.exports = [
   'crossbowman',
   'lancer',
   'towership',
+  'refugees',
+  'fireboat',
 ];

@@ -55,8 +55,8 @@ describe('three-kingdoms: class names', function (): void {
   // It reads every installed package's declarations: a second or so alone, and more than mocha's two on a busy machine.
   this.timeout(30000);
 
-  it('are 15 classes, each named once here', (): void => {
-    expect(own).to.have.lengthOf(15);
+  it('are 17 classes, each named once here', (): void => {
+    expect(own).to.have.lengthOf(17);
     expect(new Set(own).size).to.equal(own.length);
   });
 
